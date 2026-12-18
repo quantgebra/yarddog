@@ -1,5 +1,6 @@
 import { PluginRegistry } from "@quantgebra/yarddog-config/plugins/PluginRegistry.ts";
-import { StepPlugin, StepPluginRegistry } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
+import { StepPlugin } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
+import type { StepPluginRegistry } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
 import { TargetTypes } from "@quantgebra/yarddog-config/automation/config/TargetTypes.ts";
 
 // =====================================================================================================================

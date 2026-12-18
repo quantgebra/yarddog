@@ -8,7 +8,8 @@ import {
 } from "@quantgebra/yarddog-plugins/quantgebra/package-repository/nuget/NugetPackageRepositoryPlugin.ts";
 import type { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
 import { SshTargetType } from "@quantgebra/yarddog-config/automation/config/SshTargetType.ts";
-import { Target, TargetJsonSchema, TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import { Target, TargetJsonSchema } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import type { TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
 
 test("the config envelope rejects the old layout", envelopeRejectsTheOldLayout);
 test("a package repository plugin validates its instance config", packageRepositoryPluginValidatesItsInstanceConfig);

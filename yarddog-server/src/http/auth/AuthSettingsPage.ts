@@ -88,8 +88,11 @@ export class AuthSettingsPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     protected routes(router: express.Router): void {
-        router.get("/", this.createRequestHandler((request, response) => this.view(response)));
-        router.get("/providers/new", this.createRequestHandler((request, response) => this.newProviderForm(response)));
+        router.get("/", this.createRequestHandler((_request, response) => this.view(response)));
+        router.get(
+            "/providers/new",
+            this.createRequestHandler((_request, response) => this.newProviderForm(response)),
+        );
         router.post(
             "/providers",
             this.createRequestHandler((request, response) => this.saveProvider(request, response, true)),
@@ -104,7 +107,7 @@ export class AuthSettingsPage extends PageResource {
         );
         router.post(
             "/providers/:name/delete",
-            this.createRequestHandler((request, response) => this.change(response, async (entityManager, actor) => {
+            this.createRequestHandler((request, response) => this.change(response, async (entityManager) => {
                 const name: string = String(request.params.name);
                 const provider: OidcProviderRecord | null = await OidcProviderRecord.findByName(entityManager, name);
 
@@ -125,7 +128,7 @@ export class AuthSettingsPage extends PageResource {
         );
         router.post(
             "/rules",
-            this.createRequestHandler((request, response) => this.change(response, async (entityManager, actor) => {
+            this.createRequestHandler((request, response) => this.change(response, async (entityManager) => {
                 const input: RuleInput = {
                     roleName: this.text(request, "roleName"),
                     permission: this.text(request, "permission"),
@@ -139,7 +142,7 @@ export class AuthSettingsPage extends PageResource {
         );
         router.post(
             "/rules/:index/delete",
-            this.createRequestHandler((request, response) => this.change(response, async (entityManager, actor) => {
+            this.createRequestHandler((request, response) => this.change(response, async (entityManager) => {
                 await this.ruleService().removeRule(entityManager, Number(request.params.index));
 
                 return "The rule was removed.";
@@ -155,7 +158,7 @@ export class AuthSettingsPage extends PageResource {
         if (actor !== null) {
             const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);
             const model: SettingsModel = await requestEntityManager.transactional(
-                (entityManager: EntityManager) => this.settingsModelOf(entityManager, response, actor, null, null),
+                (entityManager: EntityManager) => this.settingsModelOf(entityManager, response, null, null),
             );
 
             this.showSettings(response, model, 200);
@@ -181,7 +184,6 @@ export class AuthSettingsPage extends PageResource {
     private async settingsModelOf(
         entityManager: EntityManager,
         response: express.Response,
-        actor: Actor,
         notice: string | null,
         error: string | null,
     ): Promise<SettingsModel> {
@@ -289,7 +291,6 @@ export class AuthSettingsPage extends PageResource {
                 (entityManager: EntityManager) => this.providerFormModelOf(
                     entityManager,
                     response,
-                    actor,
                     input,
                     true,
                     null,
@@ -306,7 +307,6 @@ export class AuthSettingsPage extends PageResource {
     private async providerFormModelOf(
         entityManager: EntityManager,
         response: express.Response,
-        actor: Actor,
         input: ProviderInput,
         isNew: boolean,
         error: string | null,
@@ -370,7 +370,7 @@ export class AuthSettingsPage extends PageResource {
 
                         const notice: string = `The provider "${name}" was saved.`;
 
-                        return this.settingsModelOf(entityManager, response, actor, notice, null);
+                        return this.settingsModelOf(entityManager, response, notice, null);
                     },
                 );
 
@@ -382,7 +382,6 @@ export class AuthSettingsPage extends PageResource {
                         (entityManager: EntityManager) => this.providerFormModelOf(
                             entityManager,
                             response,
-                            actor,
                             input,
                             isNew,
                             error.message,
@@ -488,7 +487,7 @@ export class AuthSettingsPage extends PageResource {
             const name: string = String(request.params.name);
             const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);
             const model: ProviderFormModel | null = await requestEntityManager.transactional(
-                (entityManager: EntityManager) => this.editFormModelOf(entityManager, response, actor, name),
+                (entityManager: EntityManager) => this.editFormModelOf(entityManager, response, name),
             );
 
             if (model === null) {
@@ -506,7 +505,6 @@ export class AuthSettingsPage extends PageResource {
     private async editFormModelOf(
         entityManager: EntityManager,
         response: express.Response,
-        actor: Actor,
         name: string,
     ): Promise<ProviderFormModel | null> {
         let result: ProviderFormModel | null = null;
@@ -517,7 +515,6 @@ export class AuthSettingsPage extends PageResource {
             result = await this.providerFormModelOf(
                 entityManager,
                 response,
-                actor,
                 {
                     ...provider,
                     secret: "",
@@ -546,7 +543,7 @@ export class AuthSettingsPage extends PageResource {
                     async (entityManager: EntityManager): Promise<SettingsModel> => {
                         const notice: string = await work(entityManager, actor);
 
-                        return this.settingsModelOf(entityManager, response, actor, notice, null);
+                        return this.settingsModelOf(entityManager, response, notice, null);
                     },
                 );
 
@@ -554,7 +551,7 @@ export class AuthSettingsPage extends PageResource {
             }
             catch (error) {
                 if (error instanceof AuthError) {
-                    await this.showRefusal(response, actor, error);
+                    await this.showRefusal(response, error);
                 }
                 else {
                     throw error;
@@ -566,10 +563,10 @@ export class AuthSettingsPage extends PageResource {
     // -----------------------------------------------------------------------------------------------------------------
     // shows the settings with what went wrong, read in a transaction of their own, since the one of the change that
     // was refused kept nothing
-    private async showRefusal(response: express.Response, actor: Actor, error: AuthError): Promise<void> {
+    private async showRefusal(response: express.Response, error: AuthError): Promise<void> {
         const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);
         const model: SettingsModel = await requestEntityManager.transactional(
-            (entityManager: EntityManager) => this.settingsModelOf(entityManager, response, actor, null, error.message),
+            (entityManager: EntityManager) => this.settingsModelOf(entityManager, response, null, error.message),
         );
 
         this.showSettings(response, model, this.statusOf(error));
@@ -606,7 +603,6 @@ export class AuthSettingsPage extends PageResource {
                     (entityManager: EntityManager) => this.settingsModelOf(
                         entityManager,
                         response,
-                        actor,
                         check.message,
                         null,
                     ),
@@ -616,7 +612,7 @@ export class AuthSettingsPage extends PageResource {
             }
             catch (error) {
                 if (error instanceof AuthError) {
-                    await this.showRefusal(response, actor, error);
+                    await this.showRefusal(response, error);
                 }
                 else {
                     throw error;

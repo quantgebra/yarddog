@@ -88,7 +88,7 @@ export class MavenPackageRepository extends PackageRepository {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    public async packageVersions(packageNameValue: string): Promise<string[]> {
+    public override async packageVersions(packageNameValue: string): Promise<string[]> {
         let result: string[] = [];
         const coordinate: MavenCoordinate = parseCoordinate(packageNameValue);
         const metadataUrl: string = this.metadataUrl(coordinate);

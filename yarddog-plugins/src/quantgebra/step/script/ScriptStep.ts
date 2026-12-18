@@ -1,6 +1,7 @@
 import * as path from "node:path";
 import { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
-import { Step, StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
+import { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
+import type { StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
 
 // =====================================================================================================================
 // runs a bash script file on the target
@@ -25,7 +26,7 @@ export class ScriptStep<TSubject> extends Step<TSubject> {
     // -----------------------------------------------------------------------------------------------------------------
     // the script, and when it sits in a folder of its own, everything in that folder, since a script uses the files
     // beside it (a script that is beside the process file is only itself, as the folder holds other things too)
-    public files(): string[] {
+    public override files(): string[] {
         let result: string[] = [this.scriptPath];
         const folder: string = path.dirname(this.scriptPath);
 
@@ -37,7 +38,7 @@ export class ScriptStep<TSubject> extends Step<TSubject> {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    public command(subject: TSubject): Command {
+    public command(_subject: TSubject): Command {
         return new Command(
             "bash",
             [this.scriptPath],

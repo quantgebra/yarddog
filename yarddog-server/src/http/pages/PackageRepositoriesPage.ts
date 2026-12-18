@@ -81,7 +81,7 @@ export class PackageRepositoriesPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: every package repository
-    private list(request: express.Request, response: express.Response): void {
+    private list(_request: express.Request, response: express.Response): void {
         const rows: RepositoryRowView[] = this.deployServer.packageRepositories.all().map((repository) => {
             const packages: ConfiguredPackage[] = this.deployServer.packageCatalog.packagesIn(repository);
             const projects: Set<string> = new Set(packages.flatMap((item) => item.usedBy.map((use) => use.projectId)));

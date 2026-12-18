@@ -153,8 +153,8 @@ export class UsersPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     protected routes(router: express.Router): void {
-        router.get("/", this.createRequestHandler((request, response) => this.act(response, async () => null)));
-        router.get("/invite", this.createRequestHandler((request, response) => this.inviteForm(response)));
+        router.get("/", this.createRequestHandler((_request, response) => this.act(response, async () => null)));
+        router.get("/invite", this.createRequestHandler((_request, response) => this.inviteForm(response)));
         router.post(
             "/invite",
             this.createRequestHandler((request, response) => this.act(
@@ -183,7 +183,7 @@ export class UsersPage extends PageResource {
         );
         router.get(
             "/service-accounts/new",
-            this.createRequestHandler((request, response) => this.newServiceAccountForm(response)),
+            this.createRequestHandler((_request, response) => this.newServiceAccountForm(response)),
         );
         router.post(
             "/service-accounts",

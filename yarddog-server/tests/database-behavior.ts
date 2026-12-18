@@ -39,6 +39,33 @@ test("Database identifies PostgreSQL URLs, refuses unknown URL schemes, and open
 
         const mode: number = (await fs.stat(sqliteFile)).mode & 0o077;
         assert.equal(mode, 0);
+
+        // reopening an existing database runs schema update in safe mode and preserves unrelated tables and columns
+        const firstOpen: Database = await Database.open(sqliteFile);
+
+        try {
+            await firstOpen.entityManager().getConnection().execute(
+                "CREATE TABLE custom_operator_notes (id TEXT PRIMARY KEY, note TEXT NOT NULL)",
+            );
+            await firstOpen.entityManager().getConnection().execute(
+                "INSERT INTO custom_operator_notes (id, note) VALUES ('n1', 'keep me')",
+            );
+        }
+        finally {
+            await firstOpen.close();
+        }
+
+        const secondOpen: Database = await Database.open(sqliteFile);
+
+        try {
+            const rows: { note: string }[] = await secondOpen.entityManager().getConnection().execute(
+                "SELECT note FROM custom_operator_notes WHERE id = 'n1'",
+            );
+            assert.deepEqual(rows, [{ note: "keep me" }]);
+        }
+        finally {
+            await secondOpen.close();
+        }
     }
     finally {
         await fs.rm(tempDir, { recursive: true, force: true });

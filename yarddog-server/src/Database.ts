@@ -23,7 +23,8 @@ export type DatabaseDialect = "sqlite" | "postgresql";
 // =====================================================================================================================
 // the database that holds every record: SQLite by default (a file under the data directory, or ":memory:" in tests), or
 // PostgreSQL when given a postgres:// or postgresql:// connection URL. It registers the schemas of the runtime, BarnOwl
-// auth and RBAC, and the server's own permission rules, creating or updating tables on startup.
+// auth and RBAC, and the server's own permission rules, creating or adding missing tables and columns on startup
+// without dropping existing tables or columns.
 export class Database {
 
     // =================================================================================================================
@@ -104,10 +105,13 @@ export class Database {
         try {
             if (targetSchema !== null) {
                 await orm.em.getConnection().execute(`CREATE SCHEMA IF NOT EXISTS "${targetSchema}"`);
-                await orm.schema.update({ schema: targetSchema });
+                await orm.schema.update({
+                    schema: targetSchema,
+                    safe: true,
+                });
             }
             else {
-                await orm.schema.update();
+                await orm.schema.update({ safe: true });
             }
         }
         catch (error) {
@@ -139,7 +143,7 @@ export class Database {
                 await orm.em.getConnection().execute("PRAGMA journal_mode = WAL");
             }
 
-            await orm.schema.update();
+            await orm.schema.update({ safe: true });
 
             if (isFileBacked) {
                 await Database.restrictSqliteFilePermissions(filePath);
@@ -197,8 +201,7 @@ export class Database {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // an entity manager for reading and writing records; the classes that use it fork it for each operation, so no
-    // operation sees records cached by an earlier one
+    // the database's root entity manager; each HTTP request forks it once, and background work opens transactions on it
     public entityManager(): EntityManager {
         return this.orm.em;
     }

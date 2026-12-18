@@ -1,5 +1,4 @@
 import type { EntityManager } from "@mikro-orm/core";
-import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { AuthError } from "@quantgebra/barnowl-auth/AuthError.js";
 import { GrantRule, GrantRuleJsonSchema } from "@quantgebra/yarddog-server/permissions/GrantRule.ts";
 import type { GrantRuleJsonType } from "@quantgebra/yarddog-server/permissions/GrantRule.ts";

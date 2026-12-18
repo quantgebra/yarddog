@@ -13,7 +13,6 @@ import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfi
 import { RoleService } from "@quantgebra/barnowl-rbac/RoleService.js";
 import { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
 import { LocalAuthentication } from "@quantgebra/barnowl-auth/local/LocalAuthentication.js";
-import { Permissions } from "@quantgebra/yarddog-server/permissions/Permissions.ts";
 import { RuleService } from "@quantgebra/yarddog-server/permissions/RuleService.ts";
 
 // =====================================================================================================================

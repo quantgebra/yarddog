@@ -1,7 +1,8 @@
 import * as fs from "node:fs/promises";
 import type { ConfigFiles, ConfigFileKind } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
 import type { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import { JsonStrings, JsonStringPlace } from "@quantgebra/yarddog-config-tool/JsonStrings.ts";
+import { JsonStrings } from "@quantgebra/yarddog-config-tool/JsonStrings.ts";
+import type { JsonStringPlace } from "@quantgebra/yarddog-config-tool/JsonStrings.ts";
 
 // =====================================================================================================================
 // the kinds of thing that other config files refer to by name, and so that can be renamed with their references

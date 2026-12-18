@@ -51,7 +51,7 @@ export class TargetsResource extends ApiResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: every target, sorted by name
-    private list(request: express.Request, response: express.Response): void {
+    private list(_request: express.Request, response: express.Response): void {
         response.json(this.listTargets());
     }
 

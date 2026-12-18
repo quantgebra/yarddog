@@ -5,8 +5,6 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
-import { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
-import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
 import { UserRecord } from "@quantgebra/barnowl-auth/UserRecord.js";
 import { ApiKeyRecord } from "@quantgebra/barnowl-auth/apikey/ApiKeyRecord.js";
@@ -17,8 +15,6 @@ import type { Answer, JsonAnswer } from "@quantgebra/yarddog-server/tests/suppor
 
 const PASSWORD: string = "correct horse battery staple";
 const KEY_REGEXP: RegExp = /yd_[A-Za-z0-9_-]{43}/;
-// an administrator who reads what the pages do not show, such as the keys of everyone
-const ADMINISTRATOR: Actor = new Actor("test-admin", "admin", "Administrator", "local", [], [new Grant("admin", null)]);
 
 // =====================================================================================================================
 // the world of the scenarios: a server with accounts of its own, an administrator, someone who may only look, and a
@@ -161,7 +157,6 @@ async function anAdministratorMakesAServiceAccountThatCannotLogIn(world: World):
     assert.doesNotMatch(row, /New password link/);
     assert.doesNotMatch(row, /waiting for the password/);
 
-    const actor: Actor = ADMINISTRATOR;
     const listedUsers: UserRecord[] = await world.server.deployServer.entityManager.transactional(
         (entityManager: EntityManager) => UserRecord.listAll(entityManager),
     );

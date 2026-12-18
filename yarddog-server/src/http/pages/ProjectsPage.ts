@@ -123,7 +123,7 @@ export class ProjectsPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: every project
-    private list(request: express.Request, response: express.Response): void {
+    private list(_request: express.Request, response: express.Response): void {
         const rows: ProjectRowView[] = this.deployServer.projects.all().map((project) => ({
             id: project.id,
             name: project.name,

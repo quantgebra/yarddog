@@ -8,7 +8,6 @@ import type {
     FirstAdministratorOutcome,
     LocalAuthentication,
 } from "@quantgebra/barnowl-auth/local/LocalAuthentication.js";
-import { AuthService } from "@quantgebra/barnowl-auth/AuthService.js";
 import { RoleRecord } from "@quantgebra/barnowl-rbac/RoleRecord.js";
 import { UserRoleRecord } from "@quantgebra/barnowl-rbac/UserRoleRecord.js";
 import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";

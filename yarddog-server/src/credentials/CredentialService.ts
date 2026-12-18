@@ -1,4 +1,3 @@
-import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import type { BasicCredentials } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
 import { CredentialError } from "@quantgebra/yarddog-server/credentials/CredentialError.ts";
 import { CredentialStore } from "@quantgebra/yarddog-runtime/credentials/CredentialStore.ts";

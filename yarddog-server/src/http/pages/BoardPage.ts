@@ -128,7 +128,7 @@ export class BoardPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: the release matrix across all projects and environments
-    private async show(request: express.Request, response: express.Response): Promise<void> {
+    private async show(_request: express.Request, response: express.Response): Promise<void> {
         const actor: Actor | null = actorsModule.actorOf(this.deployServer, response);
         const isAdministrator: boolean = actor !== null && actor.can("admin");
         const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);

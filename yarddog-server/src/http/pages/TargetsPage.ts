@@ -152,7 +152,7 @@ export class TargetsPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: every target, sorted by name, in a scalable filterable table
-    private async list(request: express.Request, response: express.Response): Promise<void> {
+    private async list(_request: express.Request, response: express.Response): Promise<void> {
         const actor: Actor | null = actorsModule.actorOf(this.deployServer, response);
         const sshMap: Map<string, SshTargetRow> = await this.sshReadinessMap(actor);
         const isAdministrator: boolean = actor !== null && actor.can("admin");

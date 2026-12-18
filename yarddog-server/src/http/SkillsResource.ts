@@ -55,7 +55,7 @@ export class SkillsResource extends ApiResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /api/skills: lists the shipped skills with their descriptions and files
-    private list(request: express.Request, response: express.Response): void {
+    private list(_request: express.Request, response: express.Response): void {
         const body: SkillListResponse = {
             skills: this.skillsArchive.summaries(),
         };
@@ -65,7 +65,7 @@ export class SkillsResource extends ApiResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /api/skills.tar.gz: downloads the shipped skills as a .tar.gz archive
-    private downloadArchive(request: express.Request, response: express.Response): void {
+    private downloadArchive(_request: express.Request, response: express.Response): void {
         SkillsResource.sendArchive(response, this.skillsArchive);
     }
 }

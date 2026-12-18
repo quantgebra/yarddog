@@ -171,10 +171,10 @@ export class McpEndpoint {
         result.post("/", (request: express.Request, response: express.Response, next: express.NextFunction) => {
             this.handlePost(request, response).catch(next);
         });
-        result.get("/", (request: express.Request, response: express.Response) => {
+        result.get("/", (_request: express.Request, response: express.Response) => {
             this.methodNotAllowed(response);
         });
-        result.delete("/", (request: express.Request, response: express.Response) => {
+        result.delete("/", (_request: express.Request, response: express.Response) => {
             this.methodNotAllowed(response);
         });
 

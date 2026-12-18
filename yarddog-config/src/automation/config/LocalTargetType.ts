@@ -26,7 +26,7 @@ export class LocalTargetType extends TargetType<LocalTargetConfig> {
     public readonly configSchema: z.ZodType<LocalTargetConfig> = LocalTargetConfigSchema;
 
     // -----------------------------------------------------------------------------------------------------------------
-    protected create(targetJson: TargetJsonType, config: LocalTargetConfig): Target {
+    protected create(targetJson: TargetJsonType, _config: LocalTargetConfig): Target {
         return new LocalTarget(targetJson);
     }
 }

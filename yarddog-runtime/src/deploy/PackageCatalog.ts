@@ -109,7 +109,7 @@ export class PackageCatalog {
         let timer: NodeJS.Timeout | undefined = undefined;
 
         try {
-            const timeout: Promise<never> = new Promise((resolve, reject) => {
+            const timeout: Promise<never> = new Promise((_resolve, reject) => {
                 timer = setTimeout(
                     () => reject(new Error(`${repository.name} did not answer in time.`)),
                     this.timeoutMilliseconds,

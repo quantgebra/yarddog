@@ -76,7 +76,7 @@ export class ProcessesPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: every process, sorted by name
-    private list(request: express.Request, response: express.Response): void {
+    private list(_request: express.Request, response: express.Response): void {
         const processes: ProcessView[] = this.deployServer.automationServer.processes.all().map(
             (process: Process<Release>) => ({
                 name: process.name,

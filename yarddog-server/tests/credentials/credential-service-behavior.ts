@@ -6,7 +6,6 @@ import * as http from "node:http";
 import type { AddressInfo } from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { Configuration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
 import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
@@ -19,7 +18,6 @@ import type {
 } from "@quantgebra/yarddog-server/credentials/CredentialService.ts";
 import { CredentialStore } from "@quantgebra/yarddog-runtime/credentials/CredentialStore.ts";
 import { Database } from "@quantgebra/yarddog-server/Database.ts";
-import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
 import { LiveConfiguration } from "@quantgebra/yarddog-server/LiveConfiguration.ts";
 import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import {
@@ -27,8 +25,6 @@ import {
 } from "@quantgebra/yarddog-plugins/quantgebra/package-repository/nuget/NugetPackageRepository.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
-
-const ADMIN: Actor = new Actor("a1", "root", "Root", "local", ["administrators"], [new Grant("admin", null)]);
 
 // =====================================================================================================================
 // what the scenarios work with: the credentials in a folder, the configuration in use with two package repositories
@@ -60,7 +56,6 @@ async function runScenarios(): Promise<void> {
     try {
         const world: World = await prepare(
             folder,
-            database,
             `http://127.0.0.1:${(server.address() as AddressInfo).port}/nuget/v3/index.json`,
             answer,
             askedUrls,
@@ -90,7 +85,6 @@ async function runScenarios(): Promise<void> {
 // configuration in use
 async function prepare(
     folder: string,
-    database: Database,
     url: string,
     answer: { status: number },
     askedUrls: string[],

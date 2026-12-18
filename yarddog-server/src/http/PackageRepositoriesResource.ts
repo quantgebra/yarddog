@@ -149,7 +149,7 @@ export class PackageRepositoriesResource extends ApiResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: every package repository, sorted by name
-    private list(request: express.Request, response: express.Response): void {
+    private list(_request: express.Request, response: express.Response): void {
         response.json(this.listRepositories());
     }
 

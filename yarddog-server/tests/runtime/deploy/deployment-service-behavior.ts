@@ -92,7 +92,7 @@ class FixedProjectRegistry extends ProjectRegistry<Release> {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    public override get(projectId: string): Project<Release> {
+    public override get(_projectId: string): Project<Release> {
         return this.project;
     }
 }
@@ -112,7 +112,7 @@ class FixedCatalog extends PackageCatalog {
     public knownVersions: string[] = [];
 
     // -----------------------------------------------------------------------------------------------------------------
-    public override async versionsOf(repository: PackageRepository, packageName: string): Promise<PackageVersions> {
+    public override async versionsOf(_repository: PackageRepository, _packageName: string): Promise<PackageVersions> {
         return {
             versions: [...this.knownVersions],
             latest: this.knownVersions[this.knownVersions.length - 1] ?? null,
@@ -175,7 +175,6 @@ async function asked(deploymentService: DeploymentService, ask: Ask): Promise<De
     if (record === null) {
         const releaseService: ReleaseService = await releaseServiceOf(
             setup.fixtures,
-            setup.database,
             new FixedProjectRegistry(setup.project),
         );
 
@@ -235,7 +234,7 @@ class FakeTarget extends RunnableTarget {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    public async run(command: Command): Promise<void> {
+    public async run(_command: Command): Promise<void> {
         await this.gate;
 
         if (this.isFailing) {
@@ -295,10 +294,9 @@ async function deployed(deploymentService: DeploymentService, request: Deploymen
 }
 
 // =====================================================================================================================
-// a release service on the database, whose releases keep a snapshot of the files that their project uses
+// a release service whose releases keep a snapshot of the files that their project uses
 async function releaseServiceOf(
     fixtures: Fixtures,
-    database: Database,
     projects: ProjectRegistry<Release>,
     packageReadiness: PackageRepositoryReadiness | null = null,
 ): Promise<ReleaseService> {
@@ -968,7 +966,6 @@ const TWO_PACKAGE_VERSIONS: Record<string, string> = {
 async function releasesOfTwoPackageProject(fixtures: Fixtures): Promise<ReleaseService> {
     const result: ReleaseService = await releaseServiceOf(
         fixtures,
-        fixtures.database,
         new FixedProjectRegistry(fixtures.twoPackagesProject),
     );
 
@@ -1390,7 +1387,6 @@ async function releasesAndDeploymentsAreRefusedWhileAPackageRepositoryIsNotReady
     const readiness: FakePackageReadiness = new FakePackageReadiness();
     const releaseService: ReleaseService = await releaseServiceOf(
         fixtures,
-        fixtures.database,
         new FixedProjectRegistry(fixtures.twoPackagesProject),
         readiness,
     );

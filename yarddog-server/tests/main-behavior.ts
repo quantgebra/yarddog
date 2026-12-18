@@ -3,7 +3,6 @@ import * as assert from "node:assert/strict";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
 import * as net from "node:net";
 import type { AddressInfo, Server } from "node:net";
-import * as path from "node:path";
 import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
 import { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";

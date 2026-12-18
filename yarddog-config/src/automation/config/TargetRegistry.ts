@@ -4,7 +4,8 @@ import type { AutomationContext } from "@quantgebra/yarddog-config/automation/co
 import * as checkIdentitiesModule from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
 import type { IdentifiedEntry } from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
 import * as readJsonFileModule from "@quantgebra/yarddog-config/utils/readJsonFile.ts";
-import { Target, TargetJsonSchema, TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import { Target, TargetJsonSchema } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import type { TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
 import type { TargetType } from "@quantgebra/yarddog-config/automation/config/TargetType.ts";
 
 // =====================================================================================================================

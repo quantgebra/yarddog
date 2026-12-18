@@ -63,7 +63,7 @@ export class EnvironmentsResource extends ApiResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: every environment, in promotion order
-    private list(request: express.Request, response: express.Response): void {
+    private list(_request: express.Request, response: express.Response): void {
         response.json(this.listEnvironments());
     }
 

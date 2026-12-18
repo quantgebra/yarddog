@@ -306,10 +306,10 @@ async function bearerChallengesSupportAnonymousAndConfiguredCredentials(): Promi
         assert.deepEqual(requests.map((item) => item.authorization), [null, basic, "Bearer configured-token"]);
     });
 
-    await withServer((request, response) => {
+    await withServer((_request, response) => {
         replyJson(response, { token: "must-not-be-requested" });
     }, async (tokenUrl, tokenRequests) => {
-        await withServer((request, response) => {
+        await withServer((_request, response) => {
             response.writeHead(401, {
                 "WWW-Authenticate": `Bearer realm="${tokenUrl}/token",service="registry.local",scope="repository:acme/widgets:pull"`,
             });
@@ -366,14 +366,14 @@ async function basicChallengesAreUsedForRegistryChecks(): Promise<void> {
         assert.deepEqual(requests.map((item) => item.authorization), [null, basic]);
     });
 
-    await withServer((request, response) => {
+    await withServer((_request, response) => {
         response.writeHead(401, { "WWW-Authenticate": "Basic realm=\"registry\"" });
         response.end();
     }, async (url) => {
         await assert.rejects(repository(url).check(), /requires a configured Basic credential/);
     });
 
-    await withServer((request, response) => {
+    await withServer((_request, response) => {
         response.writeHead(401, { "WWW-Authenticate": "Basic realm=\"registry\"" });
         response.end();
     }, async (url, requests) => {
@@ -414,7 +414,7 @@ async function paginationIsSameOriginDeduplicatedAndBounded(): Promise<void> {
         assert.equal(requests.length, 2);
     });
 
-    await withServer((request, response) => {
+    await withServer((_request, response) => {
         replyJson(response, {
             name: "acme/app",
             tags: ["v1"],
@@ -423,7 +423,7 @@ async function paginationIsSameOriginDeduplicatedAndBounded(): Promise<void> {
         await assert.rejects(repository(url).packageVersions("acme/app"), /pagination loop/);
     });
 
-    await withServer((request, response) => {
+    await withServer((_request, response) => {
         replyJson(response, {
             name: "acme/app",
             tags: ["v1"],
@@ -450,14 +450,14 @@ async function paginationIsSameOriginDeduplicatedAndBounded(): Promise<void> {
 async function malformedResponsesAndHttpFailuresAreReadable(): Promise<void> {
     console.log("8. malformed JSON, schemas, challenges and links, and HTTP/network errors name the failure");
 
-    await withServer((request, response) => {
+    await withServer((_request, response) => {
         response.writeHead(200, { "Content-Type": "application/json" });
         response.end("not-json");
     }, async (url) => {
         await assert.rejects(repository(url).packageVersions("acme/app"), /not valid JSON/);
     });
 
-    await withServer((request, response) => {
+    await withServer((_request, response) => {
         replyJson(response, {
             name: "acme/app",
             tags: ["v1", 2],
@@ -467,7 +467,7 @@ async function malformedResponsesAndHttpFailuresAreReadable(): Promise<void> {
     });
 
     for (const challenge of [null, "Digest realm=\"registry\"", "Bearer realm="]) {
-        await withServer((request, response) => {
+        await withServer((_request, response) => {
             const headers: Record<string, string> = challenge === null ? {} : { "WWW-Authenticate": challenge };
             response.writeHead(401, headers);
             response.end();
@@ -476,7 +476,7 @@ async function malformedResponsesAndHttpFailuresAreReadable(): Promise<void> {
         });
     }
 
-    await withServer((request, response) => {
+    await withServer((_request, response) => {
         replyJson(response, {
             name: "acme/app",
             tags: ["v1"],
@@ -485,7 +485,7 @@ async function malformedResponsesAndHttpFailuresAreReadable(): Promise<void> {
         await assert.rejects(repository(url).packageVersions("acme/app"), /malformed Link header/);
     });
 
-    await withServer((request, response) => {
+    await withServer((_request, response) => {
         replyJson(response, { error: "unavailable" }, 503);
     }, async (url) => {
         await assert.rejects(repository(url).packageVersions("acme/app"), /HTTP 503/);

@@ -30,12 +30,10 @@ import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deplo
 import { ReleaseConfiguration } from "@quantgebra/yarddog-runtime/deploy/ReleaseConfiguration.ts";
 import { ReleaseService } from "@quantgebra/yarddog-runtime/deploy/ReleaseService.ts";
 import { PackageCatalog } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
-import type { ConfigOrigin } from "@quantgebra/yarddog-runtime/deploy/ConfigOrigin.ts";
 import { ConfigRepositoryRecord } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
 import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import type { ConfigSource } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import { Configuration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
 import { LiveConfiguration } from "@quantgebra/yarddog-server/LiveConfiguration.ts";
 import { Database } from "@quantgebra/yarddog-server/Database.ts";
 import type { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
@@ -47,6 +45,29 @@ import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/conf
 import type { PipelineRegistry } from "@quantgebra/yarddog-config/deploy/config/PipelineRegistry.ts";
 import type { ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
+
+// =====================================================================================================================
+// the assembled collaborators that a DeployServer holds once startup checks and migrations have completed
+type DeployServerParts = {
+    automationServer: AutomationServer<Release>;
+    liveConfiguration: LiveConfiguration;
+    packageCatalog: PackageCatalog;
+    releaseService: ReleaseService;
+    deploymentService: DeploymentService;
+    releaseConfiguration: ReleaseConfiguration;
+    configRepositoryService: ConfigRepositoryService;
+    worker: Worker;
+    sshService: SshService | null;
+    credentialService: CredentialService | null;
+    authService: AuthService | null;
+    localAuthentication: LocalAuthentication | null;
+    oidcAuthentication: OidcAuthentication | null;
+    apiKeyAuthentication: ApiKeyAuthentication | null;
+    roleService: RoleService | null;
+    permissions: Permissions | null;
+    ruleService: RuleService | null;
+    database: Database;
+};
 
 // =====================================================================================================================
 // the deploy domain on top of an automation server: projects, packages and their package repositories,
@@ -244,7 +265,7 @@ export class DeployServer {
             ruleService = new RuleService(subjects);
         }
 
-        return new DeployServer(
+        return new DeployServer({
             automationServer,
             liveConfiguration,
             packageCatalog,
@@ -263,7 +284,7 @@ export class DeployServer {
             permissions,
             ruleService,
             database,
-        );
+        });
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -327,45 +348,26 @@ export class DeployServer {
     private pollTimer: NodeJS.Timeout | null = null;
 
     // -----------------------------------------------------------------------------------------------------------------
-    constructor(
-        automationServer: AutomationServer<Release>,
-        liveConfiguration: LiveConfiguration,
-        packageCatalog: PackageCatalog,
-        releaseService: ReleaseService,
-        deploymentService: DeploymentService,
-        releaseConfiguration: ReleaseConfiguration,
-        configRepositoryService: ConfigRepositoryService,
-        worker: Worker,
-        sshService: SshService | null,
-        credentialService: CredentialService | null,
-        authService: AuthService | null,
-        localAuthentication: LocalAuthentication | null,
-        oidcAuthentication: OidcAuthentication | null,
-        apiKeyAuthentication: ApiKeyAuthentication | null,
-        roleService: RoleService | null,
-        permissions: Permissions | null,
-        ruleService: RuleService | null,
-        database: Database,
-    ) {
-        this.automationServer = automationServer;
-        this.liveConfiguration = liveConfiguration;
-        this.packageCatalog = packageCatalog;
-        this.releaseService = releaseService;
-        this.deploymentService = deploymentService;
-        this.releaseConfiguration = releaseConfiguration;
-        this.configRepositoryService = configRepositoryService;
-        this.worker = worker;
-        this.sshService = sshService;
-        this.credentialService = credentialService;
-        this.authService = authService;
-        this.localAuthentication = localAuthentication;
-        this.oidcAuthentication = oidcAuthentication;
-        this.apiKeyAuthentication = apiKeyAuthentication;
-        this.roleService = roleService;
-        this.permissions = permissions;
-        this.ruleService = ruleService;
-        this.database = database;
-        this.entityManager = database.entityManager();
+    private constructor(parts: DeployServerParts) {
+        this.automationServer = parts.automationServer;
+        this.liveConfiguration = parts.liveConfiguration;
+        this.packageCatalog = parts.packageCatalog;
+        this.releaseService = parts.releaseService;
+        this.deploymentService = parts.deploymentService;
+        this.releaseConfiguration = parts.releaseConfiguration;
+        this.configRepositoryService = parts.configRepositoryService;
+        this.worker = parts.worker;
+        this.sshService = parts.sshService;
+        this.credentialService = parts.credentialService;
+        this.authService = parts.authService;
+        this.localAuthentication = parts.localAuthentication;
+        this.oidcAuthentication = parts.oidcAuthentication;
+        this.apiKeyAuthentication = parts.apiKeyAuthentication;
+        this.roleService = parts.roleService;
+        this.permissions = parts.permissions;
+        this.ruleService = parts.ruleService;
+        this.database = parts.database;
+        this.entityManager = parts.database.entityManager();
         this.worker.start();
     }
 
@@ -397,13 +399,6 @@ export class DeployServer {
     // the pipelines, which the projects name
     public get pipelines(): PipelineRegistry {
         return this.liveConfiguration.pipelines;
-    }
-
-    // -----------------------------------------------------------------------------------------------------------------
-    // reads the configuration again from the given config repositories, and puts it in use when it is valid; see
-    // LiveConfiguration
-    public async reload(repositories: ConfigRepositories, origins: ConfigOrigin[] = []): Promise<ConfigurationReport> {
-        return this.liveConfiguration.reload(repositories, origins);
     }
 
     // -----------------------------------------------------------------------------------------------------------------

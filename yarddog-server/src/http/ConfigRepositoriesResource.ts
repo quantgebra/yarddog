@@ -211,7 +211,7 @@ export class ConfigRepositoriesResource extends ApiResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: every config repository in the order of the active configuration
-    private list(request: express.Request, response: express.Response): void {
+    private list(_request: express.Request, response: express.Response): void {
         const body: ConfigRepositoryListResponse = {
             repositories: this.deployServer.repositories.all().map((repository: ConfigRepository) => ({
                 name: repository.name,

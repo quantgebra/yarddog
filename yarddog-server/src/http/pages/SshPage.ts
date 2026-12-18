@@ -132,10 +132,10 @@ export class SshPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     protected routes(router: express.Router): void {
-        router.get("/", this.createRequestHandler((request, response) => this.act(response, async () => null)));
+        router.get("/", this.createRequestHandler((_request, response) => this.act(response, async () => null)));
         router.get(
             "/keys/new",
-            this.createRequestHandler((request, response) => this.showKeyForm(
+            this.createRequestHandler((_request, response) => this.showKeyForm(
                 response,
                 "ssh-key-new",
                 "New SSH key",
@@ -146,7 +146,7 @@ export class SshPage extends PageResource {
         );
         router.get(
             "/keys/import",
-            this.createRequestHandler((request, response) => this.showKeyForm(
+            this.createRequestHandler((_request, response) => this.showKeyForm(
                 response,
                 "ssh-key-import",
                 "Import SSH key",
@@ -195,7 +195,7 @@ export class SshPage extends PageResource {
 
         if (actor !== null) {
             if (sshService === null) {
-                await this.show(response, actor, null, null, 200);
+                await this.show(response, null, null, 200);
             }
             else {
                 try {
@@ -205,7 +205,7 @@ export class SshPage extends PageResource {
                         this.redirectBack(response, returnTo, notice, null);
                     }
                     else {
-                        await this.show(response, actor, notice, null, 200);
+                        await this.show(response, notice, null, 200);
                     }
                 }
                 catch (error) {
@@ -214,7 +214,7 @@ export class SshPage extends PageResource {
                             this.redirectBack(response, returnTo, null, error.message);
                         }
                         else {
-                            await this.show(response, actor, null, error.message, this.statusOf(error));
+                            await this.show(response, null, error.message, this.statusOf(error));
                         }
                     }
                     else {
@@ -242,7 +242,6 @@ export class SshPage extends PageResource {
     // shows the page of keys and targets, with what the last action said or what was wrong with it
     private async show(
         response: express.Response,
-        actor: Actor,
         notice: string | null,
         error: string | null,
         status: number,
@@ -384,7 +383,7 @@ export class SshPage extends PageResource {
                 );
             }
             else {
-                await this.show(response, actor, null, null, 200);
+                await this.show(response, null, null, 200);
             }
         }
     }
@@ -408,7 +407,7 @@ export class SshPage extends PageResource {
                         this.redirectBack(response, returnTo, notice, null);
                     }
                     else {
-                        await this.show(response, actor, notice, null, 200);
+                        await this.show(response, notice, null, 200);
                     }
                 }
                 catch (error) {
@@ -433,7 +432,7 @@ export class SshPage extends PageResource {
                 }
             }
             else {
-                await this.show(response, actor, null, null, 200);
+                await this.show(response, null, null, 200);
             }
         }
     }
@@ -479,7 +478,7 @@ export class SshPage extends PageResource {
                         this.redirectBack(response, returnTo, notice, null);
                     }
                     else {
-                        await this.show(response, actor, notice, null, 200);
+                        await this.show(response, notice, null, 200);
                     }
                 }
                 catch (error) {
@@ -504,7 +503,7 @@ export class SshPage extends PageResource {
                 }
             }
             else {
-                await this.show(response, actor, null, null, 200);
+                await this.show(response, null, null, 200);
             }
         }
     }
@@ -512,7 +511,7 @@ export class SshPage extends PageResource {
     // -----------------------------------------------------------------------------------------------------------------
     // deletes the key with the name in the address
     private async deleteKey(request: express.Request, response: express.Response): Promise<void> {
-        await this.act(response, async (sshService, actor) => {
+        await this.act(response, async (sshService) => {
             const name: string = String(request.params.name);
 
             await sshService.deleteKey(name);
@@ -571,7 +570,7 @@ export class SshPage extends PageResource {
                         this.redirectBack(response, returnTo, null, failure.message);
                     }
                     else {
-                        await this.show(response, actor, null, failure.message, this.statusOf(failure));
+                        await this.show(response, null, failure.message, this.statusOf(failure));
                     }
                 }
                 else {
@@ -603,7 +602,7 @@ export class SshPage extends PageResource {
                     this.redirectBack(response, returnTo, notice, null);
                 }
                 else {
-                    await this.show(response, actor, notice, null, 200);
+                    await this.show(response, notice, null, 200);
                 }
             }
             catch (error) {
@@ -615,7 +614,7 @@ export class SshPage extends PageResource {
                         this.redirectBack(response, returnTo, null, error.message);
                     }
                     else {
-                        await this.show(response, actor, null, error.message, this.statusOf(error));
+                        await this.show(response, null, error.message, this.statusOf(error));
                     }
                 }
                 else {
@@ -640,7 +639,7 @@ export class SshPage extends PageResource {
 
         await this.act(
             response,
-            async (sshService, actor) => {
+            async (sshService) => {
                 const result: { hasWorked: boolean; output: string } = await sshService.testConnection(
                     String(request.params.targetId),
                 );

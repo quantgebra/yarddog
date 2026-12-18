@@ -40,12 +40,12 @@ export class OciComposeStep extends Step<ReleaseSubject> {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    public packageAliases(): string[] {
+    public override packageAliases(): string[] {
         return [this.packageAlias];
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    public files(): string[] {
+    public override files(): string[] {
         return [this.composePath];
     }
 

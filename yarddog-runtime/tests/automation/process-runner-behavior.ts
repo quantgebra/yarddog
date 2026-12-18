@@ -121,6 +121,7 @@ async function runScenarios(): Promise<void> {
         await requestWithAStepThatSelectsNoTargetIsRefused();
         await logsAreWrittenWhereTheRunnerIsToldTo(processRunRecorder);
         await secretsAreGivenToStepsAndHiddenInTheirLogs(processRunRecorder);
+        await recorderFailureDuringErrorHandlingDoesNotMaskStepFailure();
         aNameIsMadeSafeAsAFolderName();
     }
     finally {
@@ -290,6 +291,47 @@ async function secretsAreGivenToStepsAndHiddenInTheirLogs(processRunRecorder: Pr
 }
 
 // =====================================================================================================================
+async function recorderFailureDuringErrorHandlingDoesNotMaskStepFailure(): Promise<void> {
+    const failingDatabase: MemoryDatabase = await MemoryDatabase.open();
+    let isClosed: boolean = false;
+    const originalConsoleError: typeof console.error = console.error;
+
+    console.error = function ignoreExpectedFailureLogs(): void { };
+
+    try {
+        const recorder: ProcessRunRecorder = new ProcessRunRecorder(failingDatabase.entityManager());
+        const runner: ProcessRunner = new ProcessRunner(
+            recorder,
+            undefined,
+            undefined,
+            RunnableTarget.executors(),
+        );
+        const request: ProcessRunRequest<string> = createRequest(
+            "recorder-failure-project",
+            "1",
+            1,
+            async function closeDatabaseAndFail(): Promise<void> {
+                await failingDatabase.close();
+                isClosed = true;
+                throw new Error("step exploded");
+            },
+        );
+        const response: ProcessRunResponse = runner.start(request);
+
+        await assert.rejects(response.waitForCompletion(), /^Error: step exploded$/);
+        assert.equal(response.processRun.status, "failure");
+        assert.equal(response.processRun.errorMessage, "step exploded");
+    }
+    finally {
+        console.error = originalConsoleError;
+
+        if (!isClosed) {
+            await failingDatabase.close();
+        }
+    }
+}
+
+// =====================================================================================================================
 function aNameIsMadeSafeAsAFolderName(): void {
     console.log("10. a name is turned into a safe folder name, which names the folder of a run and of a step's logs");
 
@@ -382,7 +424,7 @@ async function resourceLocks(processRunner: ProcessRunner): Promise<void> {
     let activeRuns: number = 0;
     let maximumActiveRuns: number = 0;
 
-    async function trackRun(targetId: string, subject: string): Promise<void> {
+    async function trackRun(_targetId: string, subject: string): Promise<void> {
         activeRuns++;
         maximumActiveRuns = Math.max(maximumActiveRuns, activeRuns);
         events.push(`${subject} started`);

@@ -65,7 +65,7 @@ export class AccountPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: the page
-    private async view(request: express.Request, response: express.Response): Promise<void> {
+    private async view(_request: express.Request, response: express.Response): Promise<void> {
         const userLoginSessionAndActor: UserLoginSessionAndActor<Actor> | null =
             userLoginSessionAndActorsModule.userLoginSessionAndActorOf(response);
 

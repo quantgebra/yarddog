@@ -36,7 +36,7 @@ class RecordingHandler implements WorkItemHandler {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    public async perform(entityManager: EntityManager, item: WorkItemRecord): Promise<unknown> {
+    public async perform(_entityManager: EntityManager, item: WorkItemRecord): Promise<unknown> {
         const payload: { name: string; shouldFail?: boolean } = item.payload as { name: string; shouldFail?: boolean };
 
         this.atOnce += 1;
@@ -54,7 +54,7 @@ class RecordingHandler implements WorkItemHandler {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    public async interrupted(entityManager: EntityManager, item: WorkItemRecord, message: string): Promise<void> {
+    public async interrupted(_entityManager: EntityManager, item: WorkItemRecord, message: string): Promise<void> {
         this.interruptions.push(`${item.id}: ${message}`);
     }
 }

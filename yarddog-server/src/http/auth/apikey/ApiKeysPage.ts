@@ -121,7 +121,7 @@ export class ApiKeysPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     protected routes(router: express.Router): void {
-        router.get("/", this.createRequestHandler((request, response) => this.act(response, async () => null)));
+        router.get("/", this.createRequestHandler((_request, response) => this.act(response, async () => null)));
         router.get("/new", this.createRequestHandler((request, response) => this.newKeyForm(request, response)));
         router.get(
             "/skills.tar.gz",
@@ -137,7 +137,7 @@ export class ApiKeysPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /skills.tar.gz: downloads the shipped agent skills archive for a logged-in user
-    private downloadSkills(request: express.Request, response: express.Response): void {
+    private downloadSkills(_request: express.Request, response: express.Response): void {
         SkillsResource.sendArchive(response, this.skillsArchive);
     }
 

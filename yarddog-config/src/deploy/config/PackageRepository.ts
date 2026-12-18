@@ -97,7 +97,7 @@ export class PackageRepository {
     // -----------------------------------------------------------------------------------------------------------------
     // resolves an optional immutable content digest (such as sha256:<64 hex>) for a package version; null for
     // repositories that do not address artifacts by manifest digest
-    public async resolvePackageDigest(packageName: string, packageVersion: string): Promise<string | null> {
+    public async resolvePackageDigest(_packageName: string, _packageVersion: string): Promise<string | null> {
         return null;
     }
 }

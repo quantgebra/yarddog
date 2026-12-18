@@ -5,8 +5,8 @@ import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
 import {
     PackageRepository,
     PackageRepositoryJsonSchema,
-    PackageRepositoryJsonType,
 } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import type { PackageRepositoryJsonType } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import type {
     PackageRepositoryPlugin,
     PackageRepositoryPluginRegistry,

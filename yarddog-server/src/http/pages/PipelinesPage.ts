@@ -152,7 +152,7 @@ export class PipelinesPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: every pipeline, sorted by name
-    private list(request: express.Request, response: express.Response): void {
+    private list(_request: express.Request, response: express.Response): void {
         const pipelines: PipelineView[] = this.deployServer.pipelines.all().map(
             (pipeline: Pipeline) => this.describePipeline(pipeline),
         );

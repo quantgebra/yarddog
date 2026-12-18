@@ -40,7 +40,7 @@ export class EnvironmentsPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: every environment, sorted by name
-    private list(request: express.Request, response: express.Response): void {
+    private list(_request: express.Request, response: express.Response): void {
         const environments: EnvironmentView[] = this.deployServer.environments.all().map(
             (environment: Environment) => ({
                 name: environment.name,

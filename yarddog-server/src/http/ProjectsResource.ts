@@ -117,7 +117,7 @@ export class ProjectsResource extends ApiResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: every project, in the order of their folders
-    private list(request: express.Request, response: express.Response): void {
+    private list(_request: express.Request, response: express.Response): void {
         response.json(this.listProjects());
     }
 

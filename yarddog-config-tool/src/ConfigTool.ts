@@ -3,9 +3,11 @@ import * as path from "node:path";
 import * as url from "node:url";
 import * as fs from "node:fs";
 import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import { Configuration, ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
+import { Configuration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
+import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
 import { IdAssigner } from "@quantgebra/yarddog-config-tool/IdAssigner.ts";
-import { Renamer, RenamableKind } from "@quantgebra/yarddog-config-tool/Renamer.ts";
+import { Renamer } from "@quantgebra/yarddog-config-tool/Renamer.ts";
+import type { RenamableKind } from "@quantgebra/yarddog-config-tool/Renamer.ts";
 import * as pluginsDirectoryModule from "@quantgebra/yarddog-plugins/pluginsDirectory.ts";
 
 // =====================================================================================================================

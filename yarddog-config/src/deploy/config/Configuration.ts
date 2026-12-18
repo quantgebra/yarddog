@@ -5,8 +5,8 @@ import type { ConfigSources } from "@quantgebra/yarddog-config/utils/ConfigSourc
 import type { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import { EnvironmentReader } from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
 import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
-import {
-    PackageRepositoryPlugin,
+import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
+import type {
     PackageRepositoryPluginRegistry,
 } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
 import { PluginRegistry } from "@quantgebra/yarddog-config/plugins/PluginRegistry.ts";

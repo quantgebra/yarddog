@@ -1,10 +1,11 @@
 import { AutomationContext } from "@quantgebra/yarddog-config/automation/config/AutomationContext.ts";
-import {
-    PackageRepositoryPlugin,
+import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
+import type {
     PackageRepositoryPluginRegistry,
 } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
 import { PluginRegistry } from "@quantgebra/yarddog-config/plugins/PluginRegistry.ts";
-import { StepPlugin, StepPluginRegistry } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
+import { StepPlugin } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
+import type { StepPluginRegistry } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
 import { TargetTypes } from "@quantgebra/yarddog-config/automation/config/TargetTypes.ts";
 
 // =====================================================================================================================

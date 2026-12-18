@@ -2,9 +2,8 @@ import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import type { EntityManager } from "@mikro-orm/core";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
-import { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
+import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { AuthorizationTarget } from "@quantgebra/yarddog-runtime/authorization/AuthorizationTarget.ts";
-import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
 import * as authServersModule from "../../support/AuthServers.ts";
 import type { AuthenticatedServer } from "../../support/AuthServers.ts";
 import { FakeOidcProvider } from "../../support/FakeOidcProvider.ts";
@@ -79,7 +78,6 @@ async function runScenarios(): Promise<void> {
 
     // what the providers call their groups is mapped to the roles that the rules name: ops is only authentik's, and
     // admin-role only auth0's
-    const administrator: Actor = new Actor("setup", "setup", "Setup", "local", [], [new Grant("admin", null)]);
     const mappings: [string, string, string][] = [
         ["authentik", "global-viewers", "global-viewers"],
         ["authentik", "ops", "ops"],

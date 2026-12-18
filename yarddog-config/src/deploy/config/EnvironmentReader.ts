@@ -2,11 +2,8 @@ import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
 import { ConfigSources } from "@quantgebra/yarddog-config/utils/ConfigSources.ts";
 import * as checkIdentitiesModule from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
 import type { IdentifiedEntry } from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
-import {
-    Environment,
-    EnvironmentJsonSchema,
-    EnvironmentJsonType,
-} from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
+import { Environment, EnvironmentJsonSchema } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
+import type { EnvironmentJsonType } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
 import * as readJsonFileModule from "@quantgebra/yarddog-config/utils/readJsonFile.ts";
 import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";

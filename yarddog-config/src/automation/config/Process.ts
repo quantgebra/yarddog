@@ -2,7 +2,8 @@ import * as z from "zod";
 import type { AutomationContext } from "@quantgebra/yarddog-config/automation/config/AutomationContext.ts";
 import * as readJsonFileModule from "@quantgebra/yarddog-config/utils/readJsonFile.ts";
 import type { StepPlugin } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
-import { Step, StepJsonSchema, StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
+import { Step, StepJsonSchema } from "@quantgebra/yarddog-config/automation/config/Step.ts";
+import type { StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
 import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
 
 // =====================================================================================================================

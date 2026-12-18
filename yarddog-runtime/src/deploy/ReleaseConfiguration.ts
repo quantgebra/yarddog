@@ -13,7 +13,6 @@ import { DeployError } from "@quantgebra/yarddog-runtime/deploy/DeployError.ts";
 import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
 import type { Process } from "@quantgebra/yarddog-config/automation/config/Process.ts";
-import * as processModule from "@quantgebra/yarddog-config/automation/config/Process.ts";
 import { ProcessRegistry } from "@quantgebra/yarddog-config/automation/config/ProcessRegistry.ts";
 import { Project, ProjectJsonSchema } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 import type { ProjectJsonType } from "@quantgebra/yarddog-config/deploy/config/Project.ts";

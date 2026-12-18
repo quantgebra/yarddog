@@ -126,8 +126,8 @@ export class RolesPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     protected routes(router: express.Router): void {
-        router.get("/", this.createRequestHandler((request, response) => this.act(response, async () => null)));
-        router.get("/new", this.createRequestHandler((request, response) => this.newRoleForm(response)));
+        router.get("/", this.createRequestHandler((_request, response) => this.act(response, async () => null)));
+        router.get("/new", this.createRequestHandler((_request, response) => this.newRoleForm(response)));
         router.get("/rules/new", this.createRequestHandler((request, response) => this.newRuleForm(request, response)));
         router.post(
             "/",

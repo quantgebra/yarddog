@@ -138,7 +138,7 @@ async function aConfigurationThatIsReadAgainReplacesTheOneInUseOnlyWhenItIsValid
     try {
         // the fixture configuration is read in, and everything that asks the server now sees it: the pages and the
         // services
-        const validConfigurationReport: ConfigurationReport = await server.reload(
+        const validConfigurationReport: ConfigurationReport = await server.liveConfiguration.reload(
             ConfigRepositories.fromDirectory(fixtures + "/config"),
         );
 
@@ -154,7 +154,7 @@ async function aConfigurationThatIsReadAgainReplacesTheOneInUseOnlyWhenItIsValid
         assert.deepEqual(server.repositories.all().map((repository) => repository.name), ["config"]);
 
         // a configuration that is not valid is not used: the one in use stays, and what is wrong is reported
-        const invalidConfigurationReport: ConfigurationReport = await server.reload(
+        const invalidConfigurationReport: ConfigurationReport = await server.liveConfiguration.reload(
             ConfigRepositories.fromDirectory(fixtures + "/config-unknown-target"),
         );
 
@@ -165,7 +165,9 @@ async function aConfigurationThatIsReadAgainReplacesTheOneInUseOnlyWhenItIsValid
         assert.deepEqual(server.projects.all().map((project) => project.name), ["Fixture Project"]);
 
         // and an empty list of config repositories is a valid, empty configuration
-        const emptyConfigurationReport: ConfigurationReport = await server.reload(new ConfigRepositories([]));
+        const emptyConfigurationReport: ConfigurationReport = await server.liveConfiguration.reload(
+            new ConfigRepositories([]),
+        );
 
         assert.deepEqual(emptyConfigurationReport.problems, []);
         assert.equal(server.liveConfiguration.generation, generation + 1);

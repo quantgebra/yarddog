@@ -13,7 +13,6 @@ import type { RoleView } from "@quantgebra/barnowl-rbac/RoleService.js";
 import { RoleService } from "@quantgebra/barnowl-rbac/RoleService.js";
 import { RoleMappingRecord } from "@quantgebra/barnowl-rbac/RoleMappingRecord.js";
 import { Database } from "@quantgebra/yarddog-server/Database.ts";
-import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
 import type { OidcProviderJsonType } from "@quantgebra/barnowl-auth/oidc/OidcProviderSettings.js";
 import type { ProviderInput } from "@quantgebra/yarddog-server/http/auth/ProviderInput.ts";
 import * as providerInputModule from "@quantgebra/yarddog-server/http/auth/ProviderInput.ts";
@@ -40,7 +39,6 @@ const SUBJECTS: SubjectDirectory = {
         return byKind[kind] ?? [];
     },
 };
-const ADMIN: Actor = new Actor("a1", "root", "Root", "local", ["administrators"], [new Grant("admin", null)]);
 
 // =====================================================================================================================
 // the providers, the rules and the roles as the entry points of a server use them: each call is made in a transaction

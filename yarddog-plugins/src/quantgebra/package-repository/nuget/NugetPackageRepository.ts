@@ -90,7 +90,7 @@ export class NugetPackageRepository extends PackageRepository {
 
     // -----------------------------------------------------------------------------------------------------------------
     // lists the published versions of a package from its NuGet v3 flat-container index.json
-    public async packageVersions(packageNameValue: string): Promise<string[]> {
+    public override async packageVersions(packageNameValue: string): Promise<string[]> {
         const packageName: string = safePathPart(packageNameValue, "package name").toLowerCase();
         const baseUrl: string = this.url.replace(/\/v3\/index\.json$/i, "/v3-flatcontainer/");
         const indexUrl: string = new URL(`${packageName}/index.json`, baseUrl).toString();

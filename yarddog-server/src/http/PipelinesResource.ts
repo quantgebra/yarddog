@@ -59,7 +59,7 @@ export class PipelinesResource extends ApiResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: every pipeline, sorted by name
-    private list(request: express.Request, response: express.Response): void {
+    private list(_request: express.Request, response: express.Response): void {
         response.json(this.listPipelines());
     }
 

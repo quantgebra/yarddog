@@ -55,7 +55,7 @@ async function runScenarios(): Promise<void> {
     const database: Database = await Database.open(":memory:");
 
     try {
-        const world: World = await prepare(root, database);
+        const world: World = await prepare(root);
 
         process.env.PATH = `${path.join(root, "bin")}${path.delimiter}${originalPath}`;
         await keysAreMadeListedAndDeletedByAdministrators(world);
@@ -81,7 +81,7 @@ async function runScenarios(): Promise<void> {
 
 // =====================================================================================================================
 // the stand-in ssh and ssh-keyscan, which answer what the scenarios put in files, and a service on a folder of its own
-async function prepare(root: string, database: Database): Promise<World> {
+async function prepare(root: string): Promise<World> {
     const bin: string = path.join(root, "bin");
     const hostKeysFile: string = path.join(root, "host-keys");
     const exitFile: string = path.join(root, "exit");

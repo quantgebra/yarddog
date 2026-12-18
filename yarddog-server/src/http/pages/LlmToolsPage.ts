@@ -331,7 +331,7 @@ export class LlmToolsPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /skills.tar.gz: downloads the shipped agent skills archive directly in the browser
-    private downloadSkills(request: express.Request, response: express.Response): void {
+    private downloadSkills(_request: express.Request, response: express.Response): void {
         SkillsResource.sendArchive(response, this.skillsArchive);
     }
 }

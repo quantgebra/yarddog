@@ -263,7 +263,7 @@ export class ConfigRepositoriesPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: every config repository with what it defines
-    private async list(request: express.Request, response: express.Response): Promise<void> {
+    private async list(_request: express.Request, response: express.Response): Promise<void> {
         await this.show(response, null, null, 200);
     }
 

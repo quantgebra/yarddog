@@ -169,17 +169,29 @@ async function portInUseFailsTheStartClearly(deployServer: DeployServer): Promis
     console.log("4. starting on a port that is in use fails with a message that names the port");
 
     const firstHttpServer: HttpServer = await startedOnAFreePort(deployServer);
+    const port: number = firstHttpServer.listeningPort();
+    const secondHttpServer: HttpServer = new HttpServer(
+        deployServer,
+        new HttpServerConfig("127.0.0.1", port),
+    );
 
     try {
-        const secondHttpServer: HttpServer = new HttpServer(
-            deployServer,
-            new HttpServerConfig("127.0.0.1", firstHttpServer.listeningPort()),
-        );
-
         await assert.rejects(secondHttpServer.start(), /Port \d+ on 127\.0\.0\.1 is already in use\./);
+        assert.throws(() => secondHttpServer.listeningPort(), /not listening/);
     }
     finally {
         await firstHttpServer.stop();
+    }
+
+    // after the failed start cleaned up its listeners, the server instance can bind once the port is free
+    await secondHttpServer.start();
+
+    try {
+        const response: Response = await fetch(`http://127.0.0.1:${secondHttpServer.listeningPort()}/api/health`);
+        assert.equal(response.status, 200);
+    }
+    finally {
+        await secondHttpServer.stop();
     }
 
     console.log("PASS\n");
@@ -619,7 +631,7 @@ class PrintingTarget extends RunnableTarget {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    public async run(command: Command, options: TargetRunOptions): Promise<void> {
+    public async run(_command: Command, options: TargetRunOptions): Promise<void> {
         options.output?.writeStdout("hello from the target\n");
         options.output?.writeStderr("a warning\n");
         await options.output?.waitForWrites();
@@ -638,7 +650,7 @@ class PrintingStep extends Step<string> {
     // INSTANCE
     // =================================================================================================================
     // -----------------------------------------------------------------------------------------------------------------
-    public command(subject: string): Command {
+    public command(_subject: string): Command {
         return new Command("print", [], {});
     }
 }

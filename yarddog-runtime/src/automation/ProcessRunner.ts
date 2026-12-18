@@ -191,7 +191,14 @@ export class ProcessRunner {
         catch (error) {
             processRun.fail(error, new Date());
             response.processUpdated(processRun);
-            await this.processRunRecorder.ended(processRun);
+
+            try {
+                await this.processRunRecorder.ended(processRun);
+            }
+            catch (recordingError) {
+                console.error(`The end of the process run ${processRun.runId} could not be recorded:`, recordingError);
+            }
+
             throw error;
         }
     }
@@ -248,11 +255,28 @@ export class ProcessRunner {
         catch (error) {
             stepRun.fail(error, new Date());
             context.response.stepUpdated(stepRun);
-            console.error(await logWriter.logFailureBlock());
+
+            try {
+                console.error(await logWriter.logFailureBlock());
+            }
+            catch (logError) {
+                console.error(
+                    `The failure log of the step ${stepRun.stepId} of the run ${stepRun.runId} could not be read:`,
+                    logError,
+                );
+            }
 
             // a step whose record could not be made has no record to end
             if (isRecorded) {
-                await this.processRunRecorder.stepEnded(stepRun);
+                try {
+                    await this.processRunRecorder.stepEnded(stepRun);
+                }
+                catch (recordingError) {
+                    console.error(
+                        `The end of the step ${stepRun.stepId} of the run ${stepRun.runId} could not be recorded:`,
+                        recordingError,
+                    );
+                }
             }
 
             throw error;

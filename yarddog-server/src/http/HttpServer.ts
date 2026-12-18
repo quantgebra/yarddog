@@ -85,6 +85,10 @@ export class HttpServer {
     private readonly config: HttpServerConfig;
     // the node server while it is listening, null before start and after stop
     private listeningServer: Server | null = null;
+    // logs an error emitted by the node server after it starts listening, so a post-bind socket error does not crash
+    private readonly onRuntimeError: (error: Error) => void = (error: Error) => {
+        console.error("The http server reported an error:", error);
+    };
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(
@@ -110,34 +114,33 @@ export class HttpServer {
     // -----------------------------------------------------------------------------------------------------------------
     // starts listening and settles once the port is bound, or fails when it cannot be, such as when it is in use
     public async start(): Promise<void> {
-        // make sure that we haven't been started already
         if (this.listeningServer !== null) {
             throw new Error("The http server is already started.");
         }
 
-        // create the Express app
         const app: express.Express = this.createApp();
 
-        // await the start of the HttpServer through a Promise
         await new Promise<void>((resolve, reject) => {
-            // instantiate a Server
-            const myHttpServer: Server = app.listen(this.config.port, this.config.host);
-
-            // register event listener for success
-            myHttpServer.once("listening", () => {
-                this.listeningServer = myHttpServer;
-                // complete the Promise
+            const server: Server = app.listen(this.config.port, this.config.host);
+            const onListening: () => void = () => {
+                server.off("error", onStartupError);
+                server.on("error", this.onRuntimeError);
+                this.listeningServer = server;
                 resolve();
-            });
-            // register event listener for failure
-            myHttpServer.once("error", (error: NodeJS.ErrnoException) => {
+            };
+            const onStartupError: (error: NodeJS.ErrnoException) => void = (error: NodeJS.ErrnoException) => {
+                server.off("listening", onListening);
+
                 if (error.code === "EADDRINUSE") {
                     reject(new Error(`Port ${this.config.port} on ${this.config.host} is already in use.`));
                 }
                 else {
                     reject(error);
                 }
-            });
+            };
+
+            server.once("listening", onListening);
+            server.once("error", onStartupError);
         });
     }
 
@@ -150,7 +153,7 @@ export class HttpServer {
         // no need to tell clients which framework answers
         result.disable("x-powered-by");
 
-        result.get("/api/health", (request: express.Request, response: express.Response) => {
+        result.get("/api/health", (_request: express.Request, response: express.Response) => {
             const serverVersion: ServerVersion = this.config.serverVersion;
             response.json({
                 status: "ok",
@@ -241,7 +244,7 @@ export class HttpServer {
         result.use("/api/mcp", mcpRouter);
 
         if (renderer !== null) {
-            result.get("/", (request: express.Request, response: express.Response) => {
+            result.get("/", (_request: express.Request, response: express.Response) => {
                 response.redirect("/deployments");
             });
 
@@ -272,7 +275,7 @@ export class HttpServer {
             error: unknown,
             request: express.Request,
             response: express.Response,
-            next: NextFunction,
+            _next: NextFunction,
         ) => {
             const status: number | undefined = (error as { status?: number }).status;
             const isClientError: boolean = status !== undefined && status >= 400 && status < 500;
@@ -463,25 +466,28 @@ export class HttpServer {
     // -----------------------------------------------------------------------------------------------------------------
     // stops accepting connections and drops idle ones; requests already being answered finish first
     public async stop(): Promise<void> {
-        // make a local reference so that we can get rid of the instance reference to HttpServer
-        const myHttpServer: Server | null = this.listeningServer;
+        const server: Server | null = this.listeningServer;
 
-        // set the instance reference to null so that another call to stop() doesn't error out
+        // clear the reference before closing so a second stop() is a harmless no-op
         this.listeningServer = null;
 
-        // stop the HttpServer
-        if (myHttpServer !== null) {
-            await new Promise<void>((resolve, reject) => {
-                myHttpServer.close((error?: Error) => {
-                    if (error) {
-                        reject(error);
-                    }
-                    else {
-                        resolve();
-                    }
+        if (server !== null) {
+            try {
+                await new Promise<void>((resolve, reject) => {
+                    server.close((error?: Error) => {
+                        if (error !== undefined) {
+                            reject(error);
+                        }
+                        else {
+                            resolve();
+                        }
+                    });
+                    server.closeIdleConnections();
                 });
-                myHttpServer.closeIdleConnections();
-            });
+            }
+            finally {
+                server.off("error", this.onRuntimeError);
+            }
         }
     }
 }

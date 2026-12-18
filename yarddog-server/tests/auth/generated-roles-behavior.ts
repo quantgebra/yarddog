@@ -2,9 +2,8 @@ import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import type { EntityManager } from "@mikro-orm/core";
 import { UserRoleRecord } from "@quantgebra/barnowl-rbac/UserRoleRecord.js";
-import { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
+import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { AuthorizationTarget } from "@quantgebra/yarddog-runtime/authorization/AuthorizationTarget.ts";
-import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
 import type { SubjectKind } from "@quantgebra/yarddog-runtime/authorization/Permission.ts";
 import { AuthError } from "@quantgebra/barnowl-auth/AuthError.js";
 import { AuthService } from "@quantgebra/barnowl-auth/AuthService.js";
@@ -19,11 +18,8 @@ import type { SubjectChoice, SubjectDirectory } from "@quantgebra/yarddog-server
 import { UserRecord } from "@quantgebra/barnowl-auth/UserRecord.js";
 import { Database } from "@quantgebra/yarddog-server/Database.ts";
 import { GeneratedRoles } from "@quantgebra/yarddog-server/permissions/GeneratedRoles.ts";
-import { GrantRuleRecord } from "@quantgebra/yarddog-server/permissions/GrantRuleRecord.ts";
 import { Permissions } from "@quantgebra/yarddog-server/permissions/Permissions.ts";
 import { RuleService } from "@quantgebra/yarddog-server/permissions/RuleService.ts";
-
-const ADMIN: Actor = new Actor("a1", "root", "Root", "local", ["administrators"], [new Grant("admin", null)]);
 
 // =====================================================================================================================
 // the config repositories, projects and environments of a configuration that changes as the test says

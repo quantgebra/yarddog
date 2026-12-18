@@ -5,8 +5,8 @@ import { ConfigFiles } from "@quantgebra/yarddog-config/deploy/config/ConfigDire
 import {
     ConfigRepository,
     ConfigRepositoryJsonSchema,
-    ConfigRepositoryJsonType,
 } from "@quantgebra/yarddog-config/deploy/config/ConfigRepository.ts";
+import type { ConfigRepositoryJsonType } from "@quantgebra/yarddog-config/deploy/config/ConfigRepository.ts";
 import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
 import * as parseConfigModule from "@quantgebra/yarddog-config/utils/parseConfig.ts";
 

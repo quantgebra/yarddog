@@ -97,12 +97,12 @@ export class CredentialsPage extends PageResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     protected routes(router: express.Router): void {
-        router.get("/", this.createRequestHandler((request, response) => this.act(response, async () => null)));
+        router.get("/", this.createRequestHandler((_request, response) => this.act(response, async () => null)));
         router.get("/new", this.createRequestHandler(async (request, response) => this.newForm(request, response)));
         router.post("/", this.createRequestHandler((request, response) => this.save(request, response, true)));
         router.post(
             "/repositories/:name/check",
-            this.createRequestHandler((request, response) => this.act(response, async (credentialService, actor) => {
+            this.createRequestHandler((request, response) => this.act(response, async (credentialService) => {
                 const name: string = String(request.params.name);
                 const check: RepositoryCheck = await credentialService.checkRepository(name);
 
@@ -117,7 +117,7 @@ export class CredentialsPage extends PageResource {
         router.post("/:name", this.createRequestHandler((request, response) => this.save(request, response, false)));
         router.post(
             "/:name/delete",
-            this.createRequestHandler((request, response) => this.act(response, async (credentialService, actor) => {
+            this.createRequestHandler((request, response) => this.act(response, async (credentialService) => {
                 const name: string = String(request.params.name);
 
                 await credentialService.remove(name);
@@ -140,11 +140,11 @@ export class CredentialsPage extends PageResource {
             try {
                 const notice: string | null = await action(credentialService, actor);
 
-                await this.show(response, actor, notice, null, 200);
+                await this.show(response, notice, null, 200);
             }
             catch (error) {
                 if (error instanceof CredentialError) {
-                    await this.show(response, actor, null, error.message, this.statusOf(error));
+                    await this.show(response, null, error.message, this.statusOf(error));
                 }
                 else {
                     throw error;
@@ -173,7 +173,6 @@ export class CredentialsPage extends PageResource {
     // shows the credentials, with what the last action said or what was wrong with it
     private async show(
         response: express.Response,
-        actor: Actor,
         notice: string | null,
         error: string | null,
         status: number,
@@ -324,7 +323,7 @@ export class CredentialsPage extends PageResource {
 
             try {
                 await credentialService.save(input, isAdding);
-                await this.show(response, actor, `The credential "${input.name.trim()}" was saved.`, null, 200);
+                await this.show(response, `The credential "${input.name.trim()}" was saved.`, null, 200);
             }
             catch (error) {
                 if (error instanceof CredentialError) {
