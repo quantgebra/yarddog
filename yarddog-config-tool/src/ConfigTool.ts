@@ -217,7 +217,7 @@ export class ConfigTool {
             "The config directory is the current directory when it is left out. It holds the configuration files, in",
             "folders as you like: what a file defines is told by its name, such as web-1.target.json,",
             "deploy.process.json, dev.environment.json, standard.pipeline.json, my-project.project.json or",
-            "mobula.package-repository.json. Instead of a directory, a json file that lists several config",
+            "packrat.package-repository.json. Instead of a directory, a json file that lists several config",
             "repositories can be given (see config-repositories.json); their files are one configuration.",
         ];
     }

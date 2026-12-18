@@ -33,15 +33,18 @@ Shipped plugins, all under `yarddog-plugins/src/quantgebra/`:
 | plugin name (what `plugin` says in config) | kind |
 |---|---|
 | `quantgebra.step.script.ScriptStepPlugin` | step |
-| `quantgebra.step.mobula-get-repo-artifacts.MobulaGetRepoArtifactsStepPlugin` | step |
+| `quantgebra.step.nuget-get-repo-artifacts.NugetGetRepoArtifactsStepPlugin` | step |
+| `quantgebra.step.maven-get-repo-artifacts.MavenGetRepoArtifactsStepPlugin` | step |
 | `quantgebra.step.directory-get-package.DirectoryGetPackageStepPlugin` | step |
 | `quantgebra.step.oci-compose.OciComposeStepPlugin` | step |
-| `quantgebra.package-repository.mobula.MobulaPackageRepositoryPlugin` | package repository |
+| `quantgebra.package-repository.nuget.NugetPackageRepositoryPlugin` | package repository |
+| `quantgebra.package-repository.maven.MavenPackageRepositoryPlugin` | package repository |
 | `quantgebra.package-repository.directory.DirectoryPackageRepositoryPlugin` | package repository |
 | `quantgebra.package-repository.oci.OciPackageRepositoryPlugin` | package repository |
 
-Plugin directories do not import each other. The exceptions are `step/mobula-get-repo-artifacts`, which works on
-Mobula package repositories and so uses `package-repository/mobula`, `step/directory-get-package`, which works on
+Plugin directories do not import each other. The exceptions are `step/nuget-get-repo-artifacts`, which works on
+NuGet package repositories and so uses `package-repository/nuget`, `step/maven-get-repo-artifacts`, which works on
+Maven package repositories and so uses `package-repository/maven`, `step/directory-get-package`, which works on
 directory package repositories and so uses `package-repository/directory`, and `step/oci-compose`, which deploys OCI
 package repositories and so uses `package-repository/oci`; `pnpm exec depcruise` enforces these rules.
 
@@ -77,7 +80,7 @@ logs in to it, so it names no credential:
   write a version that exists.
 
 The step that fetches a package from it is `quantgebra.step.directory-get-package.DirectoryGetPackageStepPlugin`,
-configured like the Mobula one with the logical name of the package (`"instance": { "package": "server" }`). It finds
+configured like the NuGet and Maven ones with the logical name of the package (`"instance": { "package": "server" }`). It finds
 the folder of the release's version when the step starts, and has the executor of the target put a copy of that folder
 at `local-artifact/<package>` in the run's folder before its script runs: a `local` target copies it, an `ssh` target
 receives it with `scp -r`. What was there before is replaced. The script only lists what came; unpacking an archive in

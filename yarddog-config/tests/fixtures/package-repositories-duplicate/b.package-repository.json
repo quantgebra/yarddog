@@ -1,8 +1,8 @@
 {
   "id": "d0000000-0000-4000-8000-000000000012",
   "name": "same",
-  "plugin": "quantgebra.package-repository.mobula.MobulaPackageRepositoryPlugin",
+  "plugin": "quantgebra.package-repository.nuget.NugetPackageRepositoryPlugin",
   "instance": {
-    "url": "https://mobula.invalid/nuget/v3/index.json"
+    "url": "https://packrat.invalid/nuget/v3/index.json"
   }
 }

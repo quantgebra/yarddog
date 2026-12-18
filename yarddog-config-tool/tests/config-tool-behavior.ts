@@ -233,7 +233,7 @@ async function renameChangesTheThingAndEveryReferenceToIt(root: string): Promise
     );
 
     const renamedPackageRepository: ToolRun = await runTool(
-        ["rename", "package-repository", "artifacts", "mobula-main", directory],
+        ["rename", "package-repository", "artifacts", "packrat-main", directory],
     );
 
     assert.equal(renamedPackageRepository.exitCode, 0);
@@ -295,7 +295,7 @@ async function renameChangesTheThingAndEveryReferenceToIt(root: string): Promise
     assert.doesNotMatch(contentsAfter.get(path.join("environments", "dev.environment.json")) ?? "", /"web-1"/);
     assert.match(
         contentsAfter.get(path.join("projects", "fixture-project", "fixture-project.project.json")) ?? "",
-        /"packageRepository": "mobula-main"[\s\S]*"deploy": "Deploy fixture"/,
+        /"packageRepository": "packrat-main"[\s\S]*"deploy": "Deploy fixture"/,
     );
     assert.equal((await runTool(["validate", directory])).exitCode, 0);
     console.log("PASS\n");

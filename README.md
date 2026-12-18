@@ -13,7 +13,7 @@ release, deployment, step, and masked log output.
   manifest digests, and a snapshot of the project's deployment processes and step files so rollbacks and promotions run
   what was tested.
 - **Pipeline progression & targets:** Enforces stage ordering across environments, filters targets by tag expressions
-  (`allOf`, `anyOf`, `noneOf`), and executes script, Docker Compose (OCI), Maven, PackRat, and directory steps over
+  (`allOf`, `anyOf`, `noneOf`), and executes script, Docker Compose (OCI), Maven, NuGet (PackRat), and directory steps over
   OpenSSH or locally with automatic secret masking.
 - **Authentication & scoped RBAC:** Powered by [BarnOwl](https://github.com/quantgebra/barnowl)
   (`@quantgebra/barnowl-*`) — local argon2id accounts, OIDC + PKCE providers with group-to-role mapping, `yd_…` API
@@ -29,7 +29,7 @@ All six workspace packages are published to [npmjs.org](https://www.npmjs.com/) 
 | Package | Directory | CLI Binaries | Purpose |
 | :--- | :--- | :--- | :--- |
 | `@quantgebra/yarddog-config` | [`yarddog-config/`](yarddog-config/README.md) | — | Configuration model, Zod schemas, cross-file readers/validators, and plugin contracts. |
-| `@quantgebra/yarddog-plugins` | [`yarddog-plugins/`](yarddog-plugins/README.md) | — | Built-in step, target (`local`, `ssh`), and package repository (`oci`, `maven`, `mobula`, `directory`) plugins. |
+| `@quantgebra/yarddog-plugins` | [`yarddog-plugins/`](yarddog-plugins/README.md) | — | Built-in step, target (`local`, `ssh`), and package repository (`oci`, `maven`, `nuget`, `directory`) plugins. |
 | `@quantgebra/yarddog-config-tool` | [`yarddog-config-tool/`](yarddog-config-tool/README.md) | `yarddog-config` | CLI for validating configuration directories, assigning/checking UUIDs, and renaming entities across references. |
 | `@quantgebra/yarddog-runtime` | [`yarddog-runtime/`](yarddog-runtime/README.md) | — | Deployment and process execution engine, release snapshotter, and SQLite / PostgreSQL MikroORM persistence. |
 | `@quantgebra/yarddog-skills` | [`yarddog-skills/`](yarddog-skills/README.md) | `yarddog-skills` | Official LLM agent skills (`yarddog-config` and `yarddog-server`) plus a standalone installer CLI. |

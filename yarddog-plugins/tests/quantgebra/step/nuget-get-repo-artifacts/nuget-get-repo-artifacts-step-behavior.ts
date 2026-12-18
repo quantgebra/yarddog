@@ -7,11 +7,11 @@ import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/Pack
 import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
 import type { Step, StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
 import {
-    MobulaGetRepoArtifactsStepPlugin,
-} from "@quantgebra/yarddog-plugins/quantgebra/step/mobula-get-repo-artifacts/MobulaGetRepoArtifactsStepPlugin.ts";
+    NugetGetRepoArtifactsStepPlugin,
+} from "@quantgebra/yarddog-plugins/quantgebra/step/nuget-get-repo-artifacts/NugetGetRepoArtifactsStepPlugin.ts";
 import {
-    MobulaPackageRepository,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/mobula/MobulaPackageRepository.ts";
+    NugetPackageRepository,
+} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/nuget/NugetPackageRepository.ts";
 
 const OWNER: StepOwner = {
     name: "Fixture process",
@@ -84,16 +84,16 @@ class PackagesRelease implements ReleaseSubject {
 
 // =====================================================================================================================
 function runScenarios(): void {
-    const plugin: MobulaGetRepoArtifactsStepPlugin = new MobulaGetRepoArtifactsStepPlugin();
+    const plugin: NugetGetRepoArtifactsStepPlugin = new NugetGetRepoArtifactsStepPlugin();
 
     stepNamesThePackageItDownloads(plugin);
     stepDownloadsThePackageItNamesIntoItsOwnFolder(plugin);
-    stepRefusesAPackageRepositoryThatIsNotMobula(plugin);
-    console.log("All mobula get repo artifacts step scenarios passed.");
+    stepRefusesAPackageRepositoryThatIsNotNuget(plugin);
+    console.log("All nuget get repo artifacts step scenarios passed.");
 }
 
 // =====================================================================================================================
-function createStep(plugin: MobulaGetRepoArtifactsStepPlugin, instance: Record<string, unknown>): Step<ReleaseSubject> {
+function createStep(plugin: NugetGetRepoArtifactsStepPlugin, instance: Record<string, unknown>): Step<ReleaseSubject> {
     return plugin.createStepFromJson(
         {
             name: "Get schema",
@@ -102,7 +102,7 @@ function createStep(plugin: MobulaGetRepoArtifactsStepPlugin, instance: Record<s
                 anyOf: [],
                 noneOf: [],
             },
-            plugin: "mobula-get-repo-artifacts",
+            plugin: "nuget-get-repo-artifacts",
             instance,
         },
         OWNER,
@@ -110,7 +110,7 @@ function createStep(plugin: MobulaGetRepoArtifactsStepPlugin, instance: Record<s
 }
 
 // =====================================================================================================================
-function stepNamesThePackageItDownloads(plugin: MobulaGetRepoArtifactsStepPlugin): void {
+function stepNamesThePackageItDownloads(plugin: NugetGetRepoArtifactsStepPlugin): void {
     console.log("1. the step is configured with the logical name of the package it downloads, which it must have");
 
     assert.deepEqual(createStep(plugin, { package: "database" }).packageAliases(), ["database"]);
@@ -120,13 +120,13 @@ function stepNamesThePackageItDownloads(plugin: MobulaGetRepoArtifactsStepPlugin
 }
 
 // =====================================================================================================================
-function stepDownloadsThePackageItNamesIntoItsOwnFolder(plugin: MobulaGetRepoArtifactsStepPlugin): void {
+function stepDownloadsThePackageItNamesIntoItsOwnFolder(plugin: NugetGetRepoArtifactsStepPlugin): void {
     console.log("2. the step downloads the package it names, at the version of the release, into a folder of its own");
 
-    const repository: MobulaPackageRepository = new MobulaPackageRepository(
+    const repository: NugetPackageRepository = new NugetPackageRepository(
         "d0000000-0000-4000-8000-000000000001",
         "artifacts",
-        "https://mobula.example/v3/index.json",
+        "https://packrat.example/nuget/main/v3/index.json",
         "artifacts",
     );
 
@@ -167,8 +167,8 @@ function stepDownloadsThePackageItNamesIntoItsOwnFolder(plugin: MobulaGetRepoArt
 class OtherPackageRepository extends PackageRepository { }
 
 // =====================================================================================================================
-function stepRefusesAPackageRepositoryThatIsNotMobula(plugin: MobulaGetRepoArtifactsStepPlugin): void {
-    console.log("3. the step refuses a package that is in a package repository that is not a Mobula one");
+function stepRefusesAPackageRepositoryThatIsNotNuget(plugin: NugetGetRepoArtifactsStepPlugin): void {
+    console.log("3. the step refuses a package that is in a package repository that is not a NuGet one");
 
     const release: PackagesRelease = new PackagesRelease([
         {
@@ -181,13 +181,11 @@ function stepRefusesAPackageRepositoryThatIsNotMobula(plugin: MobulaGetRepoArtif
 
     assert.throws(
         () => createStep(plugin, { package: "app" }).command(release),
-        /Package repository elsewhere is not a Mobula package repository\./,
+        /Package repository elsewhere is not a NuGet package repository\./,
     );
     console.log("PASS\n");
 }
 
-// the whole run of the package's behaviors is one test until its scenarios are split
-// into tests of their own
 test("all scenarios", async () => {
-    await runScenarios();
+    runScenarios();
 });

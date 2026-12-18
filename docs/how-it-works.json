@@ -41,7 +41,7 @@
       "id": "db",
       "label": "Records database",
       "kind": "store",
-      "does": "SQLite: releases, deployments, process runs, config snapshots, config repositories, work items, users and logins.",
+      "does": "SQLite or PostgreSQL: releases, deployments, process runs, config snapshots, config repositories, work items, users and logins.",
       "src": [
         "yarddog-server/src/Database.ts"
       ]
@@ -109,7 +109,8 @@
       "does": "Lists the versions of a package, using a credential when the repository needs one; each repository is asked with a time limit.",
       "src": [
         "yarddog-runtime/src/deploy/PackageCatalog.ts",
-        "yarddog-plugins/src/quantgebra/package-repository/mobula/MobulaPackageRepository.ts",
+        "yarddog-plugins/src/quantgebra/package-repository/nuget/NugetPackageRepository.ts",
+        "yarddog-plugins/src/quantgebra/package-repository/maven/MavenPackageRepository.ts",
         "yarddog-plugins/src/quantgebra/package-repository/oci/OciPackageRepository.ts"
       ]
     },
@@ -284,7 +285,7 @@
           "from": "packages",
           "to": "credentials",
           "verb": "reads its login",
-          "src": "yarddog-plugins/src/quantgebra/package-repository/mobula/MobulaPackageRepository.ts:42-53",
+          "src": "yarddog-plugins/src/quantgebra/package-repository/nuget/NugetPackageRepository.ts:42-53",
           "note": "Looked up each time it is used, so a changed password is used at once."
         },
         {

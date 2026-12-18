@@ -298,7 +298,7 @@ async function projectsAreListedWithTheirPipeline(deployServer: DeployServer): P
         });
 
         // where the package repository is, and which variables hold its credentials, are not part of the response
-        assert.doesNotMatch(text, /mobula\.invalid|FIXTURE_REPO/);
+        assert.doesNotMatch(text, /packrat\.invalid|FIXTURE_REPO/);
     }
     finally {
         await httpServer.stop();
@@ -1248,7 +1248,7 @@ async function packageRepositoriesAreListedWithTheirPackagesAndVersionsInTheApi(
         });
 
         // where the package repository is, and which variables hold its credentials, are not part of the response
-        assert.doesNotMatch(list.text, /mobula\.invalid|FIXTURE_REPO/);
+        assert.doesNotMatch(list.text, /packrat\.invalid|FIXTURE_REPO/);
         assert.equal((await get(httpServer, base)).status, 200);
 
         const unknownAnswer: ApiAnswer = await get(

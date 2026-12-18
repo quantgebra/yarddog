@@ -31,7 +31,7 @@ YardDog reads its deployment configuration from one or more **configuration repo
 3. **Zero secrets in configuration files**:
    - Config files and step scripts are stored permanently in release snapshots. **Never put passwords, API tokens, or private SSH keys in JSON files or scripts.**
    - Environment and target `variables` hold either a literal string (`"warn"`) or a named server secret (`{ "secret": "prod-db-password" }`). Secret names match `^[a-z0-9][a-z0-9-]{0,62}$`.
-   - Package repositories and SSH targets reference server-held credentials by name (`"credential": "mobula"`, `"credential": "payroll"`), matching `^[a-z0-9][a-z0-9-]*$`.
+   - Package repositories and SSH targets reference server-held credentials by name (`"credential": "packrat"`, `"credential": "payroll"`), matching `^[a-z0-9][a-z0-9-]*$`.
    - Legacy `{ "env": "..." }`, `usernameEnv`, and `passwordEnv` fields are **rejected**.
 
 4. **Keep step files inside the config repository root**:
@@ -77,7 +77,7 @@ pnpm --dir /path/to/yarddog run config-tool -- assign-ids .
 | Kind | Filename Suffix | Purpose & Cross-References |
 | :--- | :--- | :--- |
 | **Target** | `.target.json` | Machine (`"type": "ssh"`) or local folder (`"type": "local"`), `workDirectory`, `tags`, optional `variables`. |
-| **Package Repository** | `.package-repository.json` | Artifact/image source (`plugin` + `instance`, e.g., OCI registry, Mobula NuGet, or server directory). |
+| **Package Repository** | `.package-repository.json` | Artifact/image source (`plugin` + `instance`, e.g., OCI registry, Maven, NuGet v3 / PackRat, or server directory). |
 | **Process** | `.process.json` | Ordered `steps`, each with `name`, optional tag filter `targets` (`allOf`/`anyOf`/`noneOf`), `plugin`, and `instance`. |
 | **Environment** | `.environment.json` | Deployment destination listing target **names** in `targets` and optional `variables` (literals or `{ "secret": "..." }`). |
 | **Pipeline** | `.pipeline.json` | Promotion DAG of `stages` (`[{ "stage": "dev" }, { "stage": "prod", "after": ["dev"] }]`). |

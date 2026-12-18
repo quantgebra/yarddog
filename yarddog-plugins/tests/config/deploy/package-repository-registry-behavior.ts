@@ -82,7 +82,7 @@ async function packageRepositoryFilesWithProblemsAreRefused(plugins: ShippedPlug
     );
     await assert.rejects(
         readFrom(plugins, "package-repositories-bad-instance"),
-        /mobula\.package-repository\.json: Package repository "mobula-no-url" \(plugin .*Mobula.*\): url: /,
+        /packrat\.package-repository\.json: Package repository "packrat-no-url" \(plugin .*Nuget.*\): url: /,
     );
     await assert.rejects(readFrom(plugins, "does-not-exist"), /Directory not found: .*does-not-exist/);
 }

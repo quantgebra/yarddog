@@ -5,7 +5,7 @@
     {
       "name": "Get nothing",
       "targets": {},
-      "plugin": "quantgebra.step.mobula-get-repo-artifacts.MobulaGetRepoArtifactsStepPlugin",
+      "plugin": "quantgebra.step.nuget-get-repo-artifacts.NugetGetRepoArtifactsStepPlugin",
       "instance": {
         "package": "nope"
       }

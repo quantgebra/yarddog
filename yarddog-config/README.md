@@ -35,11 +35,11 @@ holds JSON files, and **what a file defines is told by its name**, `<name>.<kind
 ```text
 resources/
   targets/local-development.target.json
-  package-repositories/artifact-repo-mobula.package-repository.json
+  package-repositories/artifact-repo-packrat.package-repository.json
   environments/development.environment.json
   pipelines/development.pipeline.json
-  projects/project-mobula-to-local/
-    project-mobula-to-local.project.json
+  projects/project-packrat-to-local/
+    project-packrat-to-local.project.json
     processes/deploy.process.json
     processes/steps/say-hello/step.sh
 ```
@@ -119,8 +119,8 @@ beside them. `instance` can be left out when the plugin has nothing to configure
   "id": "b8919a67-0b21-4004-a347-a200bac78064",
   "name": "My Project",
   "packages": {
-    "app": { "name": "my-package", "packageRepository": "artifact-repo-mobula" },
-    "database": { "name": "my-package-schema", "packageRepository": "artifact-repo-mobula" }
+    "app": { "name": "my-package", "packageRepository": "artifact-repo-packrat" },
+    "database": { "name": "my-package-schema", "packageRepository": "artifact-repo-packrat" }
   },
   "processes": { "deploy": "Deploy my project" }
 }
@@ -130,24 +130,24 @@ A project has one or more **packages**, each under a logical name (`app` and `da
 package says which one by that name, for example `"instance": { "package": "database" }` for the step that downloads a
 package, so a process can be shared by projects whose packages are named differently. Reading the project fails when a
 step uses a name that the project does not declare. The `packageRepository` of a package is the **name** of a
-package repository, which is defined once, in a file of its own (`artifact-repo-mobula.package-repository.json`), so
+package repository, which is defined once, in a file of its own (`artifact-repo-packrat.package-repository.json`), so
 that several projects can take their packages from the same place. A package repository file has an `id` and a `name`
 like the other things, and the plugin that knows the kind of package repository:
 
 ```json
 {
   "id": "0a5c7c4e-3a11-4b5f-9d53-0f6bd6e1d0a1",
-  "name": "artifact-repo-mobula",
-  "plugin": "quantgebra.package-repository.mobula.MobulaPackageRepositoryPlugin",
+  "name": "artifact-repo-packrat",
+  "plugin": "quantgebra.package-repository.nuget.NugetPackageRepositoryPlugin",
   "instance": {
-    "url": "https://mobula.example/nuget/v3/index.json",
-    "credential": "mobula"
+    "url": "https://packrat.example/nuget/main/v3/index.json",
+    "credential": "packrat"
   }
 }
 ```
 
 The package repository does not hold its secrets. `credential` names the **credential** (a user name and a password)
-that it logs in with, which the server keeps and an administrator adds on its Credentials page. For a Mobula repository,
+that it logs in with, which the server keeps and an administrator adds on its Credentials page. For a NuGet or Maven repository,
 when it is left out, the credential has the name of the package repository, written with lower case letters, digits and
 dashes (`Artifact Repo` uses `artifact-repo`). An OCI repository instead uses anonymous access when it is left out. A
 release or deployment that uses a package repository whose configured credential has not been added is refused, saying so.
@@ -169,7 +169,8 @@ in [`yarddog-plugins/`](../yarddog-plugins/README.md)):
   "steps": [
     {
       "name": "Get artifact",
-      "plugin": "quantgebra.step.mobula-get-repo-artifacts.MobulaGetRepoArtifactsStepPlugin"
+      "plugin": "quantgebra.step.nuget-get-repo-artifacts.NugetGetRepoArtifactsStepPlugin",
+      "instance": { "package": "app" }
     },
     {
       "name": "Run migration",

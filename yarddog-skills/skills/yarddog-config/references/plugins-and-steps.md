@@ -29,14 +29,14 @@ Reads release versions from Maven metadata and addresses classified deployment a
   - `extension` *(string, optional, default `"zip"`)*: Deployment artifact extension.
 - Package names in `project.packages` use the Maven coordinate form `"groupId:artifactId"`, such as `"com.example:orders-service"`.
 
-### C. Mobula NuGet Repository (`MobulaPackageRepositoryPlugin`)
+### C. NuGet v3 Repository (`NugetPackageRepositoryPlugin`)
 
-Reads packages from a Mobula artifact repository's NuGet v3 endpoints.
+Reads packages from a NuGet v3 feed, including PackRat NuGet repositories.
 
-- **`plugin`**: `"quantgebra.package-repository.mobula.MobulaPackageRepositoryPlugin"`
+- **`plugin`**: `"quantgebra.package-repository.nuget.NugetPackageRepositoryPlugin"`
 - **`instance`**:
-  - `url` *(string, required)*: NuGet index URL (e.g., `"https://mobula.example/nuget/v3/index.json"`).
-  - `credential` *(string matching `^[a-z0-9][a-z0-9-]*$`, optional)*: Name of a **login** credential on the server. **Important difference from OCI**: when `credential` is omitted on a Mobula repository, it does *not* use anonymous access — it defaults to the package repository's `name` normalized to lowercase letters, digits, and dashes (e.g., `"Artifact Repo"` -> `"artifact-repo"`).
+  - `url` *(string, required)*: NuGet v3 index URL (e.g., `"https://packrat.example/nuget/main/v3/index.json"`).
+  - `credential` *(string matching `^[a-z0-9][a-z0-9-]*$`, optional)*: Name of a **login** credential on the server. **Important difference from OCI**: when `credential` is omitted on a NuGet repository, it does *not* use anonymous access — it defaults to the package repository's `name` normalized to lowercase letters, digits, and dashes (e.g., `"Artifact Repo"` -> `"artifact-repo"`).
 
 ### D. Local Server Directory (`DirectoryPackageRepositoryPlugin`)
 
@@ -59,7 +59,7 @@ Runs a Bash script file on each selected target. Scripts are always external fil
   - `scriptPath` *(string, required)*: Path to the `.sh` file, resolved relative to the folder containing the `.process.json` file (unless absolute). Checked for existence at config load/validation time!
 - **Snapshot & SSH execution rules (crucial!)**:
   - **Recommended layout**: Put each script in its own subfolder beside the process file, e.g. `steps/migrate/step.sh`. When a script is in its own folder (not directly in the `.process.json` folder), release snapshots capture that folder.
-  - **SSH target behavior**: `SshTargetExecutor` copies **only the single `scriptPath` file itself** (`scp` to `.yarddog/scripts/<basename>`) and runs it with `bash` inside `$YARDDOG_WORK_DIR`. It does **not** automatically upload sibling files next to `step.sh`! If a step on an SSH target needs auxiliary data files, deliver them through a package (`DirectoryGetPackageStepPlugin` / `MavenGetRepoArtifactsStepPlugin` / `MobulaGetRepoArtifactsStepPlugin`), generate them inside `step.sh` (e.g. heredocs), or use `OciComposeStepPlugin` for `compose.yaml`.
+  - **SSH target behavior**: `SshTargetExecutor` copies **only the single `scriptPath` file itself** (`scp` to `.yarddog/scripts/<basename>`) and runs it with `bash` inside `$YARDDOG_WORK_DIR`. It does **not** automatically upload sibling files next to `step.sh`! If a step on an SSH target needs auxiliary data files, deliver them through a package (`DirectoryGetPackageStepPlugin` / `MavenGetRepoArtifactsStepPlugin` / `NugetGetRepoArtifactsStepPlugin`), generate them inside `step.sh` (e.g. heredocs), or use `OciComposeStepPlugin` for `compose.yaml`.
   - Keep `scriptPath` inside the config repository so release snapshots pin it (an absolute path outside the config repository runs whatever is on disk at deploy time).
 
 ### B. OCI Docker Compose Step (`OciComposeStepPlugin`)
@@ -93,11 +93,11 @@ Downloads a classified Maven deployment archive and its `.sha256` file, verifies
   - `package` *(string, required)*: Logical package alias declared in `project.packages`.
 - The package must use `MavenPackageRepositoryPlugin`. Subsequent `ScriptStepPlugin` steps can access the extracted files at `"$YARDDOG_WORK_DIR/local-artifact/<package-alias>"`.
 
-### D. Mobula Artifact Download Step (`MobulaGetRepoArtifactsStepPlugin`)
+### D. NuGet Artifact Download Step (`NugetGetRepoArtifactsStepPlugin`)
 
-Downloads and extracts a release package from a `MobulaPackageRepositoryPlugin` repository onto the target at `local-artifact/<package-alias>` inside `$YARDDOG_WORK_DIR`.
+Downloads and extracts a release `.nupkg` package from a `NugetPackageRepositoryPlugin` repository onto the target at `local-artifact/<package-alias>` inside `$YARDDOG_WORK_DIR`.
 
-- **`plugin`**: `"quantgebra.step.mobula-get-repo-artifacts.MobulaGetRepoArtifactsStepPlugin"`
+- **`plugin`**: `"quantgebra.step.nuget-get-repo-artifacts.NugetGetRepoArtifactsStepPlugin"`
 - **`instance`**:
   - `package` *(string, required)*: Logical package alias declared in `project.packages`.
 - Subsequent `ScriptStepPlugin` steps in the same deployment run in the same `$YARDDOG_WORK_DIR` and can access extracted files at `"$YARDDOG_WORK_DIR/local-artifact/<package-alias>"`.

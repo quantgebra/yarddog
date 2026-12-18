@@ -48,7 +48,7 @@ async function kindOfAFileIsToldByItsNameWhereverItIs(root: string): Promise<voi
         "team/payments/deploy.process.json",
         "team/payments/nested/restart.process.json",
         "shared/dev.environment.json",
-        "shared/mobula.package-repository.json",
+        "shared/packrat.package-repository.json",
         "db.1.target.json",
     ]);
 

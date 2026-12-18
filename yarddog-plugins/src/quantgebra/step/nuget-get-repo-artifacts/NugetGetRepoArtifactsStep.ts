@@ -3,8 +3,8 @@ import * as url from "node:url";
 import { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
 import type { BasicCredentials } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
 import {
-    MobulaPackageRepository,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/mobula/MobulaPackageRepository.ts";
+    NugetPackageRepository,
+} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/nuget/NugetPackageRepository.ts";
 import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
 import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import {
@@ -14,8 +14,8 @@ import {
 const pluginDirectory: string = path.dirname(url.fileURLToPath(import.meta.url));
 
 // =====================================================================================================================
-// downloads and extracts one package of the release, the one that the step names, from a Mobula package repository
-export class MobulaGetRepoArtifactsStep
+// downloads and extracts one package of the release, the one that the step names, from a NuGet package repository
+export class NugetGetRepoArtifactsStep
     extends PackageRepositoryGetArtifactsStep<ReleaseSubject> {
 
     // =================================================================================================================
@@ -27,12 +27,14 @@ export class MobulaGetRepoArtifactsStep
     // =================================================================================================================
     // -----------------------------------------------------------------------------------------------------------------
     public command(release: ReleaseSubject): Command {
-        return new Command(
+        const result: Command = new Command(
             "bash",
             [path.join(pluginDirectory, "steps", "get-repo-artifacts", "step.sh")],
             artifactVariables(release.packageFor(this.packageAlias), this.outputPath()),
             ["DOWNLOAD_PASSWORD"],
         );
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -44,6 +46,7 @@ export class MobulaGetRepoArtifactsStep
 }
 
 // =====================================================================================================================
+// builds the environment variables passed to the NuGet artifact download script
 function artifactVariables(
     releasePackage: ReleasePackage,
     outputPath: string,
@@ -51,13 +54,12 @@ function artifactVariables(
     const packageVersion: string = releasePackage.version;
     const packageRepository: PackageRepository = releasePackage.packageRepository;
 
-    if (!(packageRepository instanceof MobulaPackageRepository)) {
-        throw new Error(`Package repository ${packageRepository.name} is not a Mobula package repository.`);
+    if (!(packageRepository instanceof NugetPackageRepository)) {
+        throw new Error(`Package repository ${packageRepository.name} is not a NuGet package repository.`);
     }
 
     const credentials: BasicCredentials = packageRepository.credentials();
-
-    return {
+    const result: Record<string, string> = {
         ARTIFACT_REPOSITORY_ID: packageRepository.name,
         PACKAGE_ID: releasePackage.name,
         PACKAGE_VERSION: packageVersion,
@@ -66,4 +68,6 @@ function artifactVariables(
         DOWNLOAD_USERNAME: credentials.userName,
         DOWNLOAD_PASSWORD: credentials.password,
     };
+
+    return result;
 }

@@ -5,7 +5,7 @@
     {
       "name": "Get schema",
       "targets": {},
-      "plugin": "quantgebra.step.mobula-get-repo-artifacts.MobulaGetRepoArtifactsStepPlugin",
+      "plugin": "quantgebra.step.nuget-get-repo-artifacts.NugetGetRepoArtifactsStepPlugin",
       "instance": {
         "package": "database"
       }
@@ -13,7 +13,7 @@
     {
       "name": "Get app",
       "targets": {},
-      "plugin": "quantgebra.step.mobula-get-repo-artifacts.MobulaGetRepoArtifactsStepPlugin",
+      "plugin": "quantgebra.step.nuget-get-repo-artifacts.NugetGetRepoArtifactsStepPlugin",
       "instance": {
         "package": "app"
       }

@@ -113,7 +113,7 @@ module.exports = {
       from: {
         path: '^yarddog-plugins/src/([^/]+/[^/]+/[^/]+)/',
         pathNot: [
-          '^yarddog-plugins/src/quantgebra/step/mobula-get-repo-artifacts/',
+          '^yarddog-plugins/src/quantgebra/step/nuget-get-repo-artifacts/',
           '^yarddog-plugins/src/quantgebra/step/maven-get-repo-artifacts/',
           '^yarddog-plugins/src/quantgebra/step/directory-get-package/',
           '^yarddog-plugins/src/quantgebra/step/oci-compose/'
@@ -122,17 +122,17 @@ module.exports = {
       to: { path: '^yarddog-plugins/src/', pathNot: '^yarddog-plugins/src/$1/' }
     },
     {
-      name: 'mobula-download-step-only-uses-the-mobula-repository',
+      name: 'nuget-download-step-only-uses-the-nuget-repository',
       severity: 'error',
       comment:
-        "The Mobula download step works on Mobula repositories, so it may use the Mobula repository plugin's " +
+        "The NuGet download step works on NuGet repositories, so it may use the NuGet repository plugin's " +
         "classes, and nothing from any other plugin.",
-      from: { path: '^yarddog-plugins/src/quantgebra/step/mobula-get-repo-artifacts/' },
+      from: { path: '^yarddog-plugins/src/quantgebra/step/nuget-get-repo-artifacts/' },
       to: {
         path: '^yarddog-plugins/src/',
         pathNot: [
-          '^yarddog-plugins/src/quantgebra/step/mobula-get-repo-artifacts/',
-          '^yarddog-plugins/src/quantgebra/package-repository/mobula/'
+          '^yarddog-plugins/src/quantgebra/step/nuget-get-repo-artifacts/',
+          '^yarddog-plugins/src/quantgebra/package-repository/nuget/'
         ]
       }
     },

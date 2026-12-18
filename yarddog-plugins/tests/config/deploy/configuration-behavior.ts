@@ -43,7 +43,7 @@ async function validConfigurationIsLoadedWhole(): Promise<void> {
     assert.deepEqual(configuration.stepPlugins.pluginNames(), [
         "quantgebra.step.directory-get-package.DirectoryGetPackageStepPlugin",
         "quantgebra.step.maven-get-repo-artifacts.MavenGetRepoArtifactsStepPlugin",
-        "quantgebra.step.mobula-get-repo-artifacts.MobulaGetRepoArtifactsStepPlugin",
+        "quantgebra.step.nuget-get-repo-artifacts.NugetGetRepoArtifactsStepPlugin",
         "quantgebra.step.oci-compose.OciComposeStepPlugin",
         "quantgebra.step.script.ScriptStepPlugin",
     ]);

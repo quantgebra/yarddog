@@ -341,7 +341,7 @@ The configuration never holds a secret; it **names** what it needs, and an admin
 page (`/admin/credentials`), as keys are made on the SSH page. A credential is one of two kinds:
 
 - a **login**, a user name and a password, which a package repository logs in with: its file in the configuration names
-  the credential, `"credential": "mobula"` in its `instance`. A Mobula repository that leaves it out uses the name of the
+  the credential, `"credential": "packrat"` in its `instance`. A NuGet or Maven repository that leaves it out uses the name of the
   package repository, written with lower case letters, digits and dashes (`Artifact Repo` uses `artifact-repo`); an OCI
   repository that leaves it out is anonymous;
 - a **secret value**, one value that steps are given as a variable: the `variables` of an environment and of a target
@@ -365,7 +365,7 @@ How they are kept and used:
   that has not been added, are refused before they begin, saying what an administrator must add, and not left to fail
   when a package is fetched or a step starts.
 - **Secrets are hidden in logs.** What a step prints is stored with every secret that it was given (the secret values of
-  its variables, and the passwords that a step itself says are secret, such as the download password of the Mobula step)
+  its variables, and the passwords that a step itself says are secret, such as the download password of the NuGet or Maven step)
   replaced by `***`, even when the output cuts one in two. Only the secrets as they are given are hidden, not something
   made of them (a base64 copy of a password, say), and a secret shorter than four characters is not, since it would
   hide everything else. The step still runs with the real value, which anyone who can read the environment of that

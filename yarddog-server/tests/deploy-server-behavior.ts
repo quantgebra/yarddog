@@ -48,7 +48,7 @@ async function deployServerOwnsItsDatabaseAndAutomationServer(): Promise<void> {
     assert.deepEqual(server.automationServer.stepPlugins.pluginNames(), [
         "quantgebra.step.directory-get-package.DirectoryGetPackageStepPlugin",
         "quantgebra.step.maven-get-repo-artifacts.MavenGetRepoArtifactsStepPlugin",
-        "quantgebra.step.mobula-get-repo-artifacts.MobulaGetRepoArtifactsStepPlugin",
+        "quantgebra.step.nuget-get-repo-artifacts.NugetGetRepoArtifactsStepPlugin",
         "quantgebra.step.oci-compose.OciComposeStepPlugin",
         "quantgebra.step.script.ScriptStepPlugin",
     ]);

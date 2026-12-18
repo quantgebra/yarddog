@@ -5,11 +5,11 @@ import type { AddressInfo } from "node:net";
 import type { BasicCredentials, CredentialSource } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
 import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import {
-    MobulaPackageRepository,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/mobula/MobulaPackageRepository.ts";
+    NugetPackageRepository,
+} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/nuget/NugetPackageRepository.ts";
 import {
-    MobulaPackageRepositoryPlugin,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/mobula/MobulaPackageRepositoryPlugin.ts";
+    NugetPackageRepositoryPlugin,
+} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/nuget/NugetPackageRepositoryPlugin.ts";
 
 // =====================================================================================================================
 // the credentials that the server keeps, which a test changes: by name
@@ -44,15 +44,15 @@ async function runScenarios(): Promise<void> {
     credentialsAreLookedUpWhenUsed();
     await repositoryIsCheckedWithItsCredential();
 
-    console.log("All mobula repository scenarios passed.");
+    console.log("All nuget repository scenarios passed.");
 }
 
 // =====================================================================================================================
-function newRepository(name: string = "artifacts", credential: string = "artifacts"): MobulaPackageRepository {
-    return new MobulaPackageRepository(
+function newRepository(name: string = "artifacts", credential: string = "artifacts"): NugetPackageRepository {
+    return new NugetPackageRepository(
         "d0000000-0000-4000-8000-000000000001",
         name,
-        "https://mobula.example/v3/index.json",
+        "https://packrat.example/nuget/main/v3/index.json",
         credential,
     );
 }
@@ -62,8 +62,8 @@ function credentialNamesAreMadeFromRepositoryNames(): void {
     console.log("1. the credential that a repository uses by default is its name with no spaces or odd characters");
 
     assert.equal(PackageRepository.defaultCredentialName("artifacts"), "artifacts");
-    assert.equal(PackageRepository.defaultCredentialName("artifact-repo-mobula"), "artifact-repo-mobula");
-    assert.equal(PackageRepository.defaultCredentialName("Artifact Repo (Mobula)"), "artifact-repo-mobula");
+    assert.equal(PackageRepository.defaultCredentialName("artifact-repo-packrat"), "artifact-repo-packrat");
+    assert.equal(PackageRepository.defaultCredentialName("Artifact Repo (PackRat)"), "artifact-repo-packrat");
     assert.equal(PackageRepository.defaultCredentialName("  --Team_A / Prod--  "), "team-a-prod");
     assert.equal(PackageRepository.defaultCredentialName("Café Ünïcode"), "cafe-unicode");
     assert.equal(PackageRepository.defaultCredentialName("%%%"), "credential");
@@ -75,20 +75,20 @@ function credentialNamesAreMadeFromRepositoryNames(): void {
 function repositoryNamesItsCredentialInItsConfigurationAndOldSettingsAreRefused(): void {
     console.log("2. a repository names its credential, or uses its own name, and old environment settings are refused");
 
-    const plugin: MobulaPackageRepositoryPlugin = new MobulaPackageRepositoryPlugin();
+    const plugin: NugetPackageRepositoryPlugin = new NugetPackageRepositoryPlugin();
     const file = (instance: Record<string, unknown>) => plugin.createFromJson({
         id: "d0000000-0000-4000-8000-000000000001",
         name: "Artifact Repo",
-        plugin: "mobula",
+        plugin: "nuget",
         instance,
     });
 
-    assert.equal(file({ url: "https://m.example/v3/index.json" }).credentialName(), "artifact-repo");
-    assert.equal(file({ url: "https://m.example/v3/index.json", credential: "shared" }).credentialName(), "shared");
-    assert.throws(() => file({ url: "https://m.example/v3/index.json", credential: "Not Valid" }), /credential/);
+    assert.equal(file({ url: "https://packrat.example/v3/index.json" }).credentialName(), "artifact-repo");
+    assert.equal(file({ url: "https://packrat.example/v3/index.json", credential: "shared" }).credentialName(), "shared");
+    assert.throws(() => file({ url: "https://packrat.example/v3/index.json", credential: "Not Valid" }), /credential/);
     assert.throws(
         () => file({
-            url: "https://m.example/v3/index.json",
+            url: "https://packrat.example/v3/index.json",
             usernameEnv: "A",
             passwordEnv: "B",
         }),
@@ -101,7 +101,7 @@ function repositoryNamesItsCredentialInItsConfigurationAndOldSettingsAreRefused(
 function repositoryCanBeCreatedWithoutItsCredential(): void {
     console.log("3. a repository is created without its credential, and asking for it says where to add it");
 
-    const repository: MobulaPackageRepository = newRepository();
+    const repository: NugetPackageRepository = newRepository();
 
     assert.equal(repository.credentialName(), "artifacts");
 
@@ -122,7 +122,7 @@ function repositoryCanBeCreatedWithoutItsCredential(): void {
 function credentialsAreLookedUpWhenUsed(): void {
     console.log("4. the credential is looked up each time it is asked for, so a changed one is used at once");
 
-    const repository: MobulaPackageRepository = newRepository();
+    const repository: NugetPackageRepository = newRepository();
     const credentials: Credentials = new Credentials();
 
     repository.useCredentials(credentials);
@@ -178,7 +178,7 @@ async function repositoryIsCheckedWithItsCredential(): Promise<void> {
     const credentials: Credentials = new Credentials();
 
     await withRepositoryAnswering(answer, askedUrls, async (url) => {
-        const repository: MobulaPackageRepository = new MobulaPackageRepository(
+        const repository: NugetPackageRepository = new NugetPackageRepository(
             "d0000000-0000-4000-8000-000000000001",
             "artifacts",
             url,
@@ -209,8 +209,6 @@ async function repositoryIsCheckedWithItsCredential(): Promise<void> {
     console.log("PASS\n");
 }
 
-// the whole run of the package's behaviors is one test until its scenarios are split
-// into tests of their own
 test("all scenarios", async () => {
     await runScenarios();
 });

@@ -23,8 +23,8 @@ import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
 import { LiveConfiguration } from "@quantgebra/yarddog-server/LiveConfiguration.ts";
 import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import {
-    MobulaPackageRepository,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/mobula/MobulaPackageRepository.ts";
+    NugetPackageRepository,
+} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/nuget/NugetPackageRepository.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 
@@ -174,19 +174,19 @@ async function writeRepository(
         JSON.stringify({
             id: crypto.randomUUID(),
             name,
-            plugin: "quantgebra.package-repository.mobula.MobulaPackageRepositoryPlugin",
+            plugin: "quantgebra.package-repository.nuget.NugetPackageRepositoryPlugin",
             instance,
         }),
     );
 }
 
 // =====================================================================================================================
-// the repository of the configuration in use with the name, which is a Mobula one
-function repositoryOf(world: World, name: string): MobulaPackageRepository {
+// the repository of the configuration in use with the name, which is a NuGet one
+function repositoryOf(world: World, name: string): NugetPackageRepository {
     const result: PackageRepository = world.liveConfiguration.packageRepositories.getByName(name);
 
-    if (!(result instanceof MobulaPackageRepository)) {
-        throw new Error(`${name} is not a Mobula package repository`);
+    if (!(result instanceof NugetPackageRepository)) {
+        throw new Error(`${name} is not a NuGet package repository`);
     }
 
     return result;
@@ -216,7 +216,7 @@ async function refusalOf(work: Promise<unknown>): Promise<CredentialError | unde
 async function repositoriesAreToldWhereTheirCredentialsAreKeptAndUseChangesAtOnce(world: World): Promise<void> {
     console.log("1. repositories are told where their credentials are kept, and a changed credential is used at once");
 
-    const local: MobulaPackageRepository = repositoryOf(world, "Local Artifacts");
+    const local: NugetPackageRepository = repositoryOf(world, "Local Artifacts");
 
     // the credential of a repository that names none has the name of the repository, written plainly
     assert.equal(local.credentialName(), "local-artifacts");
@@ -238,15 +238,15 @@ async function repositoriesAreToldWhereTheirCredentialsAreKeptAndUseChangesAtOnc
     await fs.rm(path.join(world.folder, "credentials", "local-artifacts.json"));
     await world.liveConfiguration.reload(ConfigRepositories.fromDirectory(world.configFolder));
 
-    const mobulaPackageRepositoryAgain: MobulaPackageRepository = repositoryOf(world, "Local Artifacts");
+    const nugetPackageRepositoryAgain: NugetPackageRepository = repositoryOf(world, "Local Artifacts");
 
-    assert.notEqual(mobulaPackageRepositoryAgain, local);
-    assert.throws(() => mobulaPackageRepositoryAgain.credentials(), /which has not been added/);
+    assert.notEqual(nugetPackageRepositoryAgain, local);
+    assert.throws(() => nugetPackageRepositoryAgain.credentials(), /which has not been added/);
     await world.credentialStore.save("local-artifacts", {
         userName: "alice",
         password: "third",
     });
-    assert.equal(mobulaPackageRepositoryAgain.credentials().password, "third");
+    assert.equal(nugetPackageRepositoryAgain.credentials().password, "third");
     await world.credentialStore.delete("local-artifacts");
     console.log("PASS\n");
 }

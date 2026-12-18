@@ -31,14 +31,14 @@ async function shippedPluginsAreLoaded(): Promise<void> {
     assert.deepEqual(plugins.steps.pluginNames(), [
         "quantgebra.step.directory-get-package.DirectoryGetPackageStepPlugin",
         "quantgebra.step.maven-get-repo-artifacts.MavenGetRepoArtifactsStepPlugin",
-        "quantgebra.step.mobula-get-repo-artifacts.MobulaGetRepoArtifactsStepPlugin",
+        "quantgebra.step.nuget-get-repo-artifacts.NugetGetRepoArtifactsStepPlugin",
         "quantgebra.step.oci-compose.OciComposeStepPlugin",
         "quantgebra.step.script.ScriptStepPlugin",
     ]);
     assert.deepEqual(plugins.packageRepositoryPlugins.pluginNames(), [
         "quantgebra.package-repository.directory.DirectoryPackageRepositoryPlugin",
         "quantgebra.package-repository.maven.MavenPackageRepositoryPlugin",
-        "quantgebra.package-repository.mobula.MobulaPackageRepositoryPlugin",
+        "quantgebra.package-repository.nuget.NugetPackageRepositoryPlugin",
         "quantgebra.package-repository.oci.OciPackageRepositoryPlugin",
     ]);
 }

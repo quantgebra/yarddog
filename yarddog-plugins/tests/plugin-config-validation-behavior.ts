@@ -4,8 +4,8 @@ import * as crypto from "node:crypto";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
 import { StepJsonSchema } from "@quantgebra/yarddog-config/automation/config/Step.ts";
 import {
-    MobulaPackageRepositoryPlugin,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/mobula/MobulaPackageRepositoryPlugin.ts";
+    NugetPackageRepositoryPlugin,
+} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/nuget/NugetPackageRepositoryPlugin.ts";
 import type { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
 import { SshTargetType } from "@quantgebra/yarddog-config/automation/config/SshTargetType.ts";
 import { Target, TargetJsonSchema, TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
@@ -31,22 +31,22 @@ function envelopeRejectsTheOldLayout(): void {
 
 // =====================================================================================================================
 function packageRepositoryPluginValidatesItsInstanceConfig(): void {
-    const plugin: MobulaPackageRepositoryPlugin = new MobulaPackageRepositoryPlugin();
+    const plugin: NugetPackageRepositoryPlugin = new NugetPackageRepositoryPlugin();
 
     assert.throws(
         () => plugin.createFromJson({
             id: fixtureIdsModule.PACKAGE_REPOSITORY_ID,
             name: "artifacts",
-            plugin: "mobula",
-            instance: { credential: "mobula" },
+            plugin: "nuget",
+            instance: { credential: "packrat" },
         }),
-        /^Error: Package repository "artifacts" \(plugin mobula\): url: /,
+        /^Error: Package repository "artifacts" \(plugin nuget\): url: /,
     );
     assert.throws(
         () => plugin.createFromJson({
             id: fixtureIdsModule.PACKAGE_REPOSITORY_ID,
             name: "artifacts",
-            plugin: "mobula",
+            plugin: "nuget",
             instance: { url: "u", credential: "a", typo: 1 },
         }),
         /Unrecognized key/,

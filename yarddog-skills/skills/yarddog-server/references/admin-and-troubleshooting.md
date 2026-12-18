@@ -65,7 +65,7 @@ Generated roles follow renames automatically (via immutable entity `id`s) and ca
 Two credential types (stored as mode-restricted files under `YARDDOG_CREDENTIALS_DIRECTORY`, never in the database or config git repos):
 
 1. **Login** (username + password/token): Used by package repositories (`"credential": "<name>"`).
-   - Note: `MavenPackageRepositoryPlugin` and `MobulaPackageRepositoryPlugin` default an omitted `credential` to the slugified package repository name, whereas `OciPackageRepositoryPlugin` treats an omitted `credential` as anonymous!
+   - Note: `MavenPackageRepositoryPlugin` and `NugetPackageRepositoryPlugin` default an omitted `credential` to the slugified package repository name, whereas `OciPackageRepositoryPlugin` treats an omitted `credential` as anonymous!
    - Use **Try it** on `/admin/credentials` to test registry/repository connectivity and credentials immediately.
 2. **Secret value** (single string): Injected into step environment variables via `{ "secret": "<name>" }` on environments or targets.
 

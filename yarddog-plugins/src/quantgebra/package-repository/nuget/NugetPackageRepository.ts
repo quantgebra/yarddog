@@ -1,15 +1,18 @@
 import type { BasicCredentials } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
 import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 
-type PackageIndexJson = { versions?: unknown };
-
 // =====================================================================================================================
+// the JSON payload returned by a NuGet v3 flat-container package version index
+type PackageIndexJson = {
+    versions?: unknown;
+};
+
 // how long to wait for the repository when it is only asked whether it can be used
 const CHECK_TIMEOUT_MILLISECONDS: number = 10_000;
 
 // =====================================================================================================================
-// a Mobula package repository, read through its NuGet v3 flat container endpoints
-export class MobulaPackageRepository extends PackageRepository {
+// a NuGet v3 package repository (such as a PackRat NuGet feed), read through its NuGet v3 flat-container endpoints
+export class NugetPackageRepository extends PackageRepository {
 
     // =================================================================================================================
     // CLASS
@@ -57,8 +60,9 @@ export class MobulaPackageRepository extends PackageRepository {
     // repository must accept it
     public override async check(): Promise<void> {
         const response: Response = await this.fetchWithCredentials(this.url, CHECK_TIMEOUT_MILLISECONDS);
+        const isAuthRejected: boolean = response.status === 401 || response.status === 403;
 
-        if (response.status === 401 || response.status === 403) {
+        if (isAuthRejected) {
             throw new Error(
                 `${this.name} did not accept the credential "${this._credentialName}" (${response.status} `
                 + `${response.statusText}).`,
@@ -71,15 +75,21 @@ export class MobulaPackageRepository extends PackageRepository {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
+    // constructs the NuGet v3 flat-container .nupkg download URL for an exact package name and version
     public packageUrl(packageNameValue: string, packageVersionValue: string): string {
         const packageName: string = safePathPart(packageNameValue, "package name").toLowerCase();
         const packageVersion: string = safePathPart(packageVersionValue, "package version").toLowerCase();
         const baseUrl: string = this.url.replace(/\/v3\/index\.json$/i, "/v3-flatcontainer/");
+        const result: string = new URL(
+            `${packageName}/${packageVersion}/${packageName}.${packageVersion}.nupkg`,
+            baseUrl,
+        ).toString();
 
-        return new URL(`${packageName}/${packageVersion}/${packageName}.${packageVersion}.nupkg`, baseUrl).toString();
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
+    // lists the published versions of a package from its NuGet v3 flat-container index.json
     public async packageVersions(packageNameValue: string): Promise<string[]> {
         const packageName: string = safePathPart(packageNameValue, "package name").toLowerCase();
         const baseUrl: string = this.url.replace(/\/v3\/index\.json$/i, "/v3-flatcontainer/");
@@ -107,8 +117,7 @@ export class MobulaPackageRepository extends PackageRepository {
     private async fetchWithCredentials(address: string, timeoutMilliseconds: number): Promise<Response> {
         const credentials: BasicCredentials = this.credentials();
         const login: string = Buffer.from(`${credentials.userName}:${credentials.password}`).toString("base64");
-
-        return fetch(
+        const result: Response = await fetch(
             address,
             {
                 headers: {
@@ -117,10 +126,13 @@ export class MobulaPackageRepository extends PackageRepository {
                 signal: AbortSignal.timeout(timeoutMilliseconds),
             },
         );
+
+        return result;
     }
 }
 
 // =====================================================================================================================
+// checks that a package name or version segment is non-empty and free of path traversal or control characters
 function safePathPart(value: string, name: string): string {
     const result: string = value.trim();
 
