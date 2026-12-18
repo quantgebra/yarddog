@@ -10,6 +10,7 @@ import type { SshTarget } from "@quantgebra/yarddog-config/automation/config/Ssh
 import { SshTargetType } from "@quantgebra/yarddog-config/automation/config/SshTargetType.ts";
 import { Target, TargetJsonSchema } from "@quantgebra/yarddog-config/automation/config/Target.ts";
 import type { TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import { ProjectJsonSchema } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 
 test("the config envelope rejects the old layout", envelopeRejectsTheOldLayout);
 test("a package repository plugin validates its instance config", packageRepositoryPluginValidatesItsInstanceConfig);
@@ -19,6 +20,7 @@ test("an SSH target rejects the old ssh field", sshTargetRejectsTheOldSshField);
 test("a target knows its tags but not environments", targetKnowsItsTagsButNotItsEnvironments);
 test("the work directory is required and belongs to the target", workDirectoryIsRequiredAndBelongsToTheTarget);
 test("a target needs a UUID id", targetNeedsAUuidId);
+test("a project rejects unsafe package aliases", projectRejectsUnsafePackageAliases);
 
 // =====================================================================================================================
 function envelopeRejectsTheOldLayout(): void {
@@ -90,8 +92,14 @@ function sshTargetBuildsItsDestinationPortAndCredential(): void {
         [2222, "[web-2.example]:2222", "payroll"],
     );
 
-    // the port is a port, and a credential is a name that can be a file name
+    // the user, host, port, and credential are all constrained against option injection and path traversal
     const badSettings: object[] = [
+        { user: "-oProxyCommand=evil" },
+        { user: "bad user" },
+        { user: "user@host" },
+        { host: "-oProxyCommand=evil" },
+        { host: "bad host.example" },
+        { host: "web..example" },
         { port: 0 },
         { port: 70000 },
         { port: "22" },
@@ -102,7 +110,7 @@ function sshTargetBuildsItsDestinationPortAndCredential(): void {
     for (const bad of badSettings) {
         assert.throws(
             () => type.createFromJson(sshTargetJson("web-3", { user: "u", host: "h", ...bad })),
-            /^Error: Target "web-3" \(type ssh\): (port|credential): /,
+            /^Error: Target "web-3" \(type ssh\): (user|host|port|credential): /,
         );
     }
 }
@@ -185,6 +193,43 @@ function targetNeedsAUuidId(): void {
     assert.equal(TargetJsonSchema.safeParse(withId).success, true);
     assert.equal(TargetJsonSchema.safeParse(noId).success, false);
     assert.equal(TargetJsonSchema.safeParse(slugId).success, false);
+}
+
+// =====================================================================================================================
+function projectRejectsUnsafePackageAliases(): void {
+    const validProject: unknown = {
+        id: crypto.randomUUID(),
+        name: "Demo",
+        packages: {
+            "app_v1.2-main": {
+                name: "demo-app",
+                packageRepository: "artifacts",
+            },
+        },
+        processes: { deploy: "Deploy demo" },
+        pipeline: "standard",
+        stages: { dev: "Dev" },
+    };
+
+    assert.equal(ProjectJsonSchema.safeParse(validProject).success, true);
+
+    for (const badAlias of ["../escape", "sub/dir", "-flag", ".hidden", "has space", "bad;alias"]) {
+        const badProject: unknown = {
+            id: crypto.randomUUID(),
+            name: "Demo",
+            packages: {
+                [badAlias]: {
+                    name: "demo-app",
+                    packageRepository: "artifacts",
+                },
+            },
+            processes: { deploy: "Deploy demo" },
+            pipeline: "standard",
+            stages: { dev: "Dev" },
+        };
+
+        assert.equal(ProjectJsonSchema.safeParse(badProject).success, false);
+    }
 }
 
 // =====================================================================================================================

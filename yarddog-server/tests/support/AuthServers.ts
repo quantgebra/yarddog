@@ -17,6 +17,7 @@ import type { OidcProviderJsonType } from "@quantgebra/barnowl-auth/oidc/OidcPro
 import { FAKE_CLIENT_SECRET } from "@quantgebra/yarddog-server/tests/support/FakeOidcProvider.ts";
 import { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
 import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
+import type { TrustProxySetting } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
 import { GrantRule, GrantRuleJsonSchema } from "@quantgebra/yarddog-server/permissions/GrantRule.ts";
 import type { GrantRuleJsonType } from "@quantgebra/yarddog-server/permissions/GrantRule.ts";
 import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
@@ -26,6 +27,8 @@ import type { LoginSessionRecord } from "@quantgebra/barnowl-auth/LoginSessionRe
 import { UserRecord } from "@quantgebra/barnowl-auth/UserRecord.js";
 import { HttpServer } from "@quantgebra/yarddog-server/http/HttpServer.ts";
 import { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
+import type { HttpThrottleSettings } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
+import { ServerVersion } from "@quantgebra/yarddog-server/ServerVersion.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 
 // =====================================================================================================================
@@ -63,6 +66,8 @@ async function freePort(): Promise<number> {
 export type AuthServerSettings = {
     rules?: unknown;
     providers?: unknown;
+    trustProxy?: TrustProxySetting;
+    throttleSettings?: HttpThrottleSettings;
 };
 
 // =====================================================================================================================
@@ -107,6 +112,10 @@ export async function startAuthenticatedServer(
         host,
         port,
         path.join(pathsModule.REPOSITORY_ROOT, "yarddog-server", "ui"),
+        HttpServerConfig.DEFAULT_SKILLS_DIRECTORY,
+        ServerVersion.load(),
+        settings.trustProxy ?? false,
+        settings.throttleSettings ?? HttpServerConfig.DEFAULT_THROTTLE_SETTINGS,
     );
     let httpServer: HttpServer = new HttpServer(deployServer, httpServerConfig);
 

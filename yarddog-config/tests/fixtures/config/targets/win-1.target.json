@@ -1,7 +1,11 @@
 {
   "id": "a0000000-0000-4000-8000-000000000002",
   "name": "win-1",
-  "type": "local",
+  "type": "ssh",
+  "instance": {
+    "user": "deploy",
+    "host": "win-1.example"
+  },
   "workDirectory": "yarddog-work/win-1",
   "tags": [
     "Windows"

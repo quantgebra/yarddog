@@ -1,7 +1,7 @@
 # YardDog
 
 YardDog is an open-source deployment automation server written in TypeScript. It deploys immutable release snapshots of
-projects across pipeline stages and environments by running processes on local or SSH targets, and records every
+projects across pipeline stages and environments by running processes on SSH targets, and records every
 release, deployment, step, and masked log output.
 
 ## Highlights
@@ -14,7 +14,7 @@ release, deployment, step, and masked log output.
   what was tested.
 - **Pipeline progression & targets:** Enforces stage ordering across environments, filters targets by tag expressions
   (`allOf`, `anyOf`, `noneOf`), and executes script, Docker Compose (OCI), Maven, NuGet (PackRat), and directory steps over
-  OpenSSH or locally with automatic secret masking.
+  OpenSSH with automatic secret masking.
 - **Authentication & scoped RBAC:** Powered by [BarnOwl](https://github.com/quantgebra/barnowl)
   (`@quantgebra/barnowl-*`) — local argon2id accounts, OIDC + PKCE providers with group-to-role mapping, `yd_…` API
   keys, service accounts, and fine-grained `view`, `deploy`, `deploy-to`, `sync-config`, and `admin` permissions.
@@ -29,7 +29,7 @@ All six workspace packages are published to [npmjs.org](https://www.npmjs.com/) 
 | Package | Directory | CLI Binaries | Purpose |
 | :--- | :--- | :--- | :--- |
 | `@quantgebra/yarddog-config` | [`yarddog-config/`](yarddog-config/README.md) | — | Configuration model, Zod schemas, cross-file readers/validators, and plugin contracts. |
-| `@quantgebra/yarddog-plugins` | [`yarddog-plugins/`](yarddog-plugins/README.md) | — | Built-in step, target (`local`, `ssh`), and package repository (`oci`, `maven`, `nuget`, `directory`) plugins. |
+| `@quantgebra/yarddog-plugins` | [`yarddog-plugins/`](yarddog-plugins/README.md) | — | Built-in step and package repository (`oci`, `maven`, `nuget`, `directory`) plugins. |
 | `@quantgebra/yarddog-config-tool` | [`yarddog-config-tool/`](yarddog-config-tool/README.md) | `yarddog-config` | CLI for validating configuration directories, assigning/checking UUIDs, and renaming entities across references. |
 | `@quantgebra/yarddog-runtime` | [`yarddog-runtime/`](yarddog-runtime/README.md) | — | Deployment and process execution engine, release snapshotter, and SQLite / PostgreSQL MikroORM persistence. |
 | `@quantgebra/yarddog-skills` | [`yarddog-skills/`](yarddog-skills/README.md) | `yarddog-skills` | Official LLM agent skills (`yarddog-config` and `yarddog-server`) plus a standalone installer CLI. |
@@ -115,7 +115,7 @@ Dependencies point strictly one way (enforced in CI by [`.dependency-cruiser.cjs
 
 ```text
 yarddog-config/        shared configuration model, schemas, and plugin contracts
-yarddog-plugins/       built-in step, target, and package-repository plugins
+yarddog-plugins/       built-in step and package-repository plugins
 yarddog-runtime/       deployment & process execution engine and persistence
 yarddog-skills/        official LLM agent skills (yarddog-config, yarddog-server) and installer CLI
 yarddog-server/        HTTP server, Web UI, REST API, MCP server, and auth CLI

@@ -22,6 +22,7 @@ test(
 test("invalid HTTP settings are refused by variable name", invalidHttpSettingsAreRefusedByName);
 test("the plugins directory can be overridden from the environment", pluginsDirectoryCanBeOverriddenFromEnvironment);
 test("PostgreSQL URLs are read from DATABASE_URL or YARDDOG_DATABASE_URL and invalid schemes are refused", postgresDatabaseUrlsAreValidated);
+test("YARDDOG_TRUST_PROXY defaults to false and parses booleans, hop counts, and subnets", trustProxyIsParsedFromEnvironment);
 
 // =====================================================================================================================
 function foldersAreThoseOfThisRepositoryAndDatabaseDefaultsToTheWorkingFolder(): void {
@@ -147,5 +148,27 @@ function postgresDatabaseUrlsAreValidated(): void {
     assert.throws(
         () => DeployServerConfig.fromEnvironment({ YARDDOG_DATABASE: "mysql://localhost:3306/yarddog" }),
         /Invalid database settings: YARDDOG_DATABASE: must be a postgres:\/\/ or postgresql:\/\/ URL/,
+    );
+}
+
+// =====================================================================================================================
+function trustProxyIsParsedFromEnvironment(): void {
+    assert.equal(DeployServerConfig.fromEnvironment({}).trustProxy, false);
+    assert.equal(DeployServerConfig.fromEnvironment({ YARDDOG_TRUST_PROXY: "   " }).trustProxy, false);
+    assert.equal(DeployServerConfig.fromEnvironment({ YARDDOG_TRUST_PROXY: "false" }).trustProxy, false);
+    assert.equal(DeployServerConfig.fromEnvironment({ YARDDOG_TRUST_PROXY: "FALSE" }).trustProxy, false);
+    assert.equal(DeployServerConfig.fromEnvironment({ YARDDOG_TRUST_PROXY: "0" }).trustProxy, false);
+    assert.equal(DeployServerConfig.fromEnvironment({ YARDDOG_TRUST_PROXY: "true" }).trustProxy, true);
+    assert.equal(DeployServerConfig.fromEnvironment({ YARDDOG_TRUST_PROXY: "TRUE" }).trustProxy, true);
+    assert.equal(DeployServerConfig.fromEnvironment({ YARDDOG_TRUST_PROXY: "1" }).trustProxy, 1);
+    assert.equal(DeployServerConfig.fromEnvironment({ YARDDOG_TRUST_PROXY: "2" }).trustProxy, 2);
+    assert.equal(DeployServerConfig.fromEnvironment({ YARDDOG_TRUST_PROXY: "loopback" }).trustProxy, "loopback");
+    assert.equal(
+        DeployServerConfig.fromEnvironment({ YARDDOG_TRUST_PROXY: "loopback, 172.16.0.0/12" }).trustProxy,
+        "loopback, 172.16.0.0/12",
+    );
+    assert.throws(
+        () => DeployServerConfig.fromEnvironment({ YARDDOG_TRUST_PROXY: "1\nbad" }),
+        /Invalid http server settings: YARDDOG_TRUST_PROXY:/,
     );
 }

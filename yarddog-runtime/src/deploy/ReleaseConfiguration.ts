@@ -348,6 +348,7 @@ export class ReleaseConfiguration {
             const processes: ProcessRegistry<Release> = await ProcessRegistry.read(
                 { stepPluginRegistry: this.files.stepPlugins },
                 files,
+                () => folder,
             );
 
             result = processes.getByName(name);

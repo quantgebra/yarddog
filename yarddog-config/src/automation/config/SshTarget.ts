@@ -22,8 +22,26 @@ export class SshTarget extends Target {
     // the name of a credential: lower case letters, digits and dashes, which is also the name of its key file
     public static readonly CREDENTIAL_NAME_REGEXP: RegExp = /^[a-z0-9][a-z0-9-]{0,62}$/;
 
+    // a safe POSIX user name for ssh and scp destinations (never starting with '-' or containing whitespace or '@')
+    public static readonly USER_NAME_REGEXP: RegExp = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$/;
+
     // the credential that a target uses when it names none
     public static readonly DEFAULT_CREDENTIAL: string = "default";
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // whether a host string is a safe DNS host name, IPv4 address, or unbracketed IPv6 literal for OpenSSH commands and
+    // known_hosts entries
+    public static isValidHost(value: string): boolean {
+        const trimmed: string = value.trim();
+        const isWithinLength: boolean = trimmed.length >= 1 && trimmed.length <= 253;
+        const hasLeadingDashOrDots: boolean = trimmed.startsWith("-") || trimmed.includes("..");
+        const isDnsOrIpv4: boolean = /^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(trimmed);
+        const isIpv6: boolean = trimmed.includes(":") && /^[0-9A-Fa-f:]{2,39}$/.test(trimmed);
+        const isHostShape: boolean = isDnsOrIpv4 || isIpv6;
+        const result: boolean = isWithinLength && !hasLeadingDashOrDots && isHostShape;
+
+        return result;
+    }
 
     // =================================================================================================================
     // INSTANCE

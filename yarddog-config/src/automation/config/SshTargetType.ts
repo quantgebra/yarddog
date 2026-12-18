@@ -8,9 +8,17 @@ import { TargetType } from "@quantgebra/yarddog-config/automation/config/TargetT
 // with, which is the name of a key that the server made and keeps and, when it is left out, the key named "default".
 // The target never depends on the ssh settings of the machine that the server runs on, and a key is not part of the
 // configuration: only its name is.
+const SshHostJsonSchema = z.string().trim().min(1).refine(
+    (host: string) => SshTarget.isValidHost(host),
+    "a valid host name, IPv4 address, or IPv6 address",
+);
+
 const SshTargetConfigSchema = z.strictObject({
-    user: z.string().trim().min(1),
-    host: z.string().trim().min(1),
+    user: z.string().trim().regex(
+        SshTarget.USER_NAME_REGEXP,
+        "letters, digits, '.', '_' and '-', starting with a letter, digit or '_'",
+    ),
+    host: SshHostJsonSchema,
     port: z.number().int().min(1).max(65535).default(22),
     credential: z.string().trim().regex(
         SshTarget.CREDENTIAL_NAME_REGEXP,

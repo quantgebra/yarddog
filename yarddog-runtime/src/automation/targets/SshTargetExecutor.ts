@@ -2,7 +2,9 @@ import * as childProcess from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import * as path from "node:path";
 import type { Command, CommandUpload } from "@quantgebra/yarddog-config/automation/config/Command.ts";
-import type { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
+import { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
+import * as targetModule from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import * as variablesModule from "@quantgebra/yarddog-config/automation/config/Variables.ts";
 import type {
     CommandOutput,
     TargetExecutor,
@@ -44,6 +46,14 @@ export class SshTargetExecutor implements TargetExecutor<SshTarget> {
             throw new Error(`SSH target needs a script path.`);
         }
 
+        if (!SshTarget.USER_NAME_REGEXP.test(target.userName) || !SshTarget.isValidHost(target.host)) {
+            throw new Error(`Target "${target.name}" has an invalid SSH user or host.`);
+        }
+
+        if (!targetModule.isSafeWorkDirectory(target.workDirectory)) {
+            throw new Error(`Target "${target.name}" has an unsafe workDirectory "${target.workDirectory}".`);
+        }
+
         // the run's folder inside the work directory; a relative work directory starts in the login user's home
         const targetDirectory: string = target.workDirectory.replace(/\/+$/, "");
         const runName: string = runDirectoriesModule.check(target.name, options.runDirectory);
@@ -54,7 +64,7 @@ export class SshTargetExecutor implements TargetExecutor<SshTarget> {
 
         await runProcess(
             "ssh",
-            [...sshOptions, destination, "mkdir", "-p", remoteScriptsDirectory],
+            [...sshOptions, destination, `mkdir -p ${quote(remoteScriptsDirectory)}`],
             undefined,
             output,
         );
@@ -69,9 +79,17 @@ export class SshTargetExecutor implements TargetExecutor<SshTarget> {
             await sendUpload(destination, sshOptions, scpOptions, runDirectory, upload, output);
         }
 
-        const environment: string = Object.entries(command.env)
-            .map(([key, value]) => `export ${key}=${quote(value)}`)
-            .join("\n");
+        const environmentLines: string[] = [];
+
+        for (const [key, value] of Object.entries(command.env)) {
+            if (!variablesModule.isAllowedVariableName(key)) {
+                throw new Error(`Invalid environment variable name "${key}".`);
+            }
+
+            environmentLines.push(`export ${key}=${quote(value)}`);
+        }
+
+        const environment: string = environmentLines.join("\n");
 
         const remoteScript: string = [
             "set -euo pipefail",
@@ -98,7 +116,8 @@ async function sendUpload(
     upload: CommandUpload,
     output: CommandOutput | undefined,
 ): Promise<void> {
-    const remotePath: string = `${runDirectory}/${upload.destination}`;
+    const safeDestination: string = checkUploadDestination(upload.destination);
+    const remotePath: string = `${runDirectory}/${safeDestination}`;
     const prepare: string = `rm -rf ${quote(remotePath)} && mkdir -p ${quote(path.posix.dirname(remotePath))}`;
 
     await runProcess("ssh", [...sshOptions, destination, prepare], undefined, output);
@@ -106,7 +125,29 @@ async function sendUpload(
 }
 
 // =====================================================================================================================
-// runs a local process to completion, mirroring its output to the step log and the console
+// a safe relative path segment for scp upload destinations inside the remote run directory
+const UPLOAD_SEGMENT_REGEXP: RegExp = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+// =====================================================================================================================
+// ensures an upload destination is a clean relative POSIX path inside the run directory without shell metacharacters
+function checkUploadDestination(destination: string): string {
+    const trimmed: string = destination.trim();
+    const isAbsoluteOrBackslash: boolean = trimmed.startsWith("/") || trimmed.includes("\\");
+    const segments: string[] = trimmed.split("/");
+    const areSegmentsSafe: boolean = segments.every(
+        (segment: string) => segment !== "." && segment !== ".." && UPLOAD_SEGMENT_REGEXP.test(segment),
+    );
+    const isInvalid: boolean = trimmed === "" || isAbsoluteOrBackslash || !areSegmentsSafe;
+
+    if (isInvalid) {
+        throw new Error(`Unsafe upload destination "${destination}".`);
+    }
+
+    return trimmed;
+}
+
+// =====================================================================================================================
+// runs a local process to completion, writing its output only to the masked step log writer
 async function runProcess(
     executable: string,
     args: string[],
@@ -127,11 +168,9 @@ async function runProcess(
 
     child.stdout?.on("data", (chunk: Buffer) => {
         output?.writeStdout(chunk);
-        process.stdout.write(chunk);
     });
     child.stderr?.on("data", (chunk: Buffer) => {
         output?.writeStderr(chunk);
-        process.stderr.write(chunk);
     });
 
     if (stdin) {

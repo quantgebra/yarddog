@@ -119,6 +119,7 @@ async function runScenarios(): Promise<void> {
 
         await fs.writeFile(composePath, "services:\n  app:\n    image: placeholder\n");
         stepValidatesConfigurationAndTracksFiles(plugin, owner, composePath);
+        await stepConfinesComposePathToTheConfigRepositoryRoot(plugin, root);
         await stepDeploysTheSelectedReleasePackage(plugin, owner, composePath);
         stepSupportsAnonymousRepositories(plugin, owner);
         stepRefusesWrongRepositoriesAndUnknownAliases(plugin, owner);
@@ -211,6 +212,98 @@ function stepValidatesConfigurationAndTracksFiles(
             },
         ),
         /other/,
+    );
+    console.log("PASS\n");
+}
+
+// =====================================================================================================================
+async function stepConfinesComposePathToTheConfigRepositoryRoot(
+    plugin: OciComposeStepPlugin,
+    tempRoot: string,
+): Promise<void> {
+    console.log("1b. composePath stays relative inside rootDirectory and refuses absolute, .. and symlink escapes");
+
+    const repoRoot: string = path.join(tempRoot, "repo");
+    const outsideDirectory: string = path.join(tempRoot, "outside");
+    const processDirectory: string = path.join(repoRoot, "projects", "app", "processes");
+    const sharedDirectory: string = path.join(repoRoot, "shared");
+
+    await fs.mkdir(processDirectory, { recursive: true });
+    await fs.mkdir(sharedDirectory, { recursive: true });
+    await fs.mkdir(outsideDirectory, { recursive: true });
+    await fs.writeFile(path.join(sharedDirectory, "compose.yaml"), "services:\n  app:\n    image: placeholder\n");
+    await fs.writeFile(path.join(outsideDirectory, "compose.yaml"), "services:\n  app:\n    image: escaped\n");
+
+    const nestedOwner: StepOwner = {
+        name: "Deploy app",
+        path: path.join(processDirectory, "deploy.process.json"),
+        rootDirectory: repoRoot,
+    };
+
+    const sharedStep: Step<ReleaseSubject> = createStep(
+        plugin,
+        nestedOwner,
+        {
+            package: "app",
+            composePath: "../../../shared/compose.yaml",
+            projectName: "storefront",
+        },
+    );
+
+    assert.deepEqual(sharedStep.files(), [path.join(sharedDirectory, "compose.yaml")]);
+
+    assert.throws(
+        () => createStep(
+            plugin,
+            nestedOwner,
+            {
+                package: "app",
+                composePath: path.join(sharedDirectory, "compose.yaml"),
+                projectName: "storefront",
+            },
+        ),
+        /composePath must be a relative path inside the config repository/,
+    );
+    assert.throws(
+        () => createStep(
+            plugin,
+            nestedOwner,
+            {
+                package: "app",
+                composePath: "../../../../outside/compose.yaml",
+                projectName: "storefront",
+            },
+        ),
+        /resolves outside the config repository\./,
+    );
+
+    const directLink: string = path.join(processDirectory, "linked-compose.yaml");
+    await fs.symlink(path.join(outsideDirectory, "compose.yaml"), directLink);
+    assert.throws(
+        () => createStep(
+            plugin,
+            nestedOwner,
+            {
+                package: "app",
+                composePath: "linked-compose.yaml",
+                projectName: "storefront",
+            },
+        ),
+        /must not be a symbolic link\./,
+    );
+
+    await fs.symlink(outsideDirectory, path.join(processDirectory, "escaped-dir"));
+    assert.throws(
+        () => createStep(
+            plugin,
+            nestedOwner,
+            {
+                package: "app",
+                composePath: "escaped-dir/compose.yaml",
+                projectName: "storefront",
+            },
+        ),
+        /resolves outside the config repository\./,
     );
     console.log("PASS\n");
 }

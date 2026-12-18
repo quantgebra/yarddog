@@ -13,10 +13,20 @@ import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deplo
 import * as requiredStringModule from "@quantgebra/yarddog-config/utils/requiredString.ts";
 
 // =====================================================================================================================
+// a safe package alias key in a project file, also used as a single subfolder name under local-artifact/
+export const PACKAGE_ALIAS_REGEXP: RegExp = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/;
+
+const PackageAliasJsonSchema: z.ZodString = z.string().trim().regex(
+    PACKAGE_ALIAS_REGEXP,
+    "letters, digits, '.', '_' and '-', starting with a letter or digit (up to 63 characters)",
+);
+
+// =====================================================================================================================
 // the packages of a project: each under a logical name, such as "app" or "database", which steps use to say which
 // package they work with, so that the processes can be shared by projects whose packages are named differently. A
 // project has at least one package.
-const PackagesJsonSchema = z.record(z.string().trim().min(1), PackageJsonSchema).refine(
+const PackagesRecordJsonSchema = z.record(PackageAliasJsonSchema, PackageJsonSchema);
+const PackagesJsonSchema = PackagesRecordJsonSchema.refine(
     (packages) => Object.keys(packages).length > 0,
     "a project needs at least one package",
 );

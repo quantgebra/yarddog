@@ -200,7 +200,7 @@ export class TargetsPage extends PageResource {
             return {
                 id: target.id,
                 name: target.name,
-                kind: isSsh ? "ssh" : "local",
+                kind: isSsh ? "ssh" : target.type,
                 isSsh,
                 type: target.type,
                 environmentNames,
@@ -283,7 +283,7 @@ export class TargetsPage extends PageResource {
             const model: TargetDetailModel = {
                 id: target.id,
                 name: target.name,
-                kind: isSsh ? "ssh" : "local",
+                kind: isSsh ? "ssh" : target.type,
                 isSsh,
                 type: target.type,
                 environmentNames: this.environmentNamesOf(target.id),

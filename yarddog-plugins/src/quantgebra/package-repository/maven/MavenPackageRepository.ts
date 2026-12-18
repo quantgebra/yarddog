@@ -14,6 +14,10 @@ const LIST_TIMEOUT_MILLISECONDS: number = 10_000;
 const MAVEN_PART_REGEXP: RegExp = /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
 
 // =====================================================================================================================
+// a lowercase 64-character hexadecimal SHA-256 digest read from a Maven .sha256 file
+const SHA256_HEX_REGEXP: RegExp = /^[0-9a-f]{64}$/;
+
+// =====================================================================================================================
 // a parsed Maven coordinate in the form groupId:artifactId
 export type MavenCoordinate = {
     groupId: string;
@@ -121,6 +125,35 @@ export class MavenPackageRepository extends PackageRepository {
     // -----------------------------------------------------------------------------------------------------------------
     public checksumUrl(packageNameValue: string, packageVersionValue: string): string {
         const result: string = `${this.packageUrl(packageNameValue, packageVersionValue)}.sha256`;
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // resolves the pinned sha256:<64 hex> archive digest from the repository's .sha256 sidecar, or null when absent
+    public override async resolvePackageDigest(
+        packageNameValue: string,
+        packageVersionValue: string,
+    ): Promise<string | null> {
+        let result: string | null = null;
+        const checksumAddress: string = this.checksumUrl(packageNameValue, packageVersionValue);
+        const response: Response = await this.fetchWithCredentials(checksumAddress, LIST_TIMEOUT_MILLISECONDS);
+
+        if (response.ok) {
+            const rawBody: string = await response.text();
+            const normalizedText: string = rawBody.trim().toLowerCase();
+            const tokens: string[] = normalizedText.split(/\s+/);
+            const hexDigest: string = tokens[0] ?? "";
+
+            if (!SHA256_HEX_REGEXP.test(hexDigest)) {
+                throw new Error(`Maven checksum from ${checksumAddress} is not a valid SHA-256 digest.`);
+            }
+
+            result = `sha256:${hexDigest}`;
+        }
+        else if (response.status !== 404) {
+            throw new Error(httpError("read package checksum from", this.name, checksumAddress, response));
+        }
 
         return result;
     }

@@ -4,6 +4,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
+import { ConfigRepository } from "@quantgebra/yarddog-config/deploy/config/ConfigRepository.ts";
 import { ConfigSnapshot } from "@quantgebra/yarddog-config/deploy/config/ConfigSnapshot.ts";
 
 let root: string = "";
@@ -14,10 +15,13 @@ beforeAll(async () => {
 
 afterAll(async () => {
     if (root !== "") {
-        await fs.rm(root, {
-            recursive: true,
-            force: true,
-        });
+        await fs.rm(
+            root,
+            {
+                recursive: true,
+                force: true,
+            },
+        );
     }
 });
 
@@ -26,15 +30,22 @@ test(
     () => filesAreNamedByTheirConfigRepositoryAndHashedByContent(root),
 );
 test(
+    "files or symlinks pointing outside the config repositories are refused",
+    () => filesOrSymlinksOutsideTheConfigRepositoriesAreRefused(root),
+);
+test(
     "the hash changes with any path or content but not with order",
     () => theHashChangesWithAnyPathOrContentAndNotWithTheOrder(root),
 );
-test("a folder contains everything inside it without git or links", () => aFolderIsEverythingInsideItWithoutGitOrLinks(root));
+test(
+    "a folder contains everything inside it without git or links",
+    () => aFolderIsEverythingInsideItWithoutGitOrLinks(root),
+);
 test("files that are too big or missing are refused", () => filesThatAreTooBigOrMissingAreRefused(root));
 
 // =====================================================================================================================
-async function write(root: string, relativePath: string, content: string): Promise<string> {
-    const result: string = path.join(root, relativePath);
+async function write(baseDirectory: string, relativePath: string, content: string): Promise<string> {
+    const result: string = path.join(baseDirectory, relativePath);
 
     await fs.mkdir(path.dirname(result), { recursive: true });
     await fs.writeFile(result, content);
@@ -43,19 +54,20 @@ async function write(root: string, relativePath: string, content: string): Promi
 }
 
 // =====================================================================================================================
-async function filesAreNamedByTheirConfigRepositoryAndHashedByContent(root: string): Promise<void> {
-    const repository: string = path.join(root, "one", "config");
-    const insidePath: string = await write(repository, "projects/a.project.json", "{}");
-    const outsidePath: string = await write(root, "elsewhere/step.sh", "echo hi\n");
-    const repositories: ConfigRepositories = ConfigRepositories.fromDirectory(repository);
-    const snapshot: ConfigSnapshot = ConfigSnapshot.collect([outsidePath, insidePath], repositories);
+async function filesAreNamedByTheirConfigRepositoryAndHashedByContent(baseRoot: string): Promise<void> {
+    const primaryRoot: string = path.join(baseRoot, "one", "config");
+    const sharedRoot: string = path.join(baseRoot, "one", "shared");
+    const projectPath: string = await write(primaryRoot, "projects/a.project.json", "{}");
+    const stepPath: string = await write(sharedRoot, "steps/step.sh", "echo hi\n");
+    const repositories: ConfigRepositories = new ConfigRepositories([
+        new ConfigRepository("config", "directory", primaryRoot),
+        new ConfigRepository("shared", "directory", sharedRoot),
+    ]);
+    const snapshot: ConfigSnapshot = ConfigSnapshot.collect([stepPath, projectPath], repositories);
 
     assert.deepEqual(
         snapshot.files.map((file) => file.path),
-        ["@external/" + outsidePath.split(path.sep).join("/").replace(
-            /^\/+/,
-            "",
-        ), "config/projects/a.project.json"].sort(),
+        ["config/projects/a.project.json", "shared/steps/step.sh"],
     );
     assert.equal(snapshot.files[0]?.sha256.length, 64);
     assert.equal(snapshot.hash.length, 64);
@@ -63,8 +75,44 @@ async function filesAreNamedByTheirConfigRepositoryAndHashedByContent(root: stri
 }
 
 // =====================================================================================================================
-async function theHashChangesWithAnyPathOrContentAndNotWithTheOrder(root: string): Promise<void> {
-    const repository: string = path.join(root, "two", "config");
+async function filesOrSymlinksOutsideTheConfigRepositoriesAreRefused(baseRoot: string): Promise<void> {
+    const repository: string = path.join(baseRoot, "confined", "config");
+    const insidePath: string = await write(repository, "projects/a.project.json", "{}");
+    const outsideDirectory: string = path.join(baseRoot, "confined", "outside");
+    const outsideFile: string = await write(outsideDirectory, "secret.txt", "top-secret\n");
+    const repositories: ConfigRepositories = ConfigRepositories.fromDirectory(repository);
+
+    assert.throws(
+        () => ConfigSnapshot.collect([outsideFile, insidePath], repositories),
+        /is outside the configured config repositories\./,
+    );
+
+    const directLink: string = path.join(repository, "projects", "escape-link.txt");
+    await fs.symlink(outsideFile, directLink);
+    assert.throws(
+        () => ConfigSnapshot.collect([directLink], repositories),
+        /is outside the configured config repositories\./,
+    );
+
+    const stepFolder: string = path.join(repository, "steps", "escape-folder");
+    await write(repository, "steps/escape-folder/step.sh", "echo ok\n");
+    await fs.symlink(outsideFile, path.join(stepFolder, "escaped.txt"));
+    assert.throws(
+        () => ConfigSnapshot.collect([stepFolder], repositories),
+        /is outside the configured config repositories\./,
+    );
+
+    const symlinkedSubdir: string = path.join(repository, "steps", "linked-outside");
+    await fs.symlink(outsideDirectory, symlinkedSubdir);
+    assert.throws(
+        () => ConfigSnapshot.collect([path.join(symlinkedSubdir, "secret.txt")], repositories),
+        /is outside the configured config repositories\./,
+    );
+}
+
+// =====================================================================================================================
+async function theHashChangesWithAnyPathOrContentAndNotWithTheOrder(baseRoot: string): Promise<void> {
+    const repository: string = path.join(baseRoot, "two", "config");
     const firstPath: string = await write(repository, "a.txt", "one");
     const secondPath: string = await write(repository, "b.txt", "two");
     const repositories: ConfigRepositories = ConfigRepositories.fromDirectory(repository);
@@ -74,7 +122,7 @@ async function theHashChangesWithAnyPathOrContentAndNotWithTheOrder(root: string
     assert.equal(ConfigSnapshot.collect([secondPath, firstPath, firstPath], repositories).hash, base);
 
     // the same files in a folder of the same name somewhere else
-    const movedFolder: string = path.join(root, "elsewhere", "config");
+    const movedFolder: string = path.join(baseRoot, "elsewhere", "config");
 
     await write(movedFolder, "a.txt", "one");
     await write(movedFolder, "b.txt", "two");
@@ -99,8 +147,8 @@ async function theHashChangesWithAnyPathOrContentAndNotWithTheOrder(root: string
 }
 
 // =====================================================================================================================
-async function aFolderIsEverythingInsideItWithoutGitOrLinks(root: string): Promise<void> {
-    const repository: string = path.join(root, "three", "config");
+async function aFolderIsEverythingInsideItWithoutGitOrLinks(baseRoot: string): Promise<void> {
+    const repository: string = path.join(baseRoot, "three", "config");
 
     await write(repository, "steps/x/step.sh", "run");
     await write(repository, "steps/x/data/query.sql", "select 1");
@@ -119,8 +167,8 @@ async function aFolderIsEverythingInsideItWithoutGitOrLinks(root: string): Promi
 }
 
 // =====================================================================================================================
-async function filesThatAreTooBigOrMissingAreRefused(root: string): Promise<void> {
-    const repository: string = path.join(root, "four", "config");
+async function filesThatAreTooBigOrMissingAreRefused(baseRoot: string): Promise<void> {
+    const repository: string = path.join(baseRoot, "four", "config");
     const repositories: ConfigRepositories = ConfigRepositories.fromDirectory(repository);
     const bigPath: string = await write(repository, "big.bin", "x".repeat(1024 * 1024 + 1));
 

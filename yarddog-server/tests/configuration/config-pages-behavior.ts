@@ -110,7 +110,11 @@ async function folderWithATarget(root: string, name: string, configurationPath: 
         JSON.stringify({
             id: crypto.randomUUID(),
             name,
-            type: "local",
+            type: "ssh",
+            instance: {
+                user: "deploy",
+                host: `${name}.example`,
+            },
             workDirectory: `yarddog-work/${name}`,
             tags: ["extra"],
         }),
@@ -236,7 +240,11 @@ async function aConfigRepositoryIsAddedChangedReadAgainAndRemovedFromThePage(wor
         JSON.stringify({
             id: crypto.randomUUID(),
             name: "extra-two",
-            type: "local",
+            type: "ssh",
+            instance: {
+                user: "deploy",
+                host: "extra-two.example",
+            },
             workDirectory: "yarddog-work/extra-two",
         }),
     );
@@ -358,7 +366,11 @@ async function gitRepositoriesAreAddedReadAgainAndTheirMachinesTrustedFromThePag
             JSON.stringify({
                 id: crypto.randomUUID(),
                 name: "from-git-target",
-                type: "local",
+                type: "ssh",
+                instance: {
+                    user: "deploy",
+                    host: "from-git.example",
+                },
                 workDirectory: "yarddog-work/from-git",
             }),
         );

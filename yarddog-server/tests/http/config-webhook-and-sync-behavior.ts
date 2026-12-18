@@ -69,7 +69,11 @@ async function createLocalGitConfigRemote(root: string): Promise<{ remote: strin
         JSON.stringify({
             id: "a2000000-0000-4000-8000-000000000001",
             name: "alpha-host",
-            type: "local",
+            type: "ssh",
+            instance: {
+                user: "deploy",
+                host: "alpha.example",
+            },
             workDirectory: path.join(root, "work-alpha"),
             tags: ["linux"],
         }),
@@ -226,7 +230,11 @@ test("Git config repositories expose rotatable webhook secrets, verify GitHub HM
             JSON.stringify({
                 id: "a2000000-0000-4000-8000-000000000002",
                 name: "beta-host",
-                type: "local",
+                type: "ssh",
+                instance: {
+                    user: "deploy",
+                    host: "beta.example",
+                },
                 workDirectory: path.join(root, "work-beta"),
                 tags: ["linux"],
             }),
@@ -266,7 +274,11 @@ test("Git config repositories expose rotatable webhook secrets, verify GitHub HM
             JSON.stringify({
                 id: "a2000000-0000-4000-8000-000000000003",
                 name: "gamma-host",
-                type: "local",
+                type: "ssh",
+                instance: {
+                    user: "deploy",
+                    host: "gamma.example",
+                },
                 workDirectory: path.join(root, "work-gamma"),
                 tags: ["linux"],
             }),

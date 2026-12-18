@@ -11,6 +11,7 @@ YardDog has no `PUBLIC_URL` configuration setting. It derives links, OIDC callba
   proxy_set_header X-Forwarded-Proto $scheme;
   ```
 - **Caddy / Traefik**: Set these headers automatically by default.
+- **`YARDDOG_TRUST_PROXY`**: Set `YARDDOG_TRUST_PROXY=1` (or trusted proxy subnet CIDR such as `172.16.0.0/12`) when running behind a single reverse proxy so `request.ip` resolves the real client IP from `X-Forwarded-For` for login lockout and request throttling instead of sharing one bucket across all users via the proxy IP. Leave it unset (`false`) when clients reach YardDog directly.
 - **Symptom — `403` on form POSTs or OIDC redirect URI mismatch**: Your reverse proxy is stripping or rewriting `Host` / `X-Forwarded-Proto`. Ensure `X-Forwarded-Proto: https` and `X-Forwarded-Host` match the external browser origin.
 
 ---

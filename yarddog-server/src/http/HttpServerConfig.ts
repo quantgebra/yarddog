@@ -1,5 +1,15 @@
 import * as skillsDirectoryModule from "@quantgebra/yarddog-skills/skillsDirectory.ts";
+import type { TrustProxySetting } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
 import { ServerVersion } from "@quantgebra/yarddog-server/ServerVersion.ts";
+
+// =====================================================================================================================
+// per-IP rate limits applied by HttpServer to public webhooks, invitation links, and failed API-key requests
+export type HttpThrottleSettings = {
+    webhookMaximumCount: number;
+    inviteMaximumCount: number;
+    failedApiAuthMaximumCount: number;
+    windowMilliseconds: number;
+};
 
 // =====================================================================================================================
 // where the http server listens, the folder with the user interface it serves, and the folder with the agent skills it
@@ -11,6 +21,14 @@ export class HttpServerConfig {
     // =================================================================================================================
     // the shipped skills folder from @quantgebra/yarddog-skills, used unless a caller gives another
     public static readonly DEFAULT_SKILLS_DIRECTORY: string = skillsDirectoryModule.SKILLS_DIRECTORY;
+
+    // default per-IP rate limits (per 60-second window) for webhooks, invites, and failed API/MCP authentication
+    public static readonly DEFAULT_THROTTLE_SETTINGS: HttpThrottleSettings = {
+        webhookMaximumCount: 120,
+        inviteMaximumCount: 20,
+        failedApiAuthMaximumCount: 30,
+        windowMilliseconds: 60_000,
+    };
 
     // -----------------------------------------------------------------------------------------------------------------
     // the address that this machine reaches a server at that listens on the host and the port: this machine's own
@@ -45,6 +63,10 @@ export class HttpServerConfig {
     public readonly skillsDirectory: string;
     // the build version metadata reported by /api/health, MCP initialize, and the Web UI brand header
     public readonly serverVersion: ServerVersion;
+    // how Express trusts X-Forwarded-* headers from reverse proxies in front of the server
+    public readonly trustProxy: TrustProxySetting;
+    // per-IP rate limits for public webhooks, invitation links, and failed API-key authentication attempts
+    public readonly throttleSettings: HttpThrottleSettings;
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(
@@ -53,11 +75,15 @@ export class HttpServerConfig {
         uiDirectory: string | null = null,
         skillsDirectory: string = HttpServerConfig.DEFAULT_SKILLS_DIRECTORY,
         serverVersion: ServerVersion = ServerVersion.load(),
+        trustProxy: TrustProxySetting = false,
+        throttleSettings: HttpThrottleSettings = HttpServerConfig.DEFAULT_THROTTLE_SETTINGS,
     ) {
         this.host = host;
         this.port = port;
         this.uiDirectory = uiDirectory;
         this.skillsDirectory = skillsDirectory;
         this.serverVersion = serverVersion;
+        this.trustProxy = trustProxy;
+        this.throttleSettings = throttleSettings;
     }
 }

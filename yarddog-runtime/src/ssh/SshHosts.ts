@@ -6,7 +6,7 @@ import { SshError } from "@quantgebra/yarddog-runtime/ssh/SshError.ts";
 import * as runProcessModule from "@quantgebra/yarddog-runtime/ssh/RunProcess.ts";
 import type { ProcessResult } from "@quantgebra/yarddog-runtime/ssh/RunProcess.ts";
 import * as sshOptionsModule from "@quantgebra/yarddog-runtime/ssh/SshOptions.ts";
-import type { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
+import { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
 
 // =====================================================================================================================
 // where ssh will connect for a target, once its config and the profile in it are applied: the machine and the port, and
@@ -50,6 +50,20 @@ export class SshHosts {
     // =================================================================================================================
     // CLASS
     // =================================================================================================================
+    // -----------------------------------------------------------------------------------------------------------------
+    // ensures an endpoint has a safe host name and port before passing it to OpenSSH utilities or known_hosts
+    private static checkEndpoint(endpoint: HostEndpoint): void {
+        const isPortValid: boolean = Number.isInteger(endpoint.port) && endpoint.port >= 1 && endpoint.port <= 65535;
+        const isHostValid: boolean = SshTarget.isValidHost(endpoint.hostName);
+        const hasSafeHostSpec: boolean = endpoint.hostSpec !== ""
+            && !endpoint.hostSpec.startsWith("-")
+            && !/[\s\u0000-\u001f\u007f]/.test(endpoint.hostSpec);
+
+        if (!isHostValid || !isPortValid || !hasSafeHostSpec) {
+            throw new SshError("invalid_request", `Invalid SSH host or port: "${endpoint.hostName}:${endpoint.port}".`);
+        }
+    }
+
     // =================================================================================================================
     // INSTANCE
     // =================================================================================================================
@@ -190,6 +204,7 @@ export class SshHosts {
     // the fingerprints that are trusted for a machine: those in the known_hosts of the ssh directory, which is the only
     // place that ssh is told to look
     private async trustedFingerprints(endpoint: HostEndpoint): Promise<string[]> {
+        SshHosts.checkEndpoint(endpoint);
         const fingerprints: Set<string> = new Set();
         const file: string = this.sshDirectory.knownHostsFile();
         const doesExist: boolean = await fs.access(file).then(() => true, () => false);
@@ -220,9 +235,10 @@ export class SshHosts {
     // the keys that a machine presents now, found by asking it (ssh-keyscan); none, with the reason, when it does not
     // answer
     private async scanKeys(endpoint: HostEndpoint): Promise<HostKey[]> {
+        SshHosts.checkEndpoint(endpoint);
         const processResult: ProcessResult = await runProcessModule.runProcess(
             "ssh-keyscan",
-            ["-T", "10", "-p", String(endpoint.port), "-t", "ed25519,ecdsa,rsa", endpoint.hostName],
+            ["-T", "10", "-p", String(endpoint.port), "-t", "ed25519,ecdsa,rsa", "--", endpoint.hostName],
             { timeoutMs: 30000 },
         );
         const lines: string[] = processResult.stdout

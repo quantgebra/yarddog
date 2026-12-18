@@ -7,7 +7,6 @@ import * as path from "node:path";
 import * as url from "node:url";
 import type { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
 import type { BasicCredentials, CredentialSource } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
-import { LocalTarget } from "@quantgebra/yarddog-config/automation/config/LocalTarget.ts";
 import type { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
 import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
 import {
@@ -17,7 +16,7 @@ import {
     OciComposeStepPlugin,
 } from "@quantgebra/yarddog-plugins/quantgebra/step/oci-compose/OciComposeStepPlugin.ts";
 import { StepLogWriter } from "@quantgebra/yarddog-runtime/automation/StepLogWriter.ts";
-import { LocalTargetExecutor } from "@quantgebra/yarddog-runtime/automation/targets/LocalTargetExecutor.ts";
+import * as runStepCommandLocallyModule from "@quantgebra/yarddog-server/tests/support/RunStepCommandLocally.ts";
 
 const REGISTRY_URL: string = "https://registry.example.com:5443";
 const EXPECTED_IMAGE_REFERENCE: string = "registry.example.com:5443/acme/team/storefront-web:v2.4.1";
@@ -124,7 +123,7 @@ async function runScenarios(): Promise<void> {
     await credentialedExecutionUsesPasswordStdinAndMasksLogs();
     await dockerFailureFailsTheStep();
 
-    console.log("All OCI Compose LocalTargetExecutor scenarios passed.");
+    console.log("All OCI Compose local step command scenarios passed.");
 }
 
 // =====================================================================================================================
@@ -132,9 +131,6 @@ async function runScenarios(): Promise<void> {
 async function runStep(credentialName: string | null = null, shouldFailPull: boolean = false): Promise<StepExecution> {
     let result: StepExecution;
     const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "oci-compose-local-test-"));
-    const originalPath: string | undefined = process.env.PATH;
-    const originalRecordPath: string | undefined = process.env.OCI_COMPOSE_TEST_RECORD;
-    const originalFailPull: string | undefined = process.env.OCI_COMPOSE_TEST_FAIL_PULL;
 
     try {
         const projectDirectory: string = path.join(root, "project");
@@ -149,14 +145,13 @@ async function runStep(credentialName: string | null = null, shouldFailPull: boo
         await fs.chmod(dockerPath, 0o755);
         await fs.writeFile(recordPath, "");
 
-        process.env.PATH = `${binDirectory}${path.delimiter}${originalPath ?? ""}`;
-        process.env.OCI_COMPOSE_TEST_RECORD = recordPath;
+        const extraEnvironment: Record<string, string> = {
+            PATH: `${binDirectory}${path.delimiter}${process.env.PATH ?? ""}`,
+            OCI_COMPOSE_TEST_RECORD: recordPath,
+        };
 
         if (shouldFailPull) {
-            process.env.OCI_COMPOSE_TEST_FAIL_PULL = "1";
-        }
-        else {
-            delete process.env.OCI_COMPOSE_TEST_FAIL_PULL;
+            extraEnvironment.OCI_COMPOSE_TEST_FAIL_PULL = "1";
         }
 
         const repository: OciPackageRepository = new OciPackageRepository(
@@ -203,15 +198,9 @@ async function runStep(credentialName: string | null = null, shouldFailPull: boo
             {
                 name: "Fixture process",
                 path: path.join(projectDirectory, "process.json"),
+                rootDirectory: projectDirectory,
             },
         );
-        const target: LocalTarget = new LocalTarget({
-            id: crypto.randomUUID(),
-            name: "local",
-            type: "local",
-            workDirectory: path.join(root, "work"),
-            tags: [],
-        });
         const logWriter: StepLogWriter = await StepLogWriter.create({
             rootDirectory: root,
             deploymentId: "run",
@@ -221,13 +210,11 @@ async function runStep(credentialName: string | null = null, shouldFailPull: boo
         const secretValues: string[] = command.secrets.map((name) => command.env[name] ?? "");
 
         logWriter.maskSecrets(secretValues);
-        await new LocalTargetExecutor().run(
-            target,
+        await runStepCommandLocallyModule.runStepCommandLocally(
             command,
-            {
-                runDirectory: "run-1",
-                output: logWriter,
-            },
+            path.join(root, "work", "run-1"),
+            logWriter,
+            extraEnvironment,
         );
 
         const recording: string = await fs.readFile(recordPath, "utf8");
@@ -241,26 +228,16 @@ async function runStep(credentialName: string | null = null, shouldFailPull: boo
         };
     }
     finally {
-        restoreEnvironment("PATH", originalPath);
-        restoreEnvironment("OCI_COMPOSE_TEST_RECORD", originalRecordPath);
-        restoreEnvironment("OCI_COMPOSE_TEST_FAIL_PULL", originalFailPull);
-        await fs.rm(root, {
-            recursive: true,
-            force: true,
-        });
+        await fs.rm(
+            root,
+            {
+                recursive: true,
+                force: true,
+            },
+        );
     }
 
     return result;
-}
-
-// =====================================================================================================================
-function restoreEnvironment(name: string, value: string | undefined): void {
-    if (value !== undefined) {
-        process.env[name] = value;
-    }
-    else {
-        delete process.env[name];
-    }
 }
 
 // =====================================================================================================================

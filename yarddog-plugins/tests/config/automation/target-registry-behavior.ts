@@ -62,7 +62,7 @@ async function targetFilesWithProblemsAreRefused(
     await assert.rejects(
         readRegistry("targets-unknown-type"),
         new RegExp(
-            "pigeon\\.target\\.json: Unknown target type \"pigeon\"\\. Known types: local, ssh\\.",
+            "pigeon\\.target\\.json: Unknown target type \"pigeon\"\\. Known types: ssh\\.",
         ),
     );
     await assert.rejects(

@@ -1,15 +1,13 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
-import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as url from "node:url";
 import { ScriptStepPlugin } from "@quantgebra/yarddog-plugins/quantgebra/step/script/ScriptStepPlugin.ts";
 import { StepLogWriter } from "@quantgebra/yarddog-runtime/automation/StepLogWriter.ts";
-import type { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
-import { LocalTarget } from "@quantgebra/yarddog-config/automation/config/LocalTarget.ts";
-import { LocalTargetExecutor } from "@quantgebra/yarddog-runtime/automation/targets/LocalTargetExecutor.ts";
+import type { Step, StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
+import * as runStepCommandLocallyModule from "@quantgebra/yarddog-server/tests/support/RunStepCommandLocally.ts";
 
 const projectDirectory: string = path.join(
     path.dirname(url.fileURLToPath(import.meta.url)),
@@ -23,57 +21,72 @@ async function runScenarios(): Promise<void> {
     await anyRelativeLocationWorksAndTheStepNameDoesNotMatter();
     await failingScriptFailsTheStep();
     await missingScriptIsReportedWhenTheConfigIsLoaded();
-    await absoluteAndRelativePathsAreBothAccepted();
+    await relativePathsStayInsideTheConfigRepositoryAndEscapesAreRefused();
     await scriptPathIsRequiredAndNothingElseIsAccepted();
 
     console.log("All script step scenarios passed.");
 }
 
 // =====================================================================================================================
-function createStep(stepName: string, instance: Record<string, unknown>): Step<string> {
+function createStep(
+    stepName: string,
+    instance: Record<string, unknown>,
+    owner: StepOwner = {
+        name: "Fixture process",
+        path: path.join(projectDirectory, "process.json"),
+        rootDirectory: projectDirectory,
+    },
+): Step<string> {
     const plugin: ScriptStepPlugin<string> = new ScriptStepPlugin<string>();
 
     return plugin.createStepFromJson(
-        { name: stepName, targets: { allOf: [], anyOf: [], noneOf: [] }, plugin: "script", instance },
-        { name: "Fixture process", path: path.join(projectDirectory, "process.json") },
+        {
+            name: stepName,
+            targets: {
+                allOf: [],
+                anyOf: [],
+                noneOf: [],
+            },
+            plugin: "script",
+            instance,
+        },
+        owner,
     );
 }
 
 // =====================================================================================================================
-// creates the step, runs its command on a local target, and returns what the script printed
-async function runStep(stepName: string, instance: Record<string, unknown>): Promise<string> {
+// creates the step, runs its command in an isolated temporary folder, and returns what the script printed
+async function runStep(
+    stepName: string,
+    instance: Record<string, unknown>,
+    owner?: StepOwner,
+): Promise<string> {
     let result: string;
     const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "script-step-test-"));
 
     try {
-        const step: Step<string> = createStep(stepName, instance);
-        const target: LocalTarget = new LocalTarget(
-            {
-                id: crypto.randomUUID(),
-                name: "local",
-                type: "local",
-                workDirectory: path.join(root, "work"),
-                tags: [],
-            },
-        );
+        const step: Step<string> = createStep(stepName, instance, owner);
         const logWriter: StepLogWriter = await StepLogWriter.create({
             rootDirectory: root,
             deploymentId: "run",
             stepRunId: "01-step",
         });
 
-        await new LocalTargetExecutor().run(
-            target,
+        await runStepCommandLocallyModule.runStepCommandLocally(
             step.command("subject"),
-            {
-                runDirectory: "run-1",
-                output: logWriter,
-            },
+            path.join(root, "work", "run-1"),
+            logWriter,
         );
         result = await fs.readFile(logWriter.stdoutPath, "utf8");
     }
     finally {
-        await fs.rm(root, { recursive: true, force: true });
+        await fs.rm(
+            root,
+            {
+                recursive: true,
+                force: true,
+            },
+        );
     }
 
     return result;
@@ -119,19 +132,85 @@ async function missingScriptIsReportedWhenTheConfigIsLoaded(): Promise<void> {
 }
 
 // =====================================================================================================================
-async function absoluteAndRelativePathsAreBothAccepted(): Promise<void> {
-    console.log("5. an absolute scriptPath is used as it is, and a relative one is taken from the config folder");
+async function relativePathsStayInsideTheConfigRepositoryAndEscapesAreRefused(): Promise<void> {
+    console.log("5. relative paths inside rootDirectory work, while absolute paths, .. escapes and symlinks are refused");
+
+    assert.equal(await runStep("Winding", { scriptPath: "scripts/../steps/say-hello/step.sh" }), "hello world\n");
 
     const absolutePath: string = path.join(projectDirectory, "steps", "say-hello", "step.sh");
 
-    assert.equal(await runStep("Absolute", { scriptPath: absolutePath }), "hello world\n");
-    assert.equal(await runStep("Climbing", { scriptPath: "../project/steps/say-hello/step.sh" }), "hello world\n");
-    assert.equal(await runStep("Winding", { scriptPath: "scripts/../steps/say-hello/step.sh" }), "hello world\n");
-
     assert.throws(
-        () => createStep("Absolute typo", { scriptPath: `${absolutePath}.missing` }),
-        /Step "Absolute typo": script file not found: .*step\.sh\.missing/,
+        () => createStep("Absolute", { scriptPath: absolutePath }),
+        /Step "Absolute": scriptPath must be a relative path inside the config repository/,
     );
+    assert.throws(
+        () => createStep("Parent escape", { scriptPath: "../../outside.sh" }),
+        /Step "Parent escape": scriptPath "\.\.\/\.\.\/outside\.sh" resolves outside the config repository\./,
+    );
+
+    const tempRoot: string = await fs.mkdtemp(path.join(os.tmpdir(), "script-step-confine-"));
+
+    try {
+        const repoRoot: string = path.join(tempRoot, "repo");
+        const outsideDirectory: string = path.join(tempRoot, "outside");
+        const processDirectory: string = path.join(repoRoot, "projects", "app", "processes");
+        const sharedDirectory: string = path.join(repoRoot, "shared");
+
+        await fs.mkdir(processDirectory, { recursive: true });
+        await fs.mkdir(sharedDirectory, { recursive: true });
+        await fs.mkdir(outsideDirectory, { recursive: true });
+        await fs.writeFile(path.join(sharedDirectory, "run.sh"), "#!/usr/bin/env bash\necho shared-ok\n");
+        await fs.writeFile(path.join(repoRoot, "root-script.sh"), "#!/usr/bin/env bash\necho root-ok\n");
+        await fs.writeFile(path.join(outsideDirectory, "escape.sh"), "#!/usr/bin/env bash\necho escaped\n");
+
+        const nestedOwner: StepOwner = {
+            name: "Deploy app",
+            path: path.join(processDirectory, "deploy.process.json"),
+            rootDirectory: repoRoot,
+        };
+
+        // sibling folder inside rootDirectory works and tracks that sibling folder
+        const sharedStep: Step<string> = createStep("Shared", { scriptPath: "../../../shared/run.sh" }, nestedOwner);
+
+        assert.deepEqual(sharedStep.files(), [sharedDirectory]);
+        assert.equal(await runStep("Shared", { scriptPath: "../../../shared/run.sh" }, nestedOwner), "shared-ok\n");
+
+        // script directly at repoRoot works and tracks only the file itself, not the whole repoRoot
+        const rootStep: Step<string> = createStep("At root", { scriptPath: "../../../root-script.sh" }, nestedOwner);
+
+        assert.deepEqual(rootStep.files(), [path.join(repoRoot, "root-script.sh")]);
+
+        // climbing past repoRoot is refused
+        assert.throws(
+            () => createStep("Climb out", { scriptPath: "../../../../outside/escape.sh" }, nestedOwner),
+            /resolves outside the config repository\./,
+        );
+
+        // direct symlink file is refused
+        const directLink: string = path.join(processDirectory, "link.sh");
+        await fs.symlink(path.join(outsideDirectory, "escape.sh"), directLink);
+        assert.throws(
+            () => createStep("Direct symlink", { scriptPath: "link.sh" }, nestedOwner),
+            /must not be a symbolic link\./,
+        );
+
+        // intermediate symlinked directory escaping repoRoot is refused
+        await fs.symlink(outsideDirectory, path.join(processDirectory, "escaped-dir"));
+        assert.throws(
+            () => createStep("Symlinked directory", { scriptPath: "escaped-dir/escape.sh" }, nestedOwner),
+            /resolves outside the config repository\./,
+        );
+    }
+    finally {
+        await fs.rm(
+            tempRoot,
+            {
+                recursive: true,
+                force: true,
+            },
+        );
+    }
+
     console.log("PASS\n");
 }
 
@@ -141,7 +220,13 @@ async function scriptPathIsRequiredAndNothingElseIsAccepted(): Promise<void> {
 
     assert.throws(() => createStep("Say hello", {}), /Step "Say hello" \(plugin script\): scriptPath: /);
     assert.throws(
-        () => createStep("Say hello", { scriptPath: "steps/say-hello/step.sh", script: "hello" }),
+        () => createStep(
+            "Say hello",
+            {
+                scriptPath: "steps/say-hello/step.sh",
+                script: "hello",
+            },
+        ),
         /Unrecognized key/,
     );
     console.log("PASS\n");

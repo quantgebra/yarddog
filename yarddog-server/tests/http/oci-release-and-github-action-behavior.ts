@@ -95,11 +95,15 @@ async function writeOciConfigDirectory(root: string, registryUrl: string): Promi
     await fs.mkdir(path.join(configDir, "projects", "packrat", "processes", "compose"), { recursive: true });
 
     await fs.writeFile(
-        path.join(configDir, "targets", "local.target.json"),
+        path.join(configDir, "targets", "docker-1.target.json"),
         JSON.stringify({
             id: "a1000000-0000-4000-8000-000000000001",
-            name: "local-docker",
-            type: "local",
+            name: "docker-1",
+            type: "ssh",
+            instance: {
+                user: "deploy",
+                host: "docker-1.example",
+            },
             workDirectory: path.join(root, "work"),
             tags: ["docker"],
         }),
@@ -109,7 +113,7 @@ async function writeOciConfigDirectory(root: string, registryUrl: string): Promi
         JSON.stringify({
             id: "e1000000-0000-4000-8000-000000000001",
             name: "Dev.Env",
-            targets: ["local-docker"],
+            targets: ["docker-1"],
         }),
     );
     await fs.writeFile(

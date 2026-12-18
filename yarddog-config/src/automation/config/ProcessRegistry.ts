@@ -19,12 +19,13 @@ export class ProcessRegistry<TSubject> {
     public static async read<TSubject>(
         context: Pick<AutomationContext<TSubject>, "stepPluginRegistry">,
         files: string[],
+        rootOf: (file: string) => string | null = () => null,
     ): Promise<ProcessRegistry<TSubject>> {
         const processes: Process<TSubject>[] = [];
         const entries: IdentifiedEntry[] = [];
 
         for (const file of files) {
-            const process: Process<TSubject> = await Process.read(context, file);
+            const process: Process<TSubject> = await Process.read(context, file, rootOf(file));
 
             entries.push({
                 id: process.id,

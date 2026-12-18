@@ -67,6 +67,7 @@ async function runScenarios(): Promise<void> {
     await connectionFailureIsExplained();
     await theKeyIsTheOneTheTargetNamesOrTheDefaultOne();
     await uploadsAreSentWithScpBeforeTheScriptRuns();
+    await unsafeIdentifiersUploadsAndUnmaskedStdoutMirroringArePrevented();
 
     console.log("All ssh target scenarios passed.");
 }
@@ -138,7 +139,7 @@ async function scriptFileIsCopiedAndRun(): Promise<void> {
         const scpOptions: string = optionsFor(sshDirectory, "default", "-P", 22);
 
         assert.deepEqual(recording.calls, [
-            `ssh ${sshOptions} deploy@web.example mkdir -p /srv/app/deploy-1/.yarddog/scripts`,
+            `ssh ${sshOptions} deploy@web.example mkdir -p '/srv/app/deploy-1/.yarddog/scripts'`,
             `scp ${scpOptions} /local/steps/hello/step.sh `
                 + "deploy@web.example:/srv/app/deploy-1/.yarddog/scripts/step.sh",
             `ssh ${sshOptions} deploy@web.example bash -s`,
@@ -166,7 +167,7 @@ async function nothingOfTheSshSettingsOfTheMachineIsUsed(): Promise<void> {
         const sshOptions: string = optionsFor(sshDirectory, "default", "-p", 2222);
         const scpOptions: string = optionsFor(sshDirectory, "default", "-P", 2222);
 
-        assert.equal(recording.calls[0], `ssh ${sshOptions} deploy@web.example mkdir -p /srv/app/r/.yarddog/scripts`);
+        assert.equal(recording.calls[0], `ssh ${sshOptions} deploy@web.example mkdir -p '/srv/app/r/.yarddog/scripts'`);
         assert.ok(recording.calls[1]?.startsWith(`scp ${scpOptions} /local/step.sh`));
 
         // none of the places that ssh reads its own settings from is used
@@ -196,7 +197,7 @@ async function relativeWorkDirectoryAndRunFolderAreChecked(): Promise<void> {
         const command: Command = new Command("bash", ["/local/step.sh"], {});
         const recording: Recording = await runOn(target, command, sshDirectory, "d1");
 
-        assert.ok(recording.calls[0]?.endsWith("deploy@web mkdir -p yarddog-work/web-1/d1/.yarddog/scripts"));
+        assert.ok(recording.calls[0]?.endsWith("deploy@web mkdir -p 'yarddog-work/web-1/d1/.yarddog/scripts'"));
 
         for (const runDirectory of ["", ".", "..", "../escape", "a/b", "a\\b"]) {
             await assert.rejects(
@@ -288,7 +289,7 @@ async function uploadsAreSentWithScpBeforeTheScriptRuns(): Promise<void> {
         const scpOptions: string = optionsFor(sshDirectory, "default", "-P", 22);
 
         assert.deepEqual(recording.calls, [
-            `ssh ${sshOptions} deploy@web.example mkdir -p /srv/app/deploy-1/.yarddog/scripts`,
+            `ssh ${sshOptions} deploy@web.example mkdir -p '/srv/app/deploy-1/.yarddog/scripts'`,
             `scp ${scpOptions} /local/step.sh deploy@web.example:/srv/app/deploy-1/.yarddog/scripts/step.sh`,
             `ssh ${sshOptions} deploy@web.example rm -rf '/srv/app/deploy-1/local-artifact/app' `
                 + "&& mkdir -p '/srv/app/deploy-1/local-artifact'",
@@ -297,6 +298,70 @@ async function uploadsAreSentWithScpBeforeTheScriptRuns(): Promise<void> {
         ]);
     });
     console.log("PASS\n");
+}
+
+// =====================================================================================================================
+async function unsafeIdentifiersUploadsAndUnmaskedStdoutMirroringArePrevented(): Promise<void> {
+    await withSshDirectory(["default"], async (sshDirectory) => {
+        const validTarget: SshTarget = new SshTarget(sshTargetJson, "deploy", "web.example", 22, null);
+
+        await assert.rejects(
+            withStandInSsh(() => EXECUTOR.run(
+                new SshTarget(sshTargetJson, "-oProxyCommand=evil", "web.example", 22, null),
+                new Command("bash", ["/local/step.sh"], {}),
+                { runDirectory: "r", sshDirectory },
+            )),
+            /invalid SSH user or host/,
+        );
+        await assert.rejects(
+            withStandInSsh(() => EXECUTOR.run(
+                new SshTarget(sshTargetJson, "deploy", "-oProxyCommand=evil", 22, null),
+                new Command("bash", ["/local/step.sh"], {}),
+                { runDirectory: "r", sshDirectory },
+            )),
+            /invalid SSH user or host/,
+        );
+        await assert.rejects(
+            withStandInSsh(() => EXECUTOR.run(
+                validTarget,
+                new Command("bash", ["/local/step.sh"], { "BAD=1; id #": "x" }),
+                { runDirectory: "r", sshDirectory },
+            )),
+            /Invalid environment variable name/,
+        );
+        await assert.rejects(
+            withStandInSsh(() => EXECUTOR.run(
+                validTarget,
+                new Command("bash", ["/local/step.sh"], { LD_PRELOAD: "/tmp/evil.so" }),
+                { runDirectory: "r", sshDirectory },
+            )),
+            /Invalid environment variable name/,
+        );
+        assert.throws(
+            () => new Command(
+                "bash",
+                ["/local/step.sh"],
+                {},
+                [],
+                [{ source: "/packages/app/1.0", destination: "../../escape" }],
+            ),
+            /An upload must go to a path inside the run's folder/,
+        );
+        await assert.rejects(
+            withStandInSsh(() => EXECUTOR.run(
+                validTarget,
+                new Command(
+                    "bash",
+                    ["/local/step.sh"],
+                    {},
+                    [],
+                    [{ source: "/packages/app/1.0", destination: "local-artifact/app;id" }],
+                ),
+                { runDirectory: "r", sshDirectory },
+            )),
+            /Unsafe upload destination/,
+        );
+    });
 }
 
 // the whole run of the package's behaviors is one test until its scenarios are split

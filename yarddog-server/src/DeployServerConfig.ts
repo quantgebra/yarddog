@@ -7,6 +7,10 @@ import type { GrantRuleJsonType } from "@quantgebra/yarddog-server/permissions/G
 import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 
 // =====================================================================================================================
+// how Express trusts X-Forwarded-* headers from reverse proxies: false (never), true, a hop count, or subnet names/CIDRs
+export type TrustProxySetting = boolean | number | string;
+
+// =====================================================================================================================
 // where the deploy server finds what it is made of: the plugins, the config repositories with the targets,
 // environments, pipelines, processes and projects in them, and the database that holds the records (a SQLite file by
 // default, ":memory:" in tests, or a postgres:// / postgresql:// URL for PostgreSQL)
@@ -80,6 +84,7 @@ export class DeployServerConfig {
             GrantRule.DEFAULT_RULES_JSON,
             DeployServerConfig.httpHostFrom(environment),
             DeployServerConfig.httpPortFrom(environment),
+            DeployServerConfig.trustProxyFrom(environment),
         );
     }
 
@@ -151,6 +156,34 @@ export class DeployServerConfig {
         return result;
     }
 
+    // -----------------------------------------------------------------------------------------------------------------
+    // how Express trusts X-Forwarded-* headers: YARDDOG_TRUST_PROXY, false by default ("1" for one reverse proxy hop,
+    // "true", "false", or an Express subnet name / CIDR list such as "loopback" or "172.16.0.0/12")
+    private static trustProxyFrom(environment: NodeJS.ProcessEnv): TrustProxySetting {
+        let result: TrustProxySetting;
+        const text: string = (environment.YARDDOG_TRUST_PROXY ?? "").trim();
+        const lowerCased: string = text.toLowerCase();
+
+        if (/[\u0000-\u001f\u007f]/.test(text)) {
+            throw new Error("Invalid http server settings: YARDDOG_TRUST_PROXY: must not contain control characters.");
+        }
+
+        if (text === "" || lowerCased === "false" || text === "0") {
+            result = false;
+        }
+        else if (lowerCased === "true") {
+            result = true;
+        }
+        else if (/^\d+$/.test(text)) {
+            result = Number(text);
+        }
+        else {
+            result = text;
+        }
+
+        return result;
+    }
+
     // =================================================================================================================
     // INSTANCE
     // =================================================================================================================
@@ -185,6 +218,8 @@ export class DeployServerConfig {
     public readonly httpHost: string;
     // the port that the http server listens on; 0 lets the system choose
     public readonly httpPort: number;
+    // how Express trusts X-Forwarded-* headers from reverse proxies in front of the server
+    public readonly trustProxy: TrustProxySetting;
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(
@@ -200,6 +235,7 @@ export class DeployServerConfig {
         startingRules: GrantRuleJsonType[] = GrantRule.DEFAULT_RULES_JSON,
         httpHost: string = "127.0.0.1",
         httpPort: number = 8420,
+        trustProxy: TrustProxySetting = false,
     ) {
         this.pluginsDirectory = pluginsDirectory;
         this.configRepositories = configRepositories;
@@ -213,5 +249,6 @@ export class DeployServerConfig {
         this.startingRules = startingRules;
         this.httpHost = httpHost;
         this.httpPort = httpPort;
+        this.trustProxy = trustProxy;
     }
 }

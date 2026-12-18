@@ -300,7 +300,11 @@ async function aConfigurationCanComeFromAPathInsideARepository(world: World): Pr
         JSON.stringify({
             id: "a0000000-0000-4000-8000-0000000000ff",
             name: "nested-target",
-            type: "local",
+            type: "ssh",
+            instance: {
+                user: "deploy",
+                host: "nested.example",
+            },
             workDirectory: "yarddog-work/nested-target",
         }),
     );

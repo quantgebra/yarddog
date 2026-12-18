@@ -262,6 +262,9 @@ export class PageRenderer {
             message = "You are logged in, but you are not allowed to see anything yet. "
                 + "Ask an administrator to put you in a role.";
         }
+        else if (reason === "too_many_requests") {
+            message = "Too many requests from this address; try again shortly.";
+        }
 
         return this.render(
             "refused",

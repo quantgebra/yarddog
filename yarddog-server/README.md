@@ -114,10 +114,9 @@ changed since. The project file in the snapshot says which process is the deploy
 pipeline are the current ones, as is who may deploy, and the stage mapping and gating of the project as it is now. The
 folder is written once and checked against the stored hashes every time it is used, and is written again if anything in
 it was changed, so what runs is always what was kept. The folders can be deleted at any time and are made again when
-needed. A release whose snapshot is not stored, whose process cannot be read now (a step plugin was removed, a script
-with an absolute path moved), whose process uses a package the release has no version of, or that does not fit the
-project's current packages is refused with the reason. A release from before snapshots were kept runs the current
-files.
+needed. A release whose snapshot is not stored, whose process cannot be read now (a step plugin was removed), whose
+process uses a package the release has no version of, or that does not fit the project's current packages is refused
+with the reason. A release from before snapshots were kept runs the current files.
 
 **Running the current files instead.** Fixing a deploy script does not fix releases that already exist; make a new
 release, or deploy the old one with the project's current files: the release page has a checkbox for it, and the api
@@ -142,8 +141,8 @@ the last one that made a valid configuration, not one that was fetched and refus
 show it, and a record made before this was kept says that it was not recorded (`null` in the api, which is not the same
 as an empty list: a configuration with no config repository).
 
-A `script` path that is absolute, or outside the config repositories, is kept in the snapshot but is read where
-it is when the process runs, so it is not pinned: keep scripts in the config repository.
+Step paths (`scriptPath`, `composePath`) must be relative paths inside the config repository (never absolute paths or
+symbolic links escaping the repository), so every release snapshot pins the exact files it runs with.
 
 A deployment is then started from the release's page, or `POST /api/deployments`, by choosing an environment. It is
 recorded as `queued` at once, becomes `running` when it has its turn (a deployment waits for others that use the same
@@ -526,6 +525,7 @@ environment, or from `yarddog-server/.env` (see `yarddog-server/.env.example`):
 |---|---|---|
 | `YARDDOG_HOST` | `127.0.0.1` | address to listen on; the default is reachable from this machine only |
 | `YARDDOG_PORT` | `8420` | port to listen on; `0` lets the system choose and the chosen port is printed |
+| `YARDDOG_TRUST_PROXY` | `false` | how Express trusts `X-Forwarded-*` headers from a reverse proxy (`1` for one proxy hop, `loopback`, a subnet CIDR, or `true`) |
 | `YARDDOG_DATA` | `yarddog-data` | the folder that holds the SQLite database (when PostgreSQL is not configured), the snapshots and the logs of steps |
 | `DATABASE_URL` / `YARDDOG_DATABASE_URL` | *(unset -> SQLite)* | optional `postgres://` or `postgresql://` URL to keep the records database in PostgreSQL (`YARDDOG_DATABASE_URL` takes precedence when both are set) |
 | `YARDDOG_DATABASE` | `<data>/yarddog.sqlite` | override the SQLite database path (or supply a `postgres://` URL) |

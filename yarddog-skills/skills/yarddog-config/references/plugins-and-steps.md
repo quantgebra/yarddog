@@ -56,11 +56,11 @@ Runs a Bash script file on each selected target. Scripts are always external fil
 
 - **`plugin`**: `"quantgebra.step.script.ScriptStepPlugin"`
 - **`instance`**:
-  - `scriptPath` *(string, required)*: Path to the `.sh` file, resolved relative to the folder containing the `.process.json` file (unless absolute). Checked for existence at config load/validation time!
+  - `scriptPath` *(string, required)*: Relative path to the `.sh` file inside the config repository, resolved relative to the folder containing the `.process.json` file (absolute paths, `..` traversal escaping the config repository root, and symbolic links are rejected). Checked for existence as a regular file at config load/validation time!
 - **Snapshot & SSH execution rules (crucial!)**:
-  - **Recommended layout**: Put each script in its own subfolder beside the process file, e.g. `steps/migrate/step.sh`. When a script is in its own folder (not directly in the `.process.json` folder), release snapshots capture that folder.
+  - **Recommended layout**: Put each script in its own subfolder beside the process file, e.g. `steps/migrate/step.sh`. When a script is in its own folder (not directly in the `.process.json` folder or at the repository root), release snapshots capture that folder.
   - **SSH target behavior**: `SshTargetExecutor` copies **only the single `scriptPath` file itself** (`scp` to `.yarddog/scripts/<basename>`) and runs it with `bash` inside `$YARDDOG_WORK_DIR`. It does **not** automatically upload sibling files next to `step.sh`! If a step on an SSH target needs auxiliary data files, deliver them through a package (`DirectoryGetPackageStepPlugin` / `MavenGetRepoArtifactsStepPlugin` / `NugetGetRepoArtifactsStepPlugin`), generate them inside `step.sh` (e.g. heredocs), or use `OciComposeStepPlugin` for `compose.yaml`.
-  - Keep `scriptPath` inside the config repository so release snapshots pin it (an absolute path outside the config repository runs whatever is on disk at deploy time).
+  - Keep `scriptPath` as a relative path inside the config repository so release snapshots pin it.
 
 ### B. OCI Docker Compose Step (`OciComposeStepPlugin`)
 
@@ -69,7 +69,7 @@ Uploads a `compose.yaml` file and deploys the release's exact OCI image tag usin
 - **`plugin`**: `"quantgebra.step.oci-compose.OciComposeStepPlugin"`
 - **`instance`**:
   - `package` *(string, required)*: Logical package alias declared in `project.packages` (e.g., `"app"`).
-  - `composePath` *(string, required)*: Path to the Compose file, relative to the `.process.json` directory (or absolute). Must exist as a file at validation time; uploaded as `compose.yaml` in `$YARDDOG_WORK_DIR` and pinned in release snapshots.
+  - `composePath` *(string, required)*: Relative path to the Compose file inside the config repository, resolved relative to the `.process.json` directory (absolute paths, `..` traversal escaping the config repository root, and symbolic links are rejected). Must exist as a regular file at validation time; uploaded as `compose.yaml` in `$YARDDOG_WORK_DIR` and pinned in release snapshots.
   - `projectName` *(string matching `^[a-z0-9][a-z0-9_-]*$`, required)*: Stable Docker Compose project name (`COMPOSE_PROJECT_NAME`), allowing subsequent deployments in new run directories to replace containers cleanly.
 - **Writing the `compose.yaml` file**:
   - Reference the exact release image via required interpolation (never `:latest`):
@@ -104,7 +104,7 @@ Downloads and extracts a release `.nupkg` package from a `NugetPackageRepository
 
 ### E. Directory Package Upload Step (`DirectoryGetPackageStepPlugin`)
 
-Copies (or `scp -r` uploads for SSH targets) the release's `<path>/<package>/<version>/` folder from a `DirectoryPackageRepositoryPlugin` repository into `local-artifact/<package-alias>` inside `$YARDDOG_WORK_DIR` (replacing anything previously at that subpath).
+Uploads via `scp -r` the release's `<path>/<package>/<version>/` folder from a `DirectoryPackageRepositoryPlugin` repository into `local-artifact/<package-alias>` inside `$YARDDOG_WORK_DIR` (replacing anything previously at that subpath).
 
 - **`plugin`**: `"quantgebra.step.directory-get-package.DirectoryGetPackageStepPlugin"`
 - **`instance`**:

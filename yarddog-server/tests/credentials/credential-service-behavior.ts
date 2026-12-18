@@ -136,14 +136,18 @@ async function prepare(
 }
 
 // =====================================================================================================================
-// writes the file of a local target with the variables
+// writes the file of an ssh target with the variables
 async function writeTarget(configFolder: string, name: string, variables: Record<string, unknown>): Promise<void> {
     await fs.writeFile(
         path.join(configFolder, "targets", `${name}.target.json`),
         JSON.stringify({
             id: crypto.randomUUID(),
             name,
-            type: "local",
+            type: "ssh",
+            instance: {
+                user: "deploy",
+                host: `${name}.example`,
+            },
             workDirectory: `yarddog-work/${name}`,
             variables,
         }),

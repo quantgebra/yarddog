@@ -29,6 +29,7 @@ export class Process<TSubject> implements StepOwner {
     public static async read<TSubject>(
         context: Pick<AutomationContext<TSubject>, "stepPluginRegistry">,
         filePath: string,
+        rootDirectory: string | null = null,
     ): Promise<Process<TSubject>> {
         const processJson: ProcessJsonType = await readJsonFileModule.readJsonFile(
             filePath,
@@ -38,6 +39,7 @@ export class Process<TSubject> implements StepOwner {
             processJson.id,
             processJson.name,
             filePath,
+            rootDirectory,
         );
 
         for (const stepJson of processJson.steps) {
@@ -58,14 +60,17 @@ export class Process<TSubject> implements StepOwner {
     public readonly name: string;
     // absolute path of the process file the process was read from
     public readonly path: string;
+    // root folder of the config repository that holds the process file, when known
+    public readonly rootDirectory: string | null;
     // steps in execution order
     public readonly steps: Step<TSubject>[] = [];
 
     // -----------------------------------------------------------------------------------------------------------------
-    constructor(id: string, name: string, path: string) {
+    constructor(id: string, name: string, path: string, rootDirectory: string | null = null) {
         this.id = id;
         this.name = name;
         this.path = path;
+        this.rootDirectory = rootDirectory;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

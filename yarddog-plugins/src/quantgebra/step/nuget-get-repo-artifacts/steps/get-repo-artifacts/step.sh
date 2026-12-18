@@ -26,5 +26,21 @@ curl_args=(
 echo "Downloading $PACKAGE_ARTIFACT_URL to $package_file"
 curl "${curl_args[@]}" "$PACKAGE_ARTIFACT_URL"
 
+archive_entries="$(unzip -Z -1 "$package_file")"
+while IFS= read -r archive_entry; do
+    if [[ "$archive_entry" == /* || "$archive_entry" == *\\* || "$archive_entry" == ".." || "$archive_entry" == ../* || "$archive_entry" == */.. || "$archive_entry" == */../* ]]; then
+        echo "ERROR: Archive contains an unsafe path entry, refusing to extract." >&2
+        exit 1
+    fi
+done <<< "$archive_entries"
+
+archive_listing="$(unzip -Z -s "$package_file")"
+while IFS= read -r listing_line; do
+    if [[ "$listing_line" =~ ^l[-rwxstST]{9} ]]; then
+        echo "ERROR: Archive contains a symbolic link entry, refusing to extract." >&2
+        exit 1
+    fi
+done <<< "$archive_listing"
+
 echo "Extracting $package_file to $ARTIFACT_OUTPUT_PATH"
 unzip -q "$package_file" -d "$ARTIFACT_OUTPUT_PATH"

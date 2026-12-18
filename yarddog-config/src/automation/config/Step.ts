@@ -12,6 +12,8 @@ export interface StepOwner {
     readonly name: string;
     // absolute path of the process file the process was read from
     readonly path: string;
+    // root folder of the config repository that holds the process file, when known, which step paths cannot leave
+    readonly rootDirectory?: string | null | undefined;
 }
 
 // =====================================================================================================================

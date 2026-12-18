@@ -138,9 +138,12 @@ async function startWorld(root: string): Promise<World> {
 }
 
 // =====================================================================================================================
-// the id of the ssh target that the page lists, found in the link that checks its host key
+// the id of the web-1 ssh target that the page lists, found in the link that checks its host key
 function targetIdIn(text: string): string {
-    return /\/admin\/ssh\/targets\/([0-9a-f-]{36})\/host/.exec(text)?.[1] ?? "";
+    const rowPattern: RegExp =
+        /<a class="row-title" href="\/targets\/[0-9a-f-]{36}">web-1<\/a>[\s\S]*?\/admin\/ssh\/targets\/([0-9a-f-]{36})\/host/;
+
+    return rowPattern.exec(text)?.[1] ?? "";
 }
 
 // =====================================================================================================================

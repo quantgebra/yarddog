@@ -158,7 +158,7 @@ async function prepare(server: AuthenticatedServer): Promise<World> {
     repository.packageVersions = async (): Promise<string[]> => ["1.0.0", "1.1.0", "2.0.0"];
 
     // commands do nothing, but wait for the scenario to let them end, whatever type of target they are run on
-    for (const type of ["local", "ssh"]) {
+    for (const type of ["ssh"]) {
         server.deployServer.automationServer.processRunner.executors.register(
             type,
             {

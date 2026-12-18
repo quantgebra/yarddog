@@ -24,13 +24,20 @@ export class ScriptStep<TSubject> extends Step<TSubject> {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the script, and when it sits in a folder of its own, everything in that folder, since a script uses the files
-    // beside it (a script that is beside the process file is only itself, as the folder holds other things too)
+    // the script, and when it sits in a dedicated folder inside the config repository, everything in that folder, since
+    // a script uses the files beside it (a script beside the process file or at the config repository root is only
+    // itself, as that folder holds other things too)
     public override files(): string[] {
         let result: string[] = [this.scriptPath];
+        const processDirectory: string = path.dirname(this.owner.path);
+        const boundaryRoot: string = path.resolve(this.owner.rootDirectory ?? processDirectory);
         const folder: string = path.dirname(this.scriptPath);
+        const relativeFolder: string = path.relative(boundaryRoot, folder);
+        const isOutsideBoundary: boolean = relativeFolder.startsWith("..") || path.isAbsolute(relativeFolder);
+        const isInsideBoundarySubfolder: boolean = relativeFolder !== "" && !isOutsideBoundary;
+        const isDedicatedStepFolder: boolean = folder !== processDirectory && isInsideBoundarySubfolder;
 
-        if (folder !== path.dirname(this.owner.path)) {
+        if (isDedicatedStepFolder) {
             result = [folder];
         }
 

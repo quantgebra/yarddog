@@ -2,7 +2,7 @@ import * as z from "zod";
 import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
 import type { CredentialSource } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
 import * as variablesModule from "@quantgebra/yarddog-config/automation/config/Variables.ts";
-import { VariableValueJsonSchema } from "@quantgebra/yarddog-config/automation/config/Variables.ts";
+import { VariablesJsonSchema } from "@quantgebra/yarddog-config/automation/config/Variables.ts";
 import type { ResolvedVariables, VariableValue } from "@quantgebra/yarddog-config/automation/config/Variables.ts";
 
 // =====================================================================================================================
@@ -11,7 +11,7 @@ import type { ResolvedVariables, VariableValue } from "@quantgebra/yarddog-confi
 export const EnvironmentJsonSchema = z.strictObject({
     id: z.uuid(),
     name: z.string().trim().min(1),
-    variables: z.record(z.string(), VariableValueJsonSchema).optional(),
+    variables: VariablesJsonSchema.optional(),
     targets: z.array(z.string().trim().min(1)).default([]),
 });
 

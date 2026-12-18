@@ -6,8 +6,8 @@ import type { Step, StepOwner } from "@quantgebra/yarddog-config/automation/conf
 import { StepPlugin } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
 
 // =====================================================================================================================
-// the instance configuration of a script step: the script file to run, as an absolute path or as a path relative to
-// the folder that holds the process file (scripts are always files: a JSON string cannot hold a multi-line script)
+// the instance configuration of a script step: the script file to run, as a relative path inside the config repository
+// resolved from the folder that holds the process file (scripts are always files, never inline JSON strings)
 const ScriptConfigSchema = z.strictObject({
     scriptPath: z.string().trim().min(1),
 });
@@ -30,14 +30,68 @@ export class ScriptStepPlugin<TSubject> extends StepPlugin<TSubject, ScriptConfi
 
     // -----------------------------------------------------------------------------------------------------------------
     protected createStep(name: string, config: ScriptConfig, owner: StepOwner): Step<TSubject> {
-        // an absolute path stays as it is; a relative one is taken from the folder that holds the process file
-        const scriptPath: string = path.resolve(path.dirname(owner.path), config.scriptPath);
-
-        // a typo in the path would otherwise only show up halfway through a deployment
-        if (!fs.existsSync(scriptPath)) {
-            throw new Error(`Step "${name}": script file not found: ${scriptPath}`);
-        }
+        const scriptPath: string = resolveConfinedScriptPath(name, config.scriptPath, owner);
 
         return new ScriptStep<TSubject>(name, owner, scriptPath);
     }
+}
+
+// =====================================================================================================================
+// resolves scriptPath relative to the process file and ensures it stays inside the owning config repository root as a
+// regular non-symlink file
+function resolveConfinedScriptPath(name: string, configuredPath: string, owner: StepOwner): string {
+    const isAbsolutePath: boolean = path.isAbsolute(configuredPath) || path.win32.isAbsolute(configuredPath);
+
+    if (isAbsolutePath) {
+        throw new Error(
+            `Step "${name}": scriptPath must be a relative path inside the config repository, not "${configuredPath}".`,
+        );
+    }
+
+    const processDirectory: string = path.dirname(owner.path);
+    const result: string = path.resolve(processDirectory, configuredPath);
+    const boundaryRoot: string = path.resolve(owner.rootDirectory ?? processDirectory);
+    const relativeToBoundary: string = path.relative(boundaryRoot, result);
+    const doesEscapePrefix: boolean = relativeToBoundary === "" || relativeToBoundary.startsWith("..");
+    const isOutsideBoundary: boolean = doesEscapePrefix || path.isAbsolute(relativeToBoundary);
+
+    if (isOutsideBoundary) {
+        throw new Error(`Step "${name}": scriptPath "${configuredPath}" resolves outside the config repository.`);
+    }
+
+    let stat: fs.Stats;
+
+    try {
+        stat = fs.lstatSync(result);
+    }
+    catch (error) {
+        const code: string | undefined = (error as NodeJS.ErrnoException).code;
+        const isMissing: boolean = code === "ENOENT" || code === "ENOTDIR";
+
+        if (isMissing) {
+            throw new Error(`Step "${name}": script file not found: ${result}`);
+        }
+
+        throw error;
+    }
+
+    if (stat.isSymbolicLink()) {
+        throw new Error(`Step "${name}": scriptPath "${configuredPath}" must not be a symbolic link.`);
+    }
+
+    if (!stat.isFile()) {
+        throw new Error(`Step "${name}": script file not found: ${result}`);
+    }
+
+    const realBoundary: string = fs.realpathSync(boundaryRoot);
+    const realCandidate: string = fs.realpathSync(result);
+    const realRelative: string = path.relative(realBoundary, realCandidate);
+    const doesRealEscapePrefix: boolean = realRelative === "" || realRelative.startsWith("..");
+    const isRealOutsideBoundary: boolean = doesRealEscapePrefix || path.isAbsolute(realRelative);
+
+    if (isRealOutsideBoundary) {
+        throw new Error(`Step "${name}": scriptPath "${configuredPath}" resolves outside the config repository.`);
+    }
+
+    return result;
 }

@@ -17,11 +17,28 @@ import type { SshKey } from "@quantgebra/yarddog-runtime/ssh/SshKeyStore.ts";
 import { SshService } from "@quantgebra/yarddog-server/ssh/SshService.ts";
 import type { SshTargetRow } from "@quantgebra/yarddog-server/ssh/SshService.ts";
 import { TargetRegistry } from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
+import { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
 import type { TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import { LocalTarget } from "@quantgebra/yarddog-config/automation/config/LocalTarget.ts";
 import { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
 
 const ADMIN: Actor = new Actor("a1", "root", "Root", "local", ["administrators"], [new Grant("admin", null)]);
+
+// =====================================================================================================================
+// a custom non-ssh target subclass to verify SshService ignores targets not reached over ssh
+class NonSshTarget extends Target {
+
+    // =================================================================================================================
+    // CLASS
+    // =================================================================================================================
+
+    // =================================================================================================================
+    // INSTANCE
+    // =================================================================================================================
+    // -----------------------------------------------------------------------------------------------------------------
+    public resourceId(): string {
+        return `custom:${this.name}`;
+    }
+}
 
 // =====================================================================================================================
 // the machine that the stand-in programs pretend to reach, and what it presents: set by the scenarios
@@ -31,7 +48,7 @@ type World = {
     web: SshTarget;
     payroll: SshTarget;
     lostTarget: SshTarget;
-    local: LocalTarget;
+    nonSshTarget: NonSshTarget;
     hostKeysFile: string;
     exitFile: string;
     directory: string;
@@ -109,8 +126,11 @@ cat '${hostKeysFile}'
     const web: SshTarget = new SshTarget(targetJson("web-1"), "deploy", "web.example", 22, null);
     const payroll: SshTarget = new SshTarget(targetJson("payroll-1"), "deploy", "pay.example", 22, "payroll");
     const lostSshTarget: SshTarget = new SshTarget(targetJson("lost-1"), "deploy", "lost.example", 2222, "gone");
-    const local: LocalTarget = new LocalTarget(targetJson("local-1"));
-    const targets: TargetRegistry = new TargetRegistry([web, payroll, lostSshTarget, local]);
+    const nonSshTarget: NonSshTarget = new NonSshTarget({
+        ...targetJson("custom-1"),
+        type: "custom",
+    });
+    const targets: TargetRegistry = new TargetRegistry([web, payroll, lostSshTarget, nonSshTarget]);
 
     const sshService: SshService = new SshService(
         sshDirectory,
@@ -125,7 +145,7 @@ cat '${hostKeysFile}'
         web,
         payroll,
         lostTarget: lostSshTarget,
-        local,
+        nonSshTarget,
         hostKeysFile,
         exitFile,
         directory,
@@ -358,7 +378,7 @@ async function aTargetIsReadyWhenItsKeyIsThereAndItsMachineIsTrusted(world: Worl
     assert.match(both ?? "", /, and the machine \[lost\.example\]:2222 of lost-1 is not trusted yet/);
 
     // a target that is not reached over ssh has nothing to check
-    assert.equal(await world.sshService.problemOf(world.local), null);
+    assert.equal(await world.sshService.problemOf(world.nonSshTarget), null);
     console.log("PASS\n");
 }
 

@@ -215,7 +215,7 @@ async function targetsAreListedWithoutHowToReachThem(deployServer: DeployServer)
                     id: fixtureIdsModule.DB_TARGET_ID,
                     name: "db-1",
                     origin: origin("targets/db/db-1.target.json"),
-                    type: "local",
+                    type: "ssh",
                     workDirectory: "yarddog-work/db-1",
                     tags: ["db", "unix"],
                 },
@@ -231,7 +231,7 @@ async function targetsAreListedWithoutHowToReachThem(deployServer: DeployServer)
                     id: fixtureIdsModule.WINDOWS_TARGET_ID,
                     name: "win-1",
                     origin: origin("targets/win-1.target.json"),
-                    type: "local",
+                    type: "ssh",
                     workDirectory: "yarddog-work/win-1",
                     tags: ["windows"],
                 },
@@ -239,7 +239,7 @@ async function targetsAreListedWithoutHowToReachThem(deployServer: DeployServer)
         });
 
         // how to reach a machine, such as the host and user of an ssh target, is not part of the response
-        assert.doesNotMatch(text, /web-1\.example|deploy@/);
+        assert.doesNotMatch(text, /db-1\.example|web-1\.example|win-1\.example|deploy@/);
     }
     finally {
         await httpServer.stop();

@@ -170,7 +170,11 @@ export class Configuration<TSubject> {
             }
 
             try {
-                processes = await ProcessRegistry.read(context, files.files("process"));
+                processes = await ProcessRegistry.read(
+                    context,
+                    files.files("process"),
+                    (file: string) => repositories.rootOf(file),
+                );
                 report.processCount = processes.all().length;
             }
             catch (error) {

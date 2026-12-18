@@ -1,8 +1,6 @@
 import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import { LocalTarget } from "@quantgebra/yarddog-config/automation/config/LocalTarget.ts";
 import { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
 import type { TargetExecutor } from "@quantgebra/yarddog-runtime/automation/TargetExecutor.ts";
-import { LocalTargetExecutor } from "@quantgebra/yarddog-runtime/automation/targets/LocalTargetExecutor.ts";
 import { SshTargetExecutor } from "@quantgebra/yarddog-runtime/automation/targets/SshTargetExecutor.ts";
 
 // =====================================================================================================================
@@ -14,11 +12,10 @@ export class TargetExecutors {
     // CLASS
     // =================================================================================================================
     // -----------------------------------------------------------------------------------------------------------------
-    // the executors of the types that the program has: local and ssh
+    // the executors of the built-in target types: ssh
     public static builtIn(): TargetExecutors {
         const result: TargetExecutors = new TargetExecutors();
 
-        result.register(LocalTarget.TYPE, new LocalTargetExecutor());
         result.register(SshTarget.TYPE, new SshTargetExecutor());
 
         return result;

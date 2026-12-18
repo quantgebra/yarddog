@@ -3,8 +3,8 @@ import * as assert from "node:assert/strict";
 import * as crypto from "node:crypto";
 import { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
 import type { CredentialSource } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
-import { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
-import { EnvironmentJsonSchema } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
+import { Environment, EnvironmentJsonSchema } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
+import type { EnvironmentJsonType } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import { Target, TargetJsonSchema } from "@quantgebra/yarddog-config/automation/config/Target.ts";
 import type { TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
 import * as variablesModule from "@quantgebra/yarddog-config/automation/config/Variables.ts";
@@ -46,7 +46,7 @@ test("a command says which of its variables are secrets", aCommandSaysWhichOfIts
 
 // =====================================================================================================================
 function variablesAreLiteralsOrNamesOfSecretsAndNothingElse(): void {
-    const environment = EnvironmentJsonSchema.parse({
+    const environment: EnvironmentJsonType = EnvironmentJsonSchema.parse({
         id: crypto.randomUUID(),
         name: "Prod",
         variables: {
@@ -71,17 +71,43 @@ function variablesAreLiteralsOrNamesOfSecretsAndNothingElse(): void {
     assert.deepEqual(target.variables, { DATABASE_PASSWORD: { secret: "web-db-password" } });
     assert.equal(TargetJsonSchema.parse({ ...target, variables: undefined }).variables, undefined);
 
-    // the process environment can no longer be named, and a secret is named like a credential
+    // the process environment can no longer be named, a secret is named like a credential, and variable keys must be
+    // safe non-reserved shell identifiers
     for (const variables of [
         { TOKEN: { env: "PROD_TOKEN" } },
         { TOKEN: { secret: "Not Valid" } },
         { TOKEN: { secret: "" } },
         { TOKEN: 5 },
         { TOKEN: { secret: "a-b", extra: 1 } },
+        { "FOO=1; id #": "bad" },
+        { "123_BAD": "bad" },
+        { "BAD-NAME": "bad" },
+        { LD_PRELOAD: "/tmp/evil.so" },
+        { BASH_ENV: "/tmp/evil.sh" },
+        { PATH: "/tmp" },
+        { YARDDOG_WORK_DIR: "/tmp" },
     ]) {
         assert.equal(EnvironmentJsonSchema.safeParse({ id: crypto.randomUUID(), name: "x", variables }).success, false);
         assert.equal(
             TargetJsonSchema.safeParse({ ...target, variables }).success,
+            false,
+        );
+    }
+
+    // unsafe target workDirectory values are also rejected at schema validation time
+    for (const badWorkDirectory of [
+        "/",
+        "///",
+        "../escape",
+        "work/../escape",
+        "work\\win",
+        "work\nbad",
+        "work;id",
+        "work dir",
+        "-flag",
+    ]) {
+        assert.equal(
+            TargetJsonSchema.safeParse({ ...target, workDirectory: badWorkDirectory }).success,
             false,
         );
     }

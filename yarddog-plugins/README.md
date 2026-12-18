@@ -50,10 +50,11 @@ package repositories and so uses `package-repository/oci`; `pnpm exec depcruise`
 
 ## The script step
 
-A `script` step runs a script file, named by its `scriptPath`. An absolute path is used as it is, and a relative path
-is taken from the folder that holds the process file (`steps/<name>/step.sh` beside it is the usual place). Scripts
-are always files and never written inline in the JSON, because a JSON string cannot hold a multi-line script. A script
-file that does not exist is reported when the config is loaded, before anything runs.
+A `script` step runs a script file, named by its `scriptPath`: a relative path inside the config repository, taken from
+the folder that holds the process file (`steps/<name>/step.sh` beside it is the usual place). Absolute paths, `..`
+traversal escaping the config repository root, and symbolic links are refused. Scripts are always files and never
+written inline in the JSON, because a JSON string cannot hold a multi-line script. A script file that does not exist is
+reported when the config is loaded, before anything runs.
 
 ## The directory package repository
 
@@ -82,8 +83,8 @@ logs in to it, so it names no credential:
 The step that fetches a package from it is `quantgebra.step.directory-get-package.DirectoryGetPackageStepPlugin`,
 configured like the NuGet and Maven ones with the logical name of the package (`"instance": { "package": "server" }`). It finds
 the folder of the release's version when the step starts, and has the executor of the target put a copy of that folder
-at `local-artifact/<package>` in the run's folder before its script runs: a `local` target copies it, an `ssh` target
-receives it with `scp -r`. What was there before is replaced. The script only lists what came; unpacking an archive in
+at `local-artifact/<package>` in the run's folder before its script runs (`scp -r` over SSH). What was there before is
+replaced. The script only lists what came; unpacking an archive in
 it is for the steps that follow. A version that is not there fails the step, naming the package and the version.
 
 ## The OCI package repository
@@ -135,8 +136,10 @@ registries that implement the standard tag-list and authentication endpoints:
 
 - `package` is the logical package alias from the project. The selected release supplies both the package name and its
   exact version; the step never substitutes `latest`.
-- `composePath` is absolute or relative to the process file. The file is checked when configuration loads, included in
-  the release snapshot, and uploaded as `compose.yaml` in the run directory. Its image should use required interpolation:
+- `composePath` must be a relative path inside the config repository, resolved from the folder that holds the process
+  file (absolute paths, `..` traversal escaping the config repository root, and symbolic links are refused). The file is
+  checked when configuration loads, included in the release snapshot, and uploaded as `compose.yaml` in the run
+  directory. Its image should use required interpolation:
   `image: ${DEPLOYMENT_IMAGE:?DEPLOYMENT_IMAGE is required}`.
 - `projectName` is a stable Compose project name made of lower-case letters, digits, `_` and `-`, starting with a letter
   or digit. It lets a later release replace the earlier containers even though every run has a new working directory.

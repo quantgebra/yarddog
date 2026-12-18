@@ -1,6 +1,10 @@
 {
   "id": "a0000000-0000-4000-8000-000000000011",
   "name": "same",
-  "type": "local",
+  "type": "ssh",
+  "instance": {
+    "user": "deploy",
+    "host": "a.example"
+  },
   "workDirectory": "yarddog-work/same"
 }

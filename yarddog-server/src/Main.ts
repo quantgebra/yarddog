@@ -12,6 +12,7 @@ import { RoleRecord } from "@quantgebra/barnowl-rbac/RoleRecord.js";
 import { UserRoleRecord } from "@quantgebra/barnowl-rbac/UserRoleRecord.js";
 import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
 import { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
+import { ServerVersion } from "@quantgebra/yarddog-server/ServerVersion.ts";
 import { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
 import { HttpServer } from "@quantgebra/yarddog-server/http/HttpServer.ts";
 
@@ -55,6 +56,8 @@ export class Main {
                 deployConfig.httpPort,
                 url.fileURLToPath(new URL("../ui", import.meta.url)),
                 HttpServerConfig.DEFAULT_SKILLS_DIRECTORY,
+                ServerVersion.load(),
+                deployConfig.trustProxy,
             );
             const program: Main = await Main.create(httpConfig, deployConfig, true);
 

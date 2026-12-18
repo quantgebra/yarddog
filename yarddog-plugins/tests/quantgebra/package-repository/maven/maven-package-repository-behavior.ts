@@ -2,7 +2,11 @@ import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
-import type { BasicCredentials, CredentialSource } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
+import type {
+    BasicCredentials,
+    CredentialSource,
+} from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import {
     MavenPackageRepository,
 } from "@quantgebra/yarddog-plugins/quantgebra/package-repository/maven/MavenPackageRepository.ts";
@@ -21,11 +25,14 @@ class Credentials implements CredentialSource {
     // =================================================================================================================
     // INSTANCE
     // =================================================================================================================
+    // stored Basic credentials keyed by credential name
     public readonly storedCredentials: Map<string, BasicCredentials> = new Map();
 
     // -----------------------------------------------------------------------------------------------------------------
     public basic(name: string): BasicCredentials | null {
-        return this.storedCredentials.get(name) ?? null;
+        const result: BasicCredentials | null = this.storedCredentials.get(name) ?? null;
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -34,62 +41,100 @@ class Credentials implements CredentialSource {
     }
 }
 
-// =====================================================================================================================
-async function runScenarios(): Promise<void> {
-    repositoryConfigurationNamesItsCredentialAndArchive();
-    repositoryBuildsArtifactAndChecksumUrls();
-    credentialsAreLookedUpWhenUsed();
-    await repositoryListsVersionsFromMavenMetadata();
+test(
+    "repository configuration names its credential and archive",
+    repositoryConfigurationNamesItsCredentialAndArchive,
+);
+test(
+    "repository builds artifact and checksum URLs",
+    repositoryBuildsArtifactAndChecksumUrls,
+);
+test(
+    "credentials are looked up when used",
+    credentialsAreLookedUpWhenUsed,
+);
+test(
+    "repository lists versions from Maven metadata",
+    repositoryListsVersionsFromMavenMetadata,
+);
+test(
+    "repository resolves pinned SHA-256 digests and rejects malformed checksums",
+    repositoryResolvesAndValidatesPackageDigests,
+);
 
-    console.log("All Maven repository scenarios passed.");
-}
-
 // =====================================================================================================================
-function newRepository(name: string = "artifacts", credential: string = "artifacts"): MavenPackageRepository {
-    return new MavenPackageRepository(
-        "d0000000-0000-4000-8000-000000000001",
-        name,
-        "https://packrat.example/maven/releases",
-        credential,
-    );
-}
-
-// =====================================================================================================================
-function repositoryConfigurationNamesItsCredentialAndArchive(): void {
-    const plugin: MavenPackageRepositoryPlugin = new MavenPackageRepositoryPlugin();
-    const file = (instance: Record<string, unknown>) => plugin.createFromJson({
+function createRepositoryFromInstance(
+    plugin: MavenPackageRepositoryPlugin,
+    instance: Record<string, unknown>,
+): PackageRepository {
+    const result: PackageRepository = plugin.createFromJson({
         id: "d0000000-0000-4000-8000-000000000001",
         name: "PackRat Maven",
         plugin: "maven",
         instance,
     });
-    const repository: MavenPackageRepository = file({
-        url: "https://packrat.example/maven/releases/",
-        credential: "packrat-reader",
-        classifier: "bin",
-        extension: "zip",
-    }) as MavenPackageRepository;
+
+    return result;
+}
+
+// =====================================================================================================================
+function newRepository(name: string = "artifacts", credential: string = "artifacts"): MavenPackageRepository {
+    const result: MavenPackageRepository = new MavenPackageRepository(
+        "d0000000-0000-4000-8000-000000000001",
+        name,
+        "https://packrat.example/maven/releases",
+        credential,
+    );
+
+    return result;
+}
+
+// =====================================================================================================================
+function repositoryConfigurationNamesItsCredentialAndArchive(): void {
+    const plugin: MavenPackageRepositoryPlugin = new MavenPackageRepositoryPlugin();
+    const repository: MavenPackageRepository = createRepositoryFromInstance(
+        plugin,
+        {
+            url: "https://packrat.example/maven/releases/",
+            credential: "packrat-reader",
+            classifier: "bin",
+            extension: "zip",
+        },
+    ) as MavenPackageRepository;
 
     assert.equal(repository.credentialName(), "packrat-reader");
     assert.equal(repository.url, "https://packrat.example/maven/releases");
     assert.equal(repository.classifier, "bin");
     assert.equal(repository.extension, "zip");
 
-    const defaulted: MavenPackageRepository = file({
-        url: "https://packrat.example/maven/releases",
-    }) as MavenPackageRepository;
+    const defaulted: MavenPackageRepository = createRepositoryFromInstance(
+        plugin,
+        { url: "https://packrat.example/maven/releases" },
+    ) as MavenPackageRepository;
     assert.equal(defaulted.credentialName(), "packrat-maven");
     assert.equal(defaulted.classifier, "bin");
     assert.equal(defaulted.extension, "zip");
 
-    assert.throws(() => file({
-        url: "https://packrat.example/maven/releases",
-        other: true,
-    }), /other/);
-    assert.throws(() => file({
-        url: "https://packrat.example/maven/releases",
-        credential: "Not Valid",
-    }), /credential/);
+    assert.throws(
+        () => createRepositoryFromInstance(
+            plugin,
+            {
+                url: "https://packrat.example/maven/releases",
+                other: true,
+            },
+        ),
+        /other/,
+    );
+    assert.throws(
+        () => createRepositoryFromInstance(
+            plugin,
+            {
+                url: "https://packrat.example/maven/releases",
+                credential: "Not Valid",
+            },
+        ),
+        /credential/,
+    );
 }
 
 // =====================================================================================================================
@@ -105,12 +150,15 @@ function repositoryBuildsArtifactAndChecksumUrls(): void {
     assert.throws(() => repository.packageUrl("missing-group", version), /groupId:artifactId/);
     assert.throws(() => repository.packageUrl("com.example:../artifact", version), /groupId:artifactId|artifact id/);
     assert.throws(() => repository.packageUrl(packageName, "../5.0"), /package version/);
-    assert.throws(() => new MavenPackageRepository(
-        "id",
-        "name",
-        "https://user:password@packrat.example/maven/releases",
-        "credential",
-    ), /without credentials/);
+    assert.throws(
+        () => new MavenPackageRepository(
+            "id",
+            "name",
+            "https://user:password@packrat.example/maven/releases",
+            "credential",
+        ),
+        /without credentials/,
+    );
 }
 
 // =====================================================================================================================
@@ -122,25 +170,34 @@ function credentialsAreLookedUpWhenUsed(): void {
     repository.useCredentials(credentials);
     assert.throws(() => repository.credentials(), /needs the credential "artifacts"/);
 
-    credentials.storedCredentials.set("artifacts", {
-        userName: "packrat",
-        password: "first",
-    });
+    credentials.storedCredentials.set(
+        "artifacts",
+        {
+            userName: "packrat",
+            password: "first",
+        },
+    );
     assert.equal(repository.credentials().password, "first");
-    credentials.storedCredentials.set("artifacts", {
-        userName: "packrat",
-        password: "rotated",
-    });
+    credentials.storedCredentials.set(
+        "artifacts",
+        {
+            userName: "packrat",
+            password: "rotated",
+        },
+    );
     assert.equal(repository.credentials().password, "rotated");
 }
 
 // =====================================================================================================================
 async function repositoryListsVersionsFromMavenMetadata(): Promise<void> {
     const credentials: Credentials = new Credentials();
-    credentials.storedCredentials.set("artifacts", {
-        userName: "packrat",
-        password: "secret",
-    });
+    credentials.storedCredentials.set(
+        "artifacts",
+        {
+            userName: "packrat",
+            password: "secret",
+        },
+    );
     const askedUrls: string[] = [];
     const server: http.Server = http.createServer((request, response) => {
         askedUrls.push(`${request.url} ${request.headers.authorization ?? ""}`);
@@ -178,6 +235,82 @@ async function repositoryListsVersionsFromMavenMetadata(): Promise<void> {
 }
 
 // =====================================================================================================================
-test("all Maven repository scenarios", async () => {
-    await runScenarios();
-});
+async function repositoryResolvesAndValidatesPackageDigests(): Promise<void> {
+    const credentials: Credentials = new Credentials();
+    credentials.storedCredentials.set(
+        "artifacts",
+        {
+            userName: "packrat",
+            password: "secret",
+        },
+    );
+    const upperHex: string = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
+    const askedAuthorizations: string[] = [];
+    const server: http.Server = http.createServer((request, response) => {
+        askedAuthorizations.push(request.headers.authorization ?? "");
+        const requestUrl: string = request.url ?? "";
+
+        if (requestUrl.endsWith("/1.0.0/orders-service-1.0.0-bin.zip.sha256")) {
+            response.statusCode = 200;
+            response.setHeader("content-type", "text/plain");
+            response.end(`  ${upperHex}  orders-service-1.0.0-bin.zip\n`);
+        }
+        else if (requestUrl.endsWith("/1.0.1/orders-service-1.0.1-bin.zip.sha256")) {
+            response.statusCode = 404;
+            response.end("not found");
+        }
+        else if (requestUrl.endsWith("/1.0.2/orders-service-1.0.2-bin.zip.sha256")) {
+            response.statusCode = 200;
+            response.setHeader("content-type", "text/plain");
+            response.end("not-a-sha256-digest\n");
+        }
+        else {
+            response.statusCode = 503;
+            response.statusMessage = "Service Unavailable";
+            response.end("unavailable");
+        }
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address: AddressInfo = server.address() as AddressInfo;
+    const repository: MavenPackageRepository = new MavenPackageRepository(
+        "d0000000-0000-4000-8000-000000000001",
+        "artifacts",
+        `http://127.0.0.1:${address.port}/maven/releases`,
+        "artifacts",
+    );
+    repository.useCredentials(credentials);
+
+    try {
+        const resolvedDigest: string | null = await repository.resolvePackageDigest(
+            "com.example:orders-service",
+            "1.0.0",
+        );
+        assert.equal(resolvedDigest, `sha256:${upperHex.toLowerCase()}`);
+
+        const missingDigest: string | null = await repository.resolvePackageDigest(
+            "com.example:orders-service",
+            "1.0.1",
+        );
+        assert.equal(missingDigest, null);
+
+        await assert.rejects(
+            () => repository.resolvePackageDigest("com.example:orders-service", "1.0.2"),
+            /is not a valid SHA-256 digest\./,
+        );
+
+        await assert.rejects(
+            () => repository.resolvePackageDigest("com.example:orders-service", "1.0.3"),
+            /Could not read package checksum from artifacts at .* HTTP 503/,
+        );
+
+        const expectedAuthorization: string = `Basic ${Buffer.from("packrat:secret").toString("base64")}`;
+        assert.deepEqual(
+            askedAuthorizations,
+            [expectedAuthorization, expectedAuthorization, expectedAuthorization, expectedAuthorization],
+        );
+    }
+    finally {
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+}

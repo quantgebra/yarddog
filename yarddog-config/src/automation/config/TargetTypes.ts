@@ -1,11 +1,10 @@
 import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
-import { LocalTargetType } from "@quantgebra/yarddog-config/automation/config/LocalTargetType.ts";
 import { SshTargetType } from "@quantgebra/yarddog-config/automation/config/SshTargetType.ts";
 import type { TargetType } from "@quantgebra/yarddog-config/automation/config/TargetType.ts";
 
 // =====================================================================================================================
-// the kinds of target that target files can name with their "type": the ones that the program has, which are local and
-// ssh. Another kind is another class here and an executor in the runtime.
+// the kinds of target that target files can name with their "type": the built-in type is ssh. Another kind is another
+// class here and an executor in the runtime.
 export class TargetTypes {
 
     // =================================================================================================================
@@ -14,7 +13,7 @@ export class TargetTypes {
     // -----------------------------------------------------------------------------------------------------------------
     // the types that the program has
     public static builtIn(): TargetTypes {
-        return new TargetTypes([new LocalTargetType(), new SshTargetType()]);
+        return new TargetTypes([new SshTargetType()]);
     }
 
     // =================================================================================================================

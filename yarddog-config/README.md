@@ -12,7 +12,7 @@ defined here.
 - `plugins/`: the `PluginRegistry` that each kind of plugin is found through.
 - `utils/`: the helpers for reading a file of configuration (`parseConfig`, `readJsonFile`, `checkIdentities`,
   `ConfigSources`, `requiredString`).
-- `automation/config/`: `Process`, `Step`, `StepPlugin`, `Target` (with `LocalTarget` and `SshTarget`, and `TargetType`
+- `automation/config/`: `Process`, `Step`, `StepPlugin`, `Target` (with `SshTarget`, and `TargetType`
   and `TargetTypes` for reading them), `TargetFilter`, `TargetRegistry` and
   `ProcessRegistry` (every process of the configuration). The JSON schema of a file format sits in the file of the class
   that it builds (`ProcessJsonSchema` in `Process.ts`). `AutomationContext` holds the step plugins and the types of target;
@@ -49,7 +49,8 @@ together, or one folder per team: the server and the tools find the files by wal
 folders whose names start with a dot (such as `.git`) and `node_modules`. A JSON file with no kind in its name, such as
 `package.json`, is not configuration and is left alone. A file named `<name>.<word>.json` whose word is **not** a kind
 is an error, because it is most likely a typo that would leave a thing out of the configuration. Paths inside a file,
-such as a step's `scriptPath`, are relative to the file.
+such as a step's `scriptPath` or `composePath`, must be relative paths (resolved from the file's folder) that stay
+inside its config repository.
 
 The configuration is read when the server starts and again when a config repository is added, changed, removed or read
 again (see below), and is kept in between, so a running daemon does not see changes to files until then. A configuration
@@ -264,7 +265,7 @@ and in the project file:
 
 ## Targets
 
-The machines (or folders) that processes run on are configured globally too, as one JSON file per target
+The machines that processes run on are configured globally too, as one JSON file per target
 (`<name>.target.json`):
 
 ```json
@@ -279,17 +280,17 @@ The machines (or folders) that processes run on are configured globally too, as 
 ```
 
 - `id` and `name` identify the target (see Identity above); the name is how environments list it.
-- `type` is the kind of target, `local` or `ssh`, and `instance` is the settings of that kind (a `local` target has
-  none). Targets are not plugins: both kinds are built in, and the runtime has the executor of each. A type that is
-  not one of them is refused, listing the ones there are. The `ssh` settings are described below.
+- `type` is the kind of target (`ssh`), and `instance` is the settings of that kind. Targets are not plugins: `ssh` is
+  built in, and the runtime has its executor. A type that is not known is refused, listing the ones there are. The `ssh`
+  settings are described below.
 - `workDirectory` is the base folder on the machine for the work of deployments, and it is required. Each deployment
   works in a folder of its own inside it, named after the deployment's id (`/srv/automation/<deployment id>/`), and
   every step of the deployment runs there. A relative path starts where the target logs in (the home directory over
-  SSH) or where the server runs (for a `local` target); `yarddog-work/<target name>` is a good choice. Steps see
-  the deployment's folder as `$YARDDOG_WORK_DIR` and the base folder as `$YARDDOG_TARGET_DIR`, for anything that
-  has to outlive one deployment. Folders of old deployments are not cleaned up. A step can have files or folders of
-  the server's machine put into the deployment's folder before it runs (the `uploads` of its `Command`): a `local`
-  target copies them, an `ssh` target sends them with `scp -r`, and whatever was at that place is replaced.
+  SSH); `yarddog-work/<target name>` is a good choice. Steps see the deployment's folder as `$YARDDOG_WORK_DIR` and the
+  base folder as `$YARDDOG_TARGET_DIR`, for anything that has to outlive one deployment. Folders of old deployments are
+  not cleaned up. A step can have files or folders of the server's machine put into the deployment's folder before it
+  runs (the `uploads` of its `Command`): an `ssh` target sends them with `scp -r`, and whatever was at that place is
+  replaced.
 - `tags` are optional labels such as `unix`, `db` or `windows`. They are compared without regard to case, so a target
   keeps them lower-cased and without duplicates.
 - `variables` are optional and work as those of an environment (literals, or `{ "secret": "name" }`). A step that runs

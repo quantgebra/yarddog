@@ -6,24 +6,22 @@ Every JSON schema below (except individual entries under `project.packages`) use
 
 ## 1. Target (`<name>.target.json`)
 
-Defines a machine or local folder where steps run. Targets are global and do **not** declare which environments use them.
+Defines an SSH machine where steps run. Targets are global and do **not** declare which environments use them.
 
 ### Fields
 - `id` *(UUID, required)*: Immutable identifier (`config-tool assign-ids` fills this in).
 - `name` *(string, required)*: Unique across all targets. Referenced in `<env>.environment.json` -> `targets`.
-- `type` *(`"local"` | `"ssh"`, required)*: Built-in target executor type (targets are not plugins).
-- `instance` *(object, optional for `"local"`, required for `"ssh"`)*:
-  - For `"local"`: omit `instance` (or `{}`).
-  - For `"ssh"` (`z.strictObject`):
-    - `user` *(string, required)*: Remote SSH login username.
-    - `host` *(string, required)*: Hostname or IP address.
-    - `port` *(integer 1–65535, optional, default `22`)*: SSH port.
-    - `credential` *(string matching `^[a-z0-9][a-z0-9-]*$`, optional)*: Name of the SSH key managed on the server's `/admin/ssh` page. When omitted, defaults to `"default"`.
-- `workDirectory` *(string, required)*: Base folder for deployment runs (`<workDirectory>/<run-id>/`). Relative paths resolve from the SSH user's home directory (`ssh`) or the server's working directory (`local`).
+- `type` *(`"ssh"`, required)*: Built-in target executor type (targets are not plugins).
+- `instance` *(object, required for `"ssh"`, `z.strictObject`)*:
+  - `user` *(string, required)*: Remote SSH login username.
+  - `host` *(string, required)*: Hostname or IP address.
+  - `port` *(integer 1–65535, optional, default `22`)*: SSH port.
+  - `credential` *(string matching `^[a-z0-9][a-z0-9-]*$`, optional)*: Name of the SSH key managed on the server's `/admin/ssh` page. When omitted, defaults to `"default"`.
+- `workDirectory` *(string, required)*: Base folder for deployment runs (`<workDirectory>/<run-id>/`). Relative paths resolve from the SSH user's home directory.
 - `tags` *(string[], optional, default `[]`)*: Case-insensitive labels (normalized to lowercase and deduplicated), matched by step `targets` filters.
 - `variables` *(Record<string, string | `{ "secret": "<name>" }`>, optional)*: Environment variables passed to steps on this target, overriding same-named environment variables. Secret names must match `^[a-z0-9][a-z0-9-]{0,62}$`.
 
-### Examples
+### Example
 
 ```json
 {
@@ -42,16 +40,6 @@ Defines a machine or local folder where steps run. Targets are global and do **n
     "NODE_IP": "10.0.1.12",
     "NODE_TOKEN": { "secret": "web-1-node-token" }
   }
-}
-```
-
-```json
-{
-  "id": "5c81a21b-1c7a-4b4e-8f5a-112233445566",
-  "name": "local-dev",
-  "type": "local",
-  "workDirectory": "yarddog-work/local-dev",
-  "tags": ["local", "unix"]
 }
 ```
 

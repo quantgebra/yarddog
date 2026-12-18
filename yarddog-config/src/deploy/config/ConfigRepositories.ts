@@ -141,6 +141,25 @@ export class ConfigRepositories {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
+    // the root folder of the config repository that a configuration file is in; null for a file in none of them
+    public rootOf(file: string): string | null {
+        let result: string | null = null;
+
+        for (const repository of this.repositories) {
+            const relativePath: string = path.relative(repository.root, file);
+            const isOutside: boolean = relativePath.startsWith("..") || path.isAbsolute(relativePath);
+            const isInside: boolean = relativePath !== "" && !isOutside;
+            const shouldSelect: boolean = isInside && result === null;
+
+            if (shouldSelect) {
+                result = repository.root;
+            }
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
     // which config repository a configuration file is in, and where inside it; null for a file in none of them
     public locate(file: string): ConfigSource | null {
         let result: ConfigSource | null = null;

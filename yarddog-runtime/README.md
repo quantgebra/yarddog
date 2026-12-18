@@ -11,7 +11,7 @@ configuration is given to it already read.
 `yarddog-runtime/src`:
 - `automation/`: the step plugins, the executors of the types of target and the runner, created by
   `AutomationServer.create`. It works on its own for a subject of any type. A target (in `yarddog-config`) is only what
-  its file says; `TargetExecutors` finds the executor for its `type` (`LocalTargetExecutor`, `SshTargetExecutor`, in
+  its file says; `TargetExecutors` finds the executor for its `type` (`SshTargetExecutor`, in
   `automation/targets/`) which runs commands on it. `ProcessRunner` runs the steps of a process on the targets that they select, one
   at a time, holding a lock on each target; the runs (`ProcessRun`, which names its process and its target by id and by
   the name they had, and `StepRun`) are what the runner updates and also what is stored, with their table mappings

@@ -224,7 +224,11 @@ async function aNewCommitIsReadAgainAndAnInvalidOneNeverReplacesTheGoodOne(world
             JSON.stringify({
                 id: "a0000000-0000-4000-8000-0000000000e1",
                 name: "extra-1",
-                type: "local",
+                type: "ssh",
+                instance: {
+                    user: "deploy",
+                    host: "alpha.example",
+                },
                 workDirectory: "yarddog-work/extra-1",
             }),
         );

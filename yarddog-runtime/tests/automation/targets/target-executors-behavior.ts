@@ -1,13 +1,29 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as crypto from "node:crypto";
-import { LocalTarget } from "@quantgebra/yarddog-config/automation/config/LocalTarget.ts";
 import { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
-import type { Target, TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import type { TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
 import type { TargetExecutor } from "@quantgebra/yarddog-runtime/automation/TargetExecutor.ts";
 import { TargetExecutors } from "@quantgebra/yarddog-runtime/automation/TargetExecutors.ts";
-import { LocalTargetExecutor } from "@quantgebra/yarddog-runtime/automation/targets/LocalTargetExecutor.ts";
 import { SshTargetExecutor } from "@quantgebra/yarddog-runtime/automation/targets/SshTargetExecutor.ts";
+
+// =====================================================================================================================
+// a custom target subclass for exercising unknown and newly-registered target types
+class CustomTarget extends Target {
+
+    // =================================================================================================================
+    // CLASS
+    // =================================================================================================================
+
+    // =================================================================================================================
+    // INSTANCE
+    // =================================================================================================================
+    // -----------------------------------------------------------------------------------------------------------------
+    public resourceId(): string {
+        return `${this.type}:${this.name}`;
+    }
+}
 
 // =====================================================================================================================
 // what a target file says about a target of a type
@@ -24,18 +40,14 @@ function targetJson(type: string): TargetJsonType {
 // =====================================================================================================================
 function theProgramHasAnExecutorForEachOfItsTypes(): void {
     const executors: TargetExecutors = TargetExecutors.builtIn();
-    const local: Target = new LocalTarget(targetJson("local"));
     const ssh: Target = new SshTarget(targetJson("ssh"), "deploy", "web.example", 22, null);
 
-    assert.ok(executors.executorFor(local) instanceof LocalTargetExecutor);
     assert.ok(executors.executorFor(ssh) instanceof SshTargetExecutor);
 }
 
 // =====================================================================================================================
 function aTypeWithNoExecutorIsRefusedNamingTheTarget(): void {
-    class PigeonTarget extends LocalTarget { }
-
-    const pigeon: Target = new PigeonTarget({
+    const pigeon: Target = new CustomTarget({
         ...targetJson("pigeon"),
         name: "carrier",
     });
@@ -49,14 +61,15 @@ function aTypeWithNoExecutorIsRefusedNamingTheTarget(): void {
 // =====================================================================================================================
 function anExecutorCanBeRegisteredForATypeInPlaceOfAnother(): void {
     const executors: TargetExecutors = TargetExecutors.builtIn();
-    const replacement: TargetExecutor<LocalTarget> = { run: async () => { } };
-    const local: Target = new LocalTarget(targetJson("local"));
+    const replacement: TargetExecutor<Target> = { run: async () => { } };
+    const ssh: Target = new SshTarget(targetJson("ssh"), "deploy", "web.example", 22, null);
+    const pigeon: Target = new CustomTarget(targetJson("pigeon"));
 
-    executors.register("local", replacement);
-    assert.equal(executors.executorFor(local), replacement);
+    executors.register("ssh", replacement);
+    assert.equal(executors.executorFor(ssh), replacement);
 
     executors.register("pigeon", replacement);
-    assert.equal(executors.executorFor(new LocalTarget(targetJson("pigeon"))), replacement);
+    assert.equal(executors.executorFor(pigeon), replacement);
 }
 
 // =====================================================================================================================

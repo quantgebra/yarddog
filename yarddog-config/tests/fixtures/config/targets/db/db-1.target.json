@@ -1,7 +1,11 @@
 {
   "id": "a0000000-0000-4000-8000-000000000003",
   "name": "db-1",
-  "type": "local",
+  "type": "ssh",
+  "instance": {
+    "user": "deploy",
+    "host": "db-1.example"
+  },
   "workDirectory": "yarddog-work/db-1",
   "tags": [
     "DB",

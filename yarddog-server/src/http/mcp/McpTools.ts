@@ -1,6 +1,7 @@
-import * as fs from "node:fs/promises";
 import type { EntityManager } from "@mikro-orm/core";
 import * as z from "zod";
+import { StepLogWriter } from "@quantgebra/yarddog-runtime/automation/StepLogWriter.ts";
+import type { StepLogTail } from "@quantgebra/yarddog-runtime/automation/StepLogWriter.ts";
 import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { DeployError } from "@quantgebra/yarddog-runtime/deploy/DeployError.ts";
 import type { DeploymentFilter } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
@@ -107,6 +108,10 @@ export type McpResources = {
 // =====================================================================================================================
 // default number of records returned by list_releases and list_deployments when limit is omitted
 const DEFAULT_LIST_LIMIT_COUNT: number = 20;
+
+// =====================================================================================================================
+// maximum trailing bytes returned per stream by get_step_output so large step logs stay bounded in memory
+const MAXIMUM_STEP_OUTPUT_TAIL_BYTES: number = 200_000;
 
 // =====================================================================================================================
 // shared annotations for read-only inspection tools vs. state-changing release/deployment tools
@@ -620,12 +625,19 @@ export class McpTools {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // reads a step output file from disk, returning empty text when the step produced no file yet
+    // reads a bounded tail of a step output file from disk, returning empty text when the step produced no file yet
     private static async readOptionalFile(filePath: string): Promise<string> {
         let result: string = "";
 
         try {
-            result = await fs.readFile(filePath, "utf8");
+            const tail: StepLogTail = await StepLogWriter.readTail(filePath, MAXIMUM_STEP_OUTPUT_TAIL_BYTES);
+
+            if (tail.isTruncated) {
+                result = `(showing last ${MAXIMUM_STEP_OUTPUT_TAIL_BYTES} of ${tail.totalBytes} bytes)\n${tail.text}`;
+            }
+            else {
+                result = tail.text;
+            }
         }
         catch (error) {
             const code: string | undefined = (error as NodeJS.ErrnoException).code;

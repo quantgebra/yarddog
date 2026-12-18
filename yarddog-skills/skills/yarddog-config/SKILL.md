@@ -34,8 +34,8 @@ YardDog reads its deployment configuration from one or more **configuration repo
    - Package repositories and SSH targets reference server-held credentials by name (`"credential": "packrat"`, `"credential": "payroll"`), matching `^[a-z0-9][a-z0-9-]*$`.
    - Legacy `{ "env": "..." }`, `usernameEnv`, and `passwordEnv` fields are **rejected**.
 
-4. **Keep step files inside the config repository root**:
-   - Relative paths inside steps (`scriptPath`, `composePath`) resolve **relative to the directory containing the `.process.json` file**.
+4. **Keep step files relative and inside the config repository root**:
+   - Step paths (`scriptPath`, `composePath`) **must be relative paths** resolved **relative to the directory containing the `.process.json` file**, and must stay inside the owning config repository root (absolute paths, `..` traversal escaping the config repository root, and symbolic links are rejected).
    - Place scripts and `compose.yaml` inside the config repository's configured `path` so release snapshots capture and pin them (max 1 MB per file, 8 MB total snapshot).
 
 ---
@@ -76,7 +76,7 @@ pnpm --dir /path/to/yarddog run config-tool -- assign-ids .
 
 | Kind | Filename Suffix | Purpose & Cross-References |
 | :--- | :--- | :--- |
-| **Target** | `.target.json` | Machine (`"type": "ssh"`) or local folder (`"type": "local"`), `workDirectory`, `tags`, optional `variables`. |
+| **Target** | `.target.json` | SSH machine (`"type": "ssh"`), `workDirectory`, `tags`, optional `variables`. |
 | **Package Repository** | `.package-repository.json` | Artifact/image source (`plugin` + `instance`, e.g., OCI registry, Maven, NuGet v3 / PackRat, or server directory). |
 | **Process** | `.process.json` | Ordered `steps`, each with `name`, optional tag filter `targets` (`allOf`/`anyOf`/`noneOf`), `plugin`, and `instance`. |
 | **Environment** | `.environment.json` | Deployment destination listing target **names** in `targets` and optional `variables` (literals or `{ "secret": "..." }`). |
@@ -88,4 +88,4 @@ pnpm --dir /path/to/yarddog run config-tool -- assign-ids .
 ## Progressive References (Read When Authoring Specific Files)
 
 - **[File Schemas & Multi-Repo Layout](./references/file-schemas.md)** — Exact required/optional fields, Zod constraints, cross-reference rules, and complete JSON examples for all 6 file kinds plus `config-repositories.json`.
-- **[Shipped Plugins & Step Execution](./references/plugins-and-steps.md)** — Exact `plugin` identifiers and `instance` schemas for all 9 built-in package-repository and step plugins, runtime environment variables (`$YARDDOG_WORK_DIR`, `$YARDDOG_TARGET_DIR`, `$DEPLOYMENT_IMAGE`), and important SSH vs. local script execution details.
+- **[Shipped Plugins & Step Execution](./references/plugins-and-steps.md)** — Exact `plugin` identifiers and `instance` schemas for all 9 built-in package-repository and step plugins, runtime environment variables (`$YARDDOG_WORK_DIR`, `$YARDDOG_TARGET_DIR`, `$DEPLOYMENT_IMAGE`), and important SSH script execution details.

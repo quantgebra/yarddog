@@ -14,6 +14,10 @@ import {
 const pluginDirectory: string = path.dirname(url.fileURLToPath(import.meta.url));
 
 // =====================================================================================================================
+// canonical pinned package digest format stored on a release package (sha256:<64 hex characters>)
+const PACKAGE_SHA256_DIGEST_REGEXP: RegExp = /^sha256:([0-9a-f]{64})$/i;
+
+// =====================================================================================================================
 // downloads, checksum-verifies, and extracts one classified Maven deployment archive
 export class MavenGetRepoArtifactsStep extends PackageRepositoryGetArtifactsStep<ReleaseSubject> {
 
@@ -25,7 +29,7 @@ export class MavenGetRepoArtifactsStep extends PackageRepositoryGetArtifactsStep
     // INSTANCE
     // =================================================================================================================
     // -----------------------------------------------------------------------------------------------------------------
-    public command(release: ReleaseSubject): Command {
+    public override command(release: ReleaseSubject): Command {
         return new Command(
             "bash",
             [path.join(pluginDirectory, "steps", "get-repo-artifacts", "step.sh")],
@@ -64,6 +68,21 @@ function artifactVariables(
         DOWNLOAD_USERNAME: credentials.userName,
         DOWNLOAD_PASSWORD: credentials.password,
     };
+    const rawDigest: string = (releasePackage.digest ?? "").trim();
+
+    if (rawDigest !== "") {
+        const digestMatch: RegExpExecArray | null = PACKAGE_SHA256_DIGEST_REGEXP.exec(rawDigest);
+        const hexDigest: string | undefined = digestMatch?.[1];
+
+        if (hexDigest === undefined) {
+            throw new Error(
+                `Package ${releasePackage.alias} (${releasePackage.name}) has an invalid SHA-256 digest `
+                + `"${releasePackage.digest}".`,
+            );
+        }
+
+        result.EXPECTED_PACKAGE_SHA256 = hexDigest.toLowerCase();
+    }
 
     return result;
 }

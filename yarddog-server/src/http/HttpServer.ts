@@ -65,7 +65,8 @@ import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import * as yardDogSessionCookieModule from "@quantgebra/yarddog-server/http/auth/YardDogSessionCookie.ts";
 import type { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
 import type { ServerVersion } from "@quantgebra/yarddog-server/ServerVersion.ts";
-import type { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
+import type { HttpServerConfig, HttpThrottleSettings } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
+import { RequestThrottle } from "@quantgebra/yarddog-server/http/RequestThrottle.ts";
 
 // =====================================================================================================================
 // the http face of a deploy server: it listens on a port and answers requests by calling the deploy server. It only
@@ -75,6 +76,40 @@ export class HttpServer {
     // =================================================================================================================
     // CLASS
     // =================================================================================================================
+    // baseline Content-Security-Policy applied to every response; inline styles remain allowed for template style=""
+    // attributes while all scripts are loaded from same-origin static files
+    private static readonly CONTENT_SECURITY_POLICY: string = [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data:",
+        "font-src 'self'",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "frame-ancestors 'none'",
+    ].join("; ");
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // whether requestPath equals prefix or starts with prefix followed by "/", avoiding prefix collisions such as
+    // "/api-docs" matching "/api"
+    public static hasPathSegmentPrefix(requestPath: string, prefix: string): boolean {
+        return requestPath === prefix || requestPath.startsWith(`${prefix}/`);
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // whether an HTTP path belongs to the API-key-protected surface (non-webhook, non-health /api routes and /mcp)
+    private static isApiKeyProtectedPath(requestPath: string): boolean {
+        const isPublicWebhook: boolean = HttpServer.hasPathSegmentPrefix(
+            requestPath,
+            ConfigRepositoryWebhooksResource.PATH,
+        );
+        const isApiRoute: boolean = HttpServer.hasPathSegmentPrefix(requestPath, "/api");
+        const isProtectedApiRoute: boolean = isApiRoute && !isPublicWebhook && requestPath !== "/api/health";
+        const result: boolean = isProtectedApiRoute || McpEndpoint.isMcpPath(requestPath);
+
+        return result;
+    }
 
     // =================================================================================================================
     // INSTANCE
@@ -150,8 +185,16 @@ export class HttpServer {
     private createApp(): express.Express {
         const result: express.Express = express.default();
 
-        // no need to tell clients which framework answers
+        // no need to tell clients which framework answers, and configure reverse-proxy trust for request.ip
         result.disable("x-powered-by");
+        result.set("trust proxy", this.config.trustProxy);
+        result.use((_request: express.Request, response: express.Response, next: NextFunction) => {
+            response.setHeader("X-Content-Type-Options", "nosniff");
+            response.setHeader("X-Frame-Options", "DENY");
+            response.setHeader("Referrer-Policy", "no-referrer");
+            response.setHeader("Content-Security-Policy", HttpServer.CONTENT_SECURITY_POLICY);
+            next();
+        });
 
         result.get("/api/health", (_request: express.Request, response: express.Response) => {
             const serverVersion: ServerVersion = this.config.serverVersion;
@@ -174,27 +217,64 @@ export class HttpServer {
             result.use(express.static(path.join(this.config.uiDirectory, "public")));
         }
 
-        // what a request carries is read before the gate looks at it, since the secret of a login is in a form or a
-        // header; raw bytes on /api/webhooks/* are kept for GitHub HMAC signature verification
-        result.use(
-            express.urlencoded({
-                extended: false,
-                verify: (request, _response, buffer) => webhookRawBodiesModule.recordIfWebhook(request, buffer),
-            }),
-        );
-        result.use(
-            express.json({
-                verify: (request, _response, buffer) => webhookRawBodiesModule.recordIfWebhook(request, buffer),
-            }),
-        );
-
-        // each request gets an entity manager of its own, which the gate and the pages open their transactions on, so
-        // that the user whom the gate recognized is the same object in the transactions of the page
+        // each request gets an entity manager of its own before any gate or route runs, so that the user whom the gate
+        // recognized is the same object in the transactions of the handler
         result.use(requestEntityManagersModule.createRequestHandler(this.deployServer.entityManager));
 
-        // with authentication, everything below is behind the gate for its credential: api keys on the api, login
-        // sessions everywhere else
+        const throttleSettings: HttpThrottleSettings = this.config.throttleSettings;
+        const webhookThrottle: RequestThrottle = new RequestThrottle({
+            maximumCount: throttleSettings.webhookMaximumCount,
+            windowMilliseconds: throttleSettings.windowMilliseconds,
+        });
+        const inviteThrottle: RequestThrottle = new RequestThrottle({
+            maximumCount: throttleSettings.inviteMaximumCount,
+            windowMilliseconds: throttleSettings.windowMilliseconds,
+        });
+        const webhookThrottleHandler: express.RequestHandler = webhookThrottle.createRequestHandler(
+            (_request: express.Request, response: express.Response, retryAfterSeconds: number) => {
+                RequestThrottle.sendJsonRefusal(
+                    response,
+                    retryAfterSeconds,
+                    "Too many webhook requests; try again shortly.",
+                );
+            },
+        );
+        const inviteThrottleHandler: express.RequestHandler = inviteThrottle.createRequestHandler(
+            (_request: express.Request, response: express.Response, retryAfterSeconds: number) => {
+                if (renderer !== null) {
+                    response
+                        .status(429)
+                        .setHeader("Retry-After", String(retryAfterSeconds))
+                        .type("html")
+                        .send(renderer.renderRefusal(429, "too_many_requests"));
+                }
+                else {
+                    RequestThrottle.sendJsonRefusal(
+                        response,
+                        retryAfterSeconds,
+                        "Too many requests; try again shortly.",
+                    );
+                }
+            },
+        );
+
+        result.use((request: express.Request, response: express.Response, next: NextFunction) => {
+            if (HttpServer.hasPathSegmentPrefix(request.path, ConfigRepositoryWebhooksResource.PATH)) {
+                webhookThrottleHandler(request, response, next);
+            }
+            else if (HttpServer.hasPathSegmentPrefix(request.path, "/invite")) {
+                inviteThrottleHandler(request, response, next);
+            }
+            else {
+                next();
+            }
+        });
+
+        // with authentication, API keys are verified before body parsing so unauthenticated /api and /mcp requests are
+        // rejected without parsing JSON payloads, while login sessions run after form parsing so _csrf can be read
         const permissions: Permissions | null = this.deployServer.permissions;
+        let loginSessionGate: LoginSessionGate<Actor> | null = null;
+        let loginSessionRequestHandler: express.RequestHandler | null = null;
 
         if (authService !== null && permissions !== null) {
             const apiKeyAuthentication: ApiKeyAuthentication | null = this.deployServer.apiKeyAuthentication;
@@ -203,28 +283,70 @@ export class HttpServer {
                 throw new Error("The server has authentication but no api-key authentication.");
             }
 
-            const loginSessionGate: LoginSessionGate<Actor> = this.createLoginSessionGate(
+            loginSessionGate = this.createLoginSessionGate(
                 authService,
                 permissions,
                 renderer,
             );
+            loginSessionRequestHandler = loginSessionGate.createRequestHandler();
+
             const apiKeyGate: ApiKeyGate<Actor> = this.createApiKeyGate(apiKeyAuthentication, permissions);
-            const loginSessionRequestHandler: express.RequestHandler = loginSessionGate.createRequestHandler();
             const apiKeyRequestHandler: express.RequestHandler = apiKeyGate.createRequestHandler();
+            const failedApiAuthThrottle: RequestThrottle = new RequestThrottle({
+                maximumCount: throttleSettings.failedApiAuthMaximumCount,
+                windowMilliseconds: throttleSettings.windowMilliseconds,
+            });
+            const failedApiAuthThrottleHandler: express.RequestHandler =
+                failedApiAuthThrottle.createFailureRequestHandler(
+                    401,
+                    "Too many failed authentication attempts; try again shortly.",
+                );
 
             result.use((request: express.Request, response: express.Response, next: NextFunction) => {
-                const isPublicWebhook: boolean = request.path.startsWith(ConfigRepositoryWebhooksResource.PATH);
-                const isApiKeyProtected: boolean = request.path.startsWith("/api")
-                    || McpEndpoint.isMcpPath(request.path);
-
-                if (isPublicWebhook) {
-                    next();
-                }
-                else if (isApiKeyProtected) {
-                    apiKeyRequestHandler(request, response, next);
+                if (HttpServer.isApiKeyProtectedPath(request.path)) {
+                    failedApiAuthThrottleHandler(
+                        request,
+                        response,
+                        () => apiKeyRequestHandler(request, response, next),
+                    );
                 }
                 else {
-                    loginSessionRequestHandler(request, response, next);
+                    next();
+                }
+            });
+        }
+
+        // form and JSON bodies are bounded in size; raw bytes on /api/webhooks/* are kept for GitHub HMAC verification
+        result.use(
+            express.urlencoded({
+                extended: false,
+                limit: "256kb",
+                verify: (request, _response, buffer) => webhookRawBodiesModule.recordIfWebhook(request, buffer),
+            }),
+        );
+        result.use(
+            express.json({
+                limit: "1mb",
+                verify: (request, _response, buffer) => webhookRawBodiesModule.recordIfWebhook(request, buffer),
+            }),
+        );
+
+        if (loginSessionGate !== null && loginSessionRequestHandler !== null) {
+            const activeLoginSessionHandler: express.RequestHandler = loginSessionRequestHandler;
+
+            result.use((request: express.Request, response: express.Response, next: NextFunction) => {
+                const isPublicWebhook: boolean = HttpServer.hasPathSegmentPrefix(
+                    request.path,
+                    ConfigRepositoryWebhooksResource.PATH,
+                );
+                const isHandledOutsideLoginGate: boolean = isPublicWebhook
+                    || HttpServer.isApiKeyProtectedPath(request.path);
+
+                if (isHandledOutsideLoginGate) {
+                    next();
+                }
+                else {
+                    activeLoginSessionHandler(request, response, next);
                 }
             });
             this.guardAdministration(result, loginSessionGate.createAdministratorRequestHandler());
@@ -262,7 +384,8 @@ export class HttpServer {
         // anything else is not found: a page for a path that is not under /api or /mcp when there is a user interface,
         // and a json answer otherwise
         result.use((request: express.Request, response: express.Response) => {
-            const isJsonEndpoint: boolean = request.path.startsWith("/api") || McpEndpoint.isMcpPath(request.path);
+            const isJsonEndpoint: boolean = HttpServer.hasPathSegmentPrefix(request.path, "/api")
+                || McpEndpoint.isMcpPath(request.path);
 
             if (renderer !== null && !isJsonEndpoint) {
                 response.status(404).type("html").send(renderer.renderNotFound("page"));
@@ -283,6 +406,9 @@ export class HttpServer {
             if (isClientError) {
                 if (McpEndpoint.isMcpPath(request.path)) {
                     McpEndpoint.sendParseError(response);
+                }
+                else if (status === 413) {
+                    response.status(413).json({ error: "payload_too_large" });
                 }
                 else {
                     response.status(status as number).json({ error: "bad_request" });
