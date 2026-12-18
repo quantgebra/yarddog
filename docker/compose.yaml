@@ -1,0 +1,41 @@
+# YardDog as a container. From this folder:
+#
+#     docker compose up --build
+#
+# then open the link that the server prints for the first administrator (docker compose logs yarddog), choose its
+# password, and log in at http://localhost:8420. Logins, providers and config repositories are set up in the web
+# interface. See README.md in this folder.
+name: yarddog
+
+services:
+  yarddog:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: ${YARDDOG_IMAGE:-yarddog-server:local}
+    restart: unless-stopped
+    ports:
+      # on this machine only; put a reverse proxy with https in front of it to reach it from elsewhere
+      - "127.0.0.1:${YARDDOG_HOST_PORT:-8420}:8420"
+    # lets a target name host.docker.internal for services published on this machine (Docker Desktop has it already; on
+    # Linux this makes it the address of the host). Inside the container, localhost is the container itself.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # settings that are only yours in a file next to this one (such as DATABASE_URL=postgres://... to keep records in
+    # PostgreSQL instead of /data/yarddog.sqlite; credentials, secret values and OIDC client secrets are entered in the
+    # web interface)
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      # the database, the config snapshots, the logs, and the ssh directory with its keys: a folder next to this file,
+      # so that you can back it up from outside the container. Keep it. On Linux, make it belong to uid and gid 10001.
+      - ./data:/data
+    # the server runs as yarddog (10001:10001) and writes only /data and /tmp
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

@@ -1,0 +1,212 @@
+<div class="page-head">
+    <div>
+        <h1>Config repositories</h1>
+        <div class="subtitle">Where the configuration comes from. Together their files form one configuration.</div>
+    </div>
+    {{#canManage}}
+    <div class="page-actions">
+        <a class="button primary" href="/config/new">Add a config repository</a>
+    </div>
+    {{/canManage}}
+</div>
+
+{{#notice}}<p class="notice">{{.}}</p>{{/notice}}
+{{#error}}
+<div class="error">
+    <p>{{.}}</p>
+    {{#errorProblems}}<div class="mono-small">{{.}}</div>{{/errorProblems}}
+</div>
+{{/error}}
+{{#hasChanges}}
+<h2>Changes</h2>
+<div class="table-wrap">
+<table id="config-changes-table">
+    <thead>
+        <tr>
+            <th>Change</th>
+            <th>Status</th>
+            <th>Asked for by</th>
+            <th>Asked for</th>
+            <th>Ended</th>
+        </tr>
+    </thead>
+    <tbody>
+    {{#changes}}
+    <tr>
+        <td>
+            {{description}}
+            {{#errorMessage}}<div class="error mono-small">{{.}}</div>{{/errorMessage}}
+            {{#errorDetails}}<div class="error mono-small">{{.}}</div>{{/errorDetails}}
+        </td>
+        <td><span class="badge {{status}}">{{statusLabel}}</span></td>
+        <td>{{requestedByName}}</td>
+        <td>{{#requestedAt}}{{> time}}{{/requestedAt}}</td>
+        <td>{{#endedAt}}{{> time}}{{/endedAt}}</td>
+    </tr>
+    {{/changes}}
+    </tbody>
+</table>
+</div>
+{{/hasChanges}}
+{{#hasProblems}}
+<div class="error">
+    <p>The configuration that was read last is not valid, so it is not in use:</p>
+    {{#problems}}<div class="mono-small">{{.}}</div>{{/problems}}
+</div>
+{{/hasProblems}}
+
+{{#hasNoRepositories}}
+<p class="note">
+    There are no config repositories, so nothing is configured: no targets, environments, or projects.
+    {{#canManage}}Add one to read the configuration from.{{/canManage}}
+    {{^canManage}}An administrator adds them here.{{/canManage}}
+</p>
+{{/hasNoRepositories}}
+
+{{^hasNoRepositories}}
+<div class="filter-bar" data-filter-table="config-repos-table">
+    <label>Search
+        <input type="search" data-filter-query placeholder="Repository name, URL, folder, or branch...">
+    </label>
+    <label>Type
+        <select data-filter-attr="type">
+            <option value="">any</option>
+            <option value="directory">directory</option>
+            <option value="git">git</option>
+        </select>
+    </label>
+    <label>Status
+        <select data-filter-attr="status">
+            <option value="">any</option>
+            <option value="ready">in use</option>
+            <option value="failed">not read</option>
+            <option value="never">not read yet</option>
+        </select>
+    </label>
+</div>
+
+<div class="table-wrap">
+<table id="config-repos-table">
+    <thead>
+        <tr>
+            <th>Repository</th>
+            <th>Source</th>
+            <th>Status</th>
+            <th>Definitions</th>
+            {{#canManage}}<th></th>{{/canManage}}
+        </tr>
+    </thead>
+    <tbody>
+    {{#repositories}}
+    <tr data-type="{{type}}" data-status="{{syncStatus}}">
+        <td>
+            <div class="repo-cell-head">
+                <a class="row-title" href="/config/{{id}}">{{name}}</a>
+                <span class="badge kind-{{type}}">{{type}}</span>
+            </div>
+            <div class="repo-location muted mono-small">{{location}}</div>
+            {{#path}}<div class="repo-location muted mono-small">configuration: {{.}}</div>{{/path}}
+        </td>
+        <td>
+            {{#isGit}}
+            <div class="mono-small">
+                {{#ref}}<code>{{.}}</code>{{/ref}}{{^ref}}<span class="muted">default branch</span>{{/ref}}
+                {{#commit}} &middot; <code>{{.}}</code>{{/commit}}
+            </div>
+            <div class="muted mono-small">
+                {{#pollMinutes}}every {{.}} minute(s){{/pollMinutes}}{{^pollMinutes}}manual sync{{/pollMinutes}}
+                &middot; {{credentialLabel}}
+            </div>
+            {{/isGit}}
+            {{^isGit}}
+            <span class="muted">Local folder</span>
+            {{/isGit}}
+        </td>
+        <td>
+            <div>
+                {{#isSyncReady}}<span class="badge success">in use</span>{{/isSyncReady}}
+                {{#hasSyncFailed}}<span class="badge failure">not read</span>{{/hasSyncFailed}}
+                {{#isNeverRead}}<span class="badge running">not read yet</span>{{/isNeverRead}}
+            </div>
+            <div class="muted mono-small">
+                {{#syncedAt}}{{> time}}{{/syncedAt}}{{^syncedAt}}never read{{/syncedAt}}
+            </div>
+            {{#syncMessages}}<div class="error mono-small repo-sync-error">{{.}}</div>{{/syncMessages}}
+        </td>
+        <td>
+            <a class="badge tag target-pill" href="/config/{{id}}">{{count}} item(s)</a>
+        </td>
+        {{#canManage}}
+        <td class="cell-right">
+            <div class="repo-actions">
+                <form method="post" action="/config/{{id}}/sync" class="inline">
+                    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                    <button class="small">Read again</button>
+                </form>
+                {{#hasHostToTrust}}
+                <a class="button small" href="/config/trust-host?location={{encodedLocation}}">Host key</a>
+                {{/hasHostToTrust}}
+                <a class="button small" href="/config/{{id}}/edit">Change</a>
+                <form method="post" action="/config/{{id}}/delete" class="inline">
+                    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                    <button class="small danger" data-confirm="Confirm remove">Remove</button>
+                </form>
+            </div>
+        </td>
+        {{/canManage}}
+    </tr>
+    {{/repositories}}
+    </tbody>
+</table>
+</div>
+
+<div class="section-head">
+    <h2>Defined resources</h2>
+    <span class="badge tag">{{thingCount}} item(s)</span>
+</div>
+
+<div class="filter-bar" data-filter-table="config-things-table">
+    <label>Search
+        <input type="search" data-filter-query placeholder="Resource name or JSON file path...">
+    </label>
+    <label>Repository
+        <select data-filter-attr="repo">
+            <option value="">any</option>
+            {{#repositories}}<option value="{{name}}">{{name}}</option>{{/repositories}}
+        </select>
+    </label>
+    <label>Kind
+        <select data-filter-attr="kind">
+            <option value="">any</option>
+            {{#kinds}}<option value="{{.}}">{{.}}</option>{{/kinds}}
+        </select>
+    </label>
+</div>
+
+<div class="table-wrap">
+<table id="config-things-table">
+    <thead>
+        <tr>
+            <th>Kind</th>
+            <th>Name</th>
+            <th>Repository</th>
+            <th>File</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    {{#things}}
+    <tr data-kind="{{kind}}" data-repo="{{repositoryName}}">
+        <td>{{kind}}</td><td>{{name}}</td>
+        <td class="mono-small"><a href="/config/{{repositoryId}}">{{repositoryName}}</a></td>
+        <td class="muted mono-small">{{file}}</td>
+        <td class="cell-right"><a class="button small" href="{{href}}">Open</a></td>
+    </tr>
+    {{/things}}
+    {{^things}}
+    <tr><td colspan="5" class="note">Nothing is defined in these repositories yet.</td></tr>
+    {{/things}}
+    </tbody>
+</table>
+</div>
+{{/hasNoRepositories}}

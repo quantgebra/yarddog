@@ -1,0 +1,67 @@
+<div class="page-head">
+    <div>
+        <h1>Releases</h1>
+        <div class="subtitle">What can be deployed: a version of a project, with its pipeline progress and packages.</div>
+    </div>
+    {{#canMakeReleases}}
+    <div class="page-actions">
+        <a class="button primary" href="/releases/new">Make a release</a>
+    </div>
+    {{/canMakeReleases}}
+</div>
+<form class="filters" method="get" action="/releases">
+    <label>Project
+        <select name="projectId" data-autosubmit>
+            {{#projects}}
+            <option value="{{value}}"{{#isSelected}} selected{{/isSelected}}>{{label}}</option>
+            {{/projects}}
+        </select>
+    </label>
+    <noscript><button>Show</button></noscript>
+</form>
+<div class="filter-bar" data-filter-table="releases-table">
+    <label style="flex: 1; min-width: 240px;">Quick filter
+        <input type="search" data-filter-query placeholder="Release version, project, package, or author...">
+    </label>
+</div>
+<div class="table-wrap">
+<table id="releases-table">
+    <thead>
+        <tr>
+            <th>Release</th>
+            <th>Project</th>
+            <th>Pipeline progress</th>
+            <th>Next stage</th>
+            <th>Packages</th>
+            <th>Made</th>
+        </tr>
+    </thead>
+    <tbody>
+    {{#releases}}
+    <tr>
+        <td class="mono-strong"><a href="/releases/{{id}}">{{version}}</a></td>
+        <td>
+            {{#projectName}}<a href="/projects/{{projectId}}">{{.}}</a>{{/projectName}}
+            {{^projectName}}{{projectId}} <span class="muted">(no longer configured)</span>{{/projectName}}
+        </td>
+        <td>
+            {{#progress}}{{> release-progress}}{{/progress}}
+            {{^progress}}<span class="muted">-</span>{{/progress}}
+        </td>
+        <td>
+            {{#progress}}{{> release-next}}{{/progress}}
+            {{^progress}}<span class="muted">-</span>{{/progress}}
+        </td>
+        <td class="mono-small">{{#packages}}<div>{{name}} {{version}}{{#shortDigest}} <code title="{{digest}}">@{{.}}</code>{{/shortDigest}} <span class="muted">({{alias}})</span></div>{{/packages}}</td>
+        <td>
+            <div class="mono-small">{{#created}}{{> time}}{{/created}}</div>
+            <div class="muted">by {{createdByName}}</div>
+        </td>
+    </tr>
+    {{/releases}}
+    {{^releases}}
+    <tr><td colspan="6" class="note">No releases.</td></tr>
+    {{/releases}}
+    </tbody>
+</table>
+</div>

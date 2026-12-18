@@ -1,0 +1,18 @@
+{
+  "id": "b0000000-0000-4000-8000-000000000001",
+  "name": "Fixture Project",
+  "packages": {
+    "app": {
+      "name": "fixture-package",
+      "packageRepository": "artifacts"
+    }
+  },
+  "processes": {
+    "deploy": "Fixture process"
+  },
+  "pipeline": "standard",
+  "stages": {
+    "dev": "Dev",
+    "prod": "Prod"
+  }
+}

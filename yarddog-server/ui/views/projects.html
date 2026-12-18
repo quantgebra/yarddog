@@ -1,0 +1,26 @@
+<h1>Projects</h1>
+<div class="subtitle">What can be deployed, and the path its releases take.</div>
+<div class="filter-bar" data-filter-table="projects-table">
+    <label style="flex: 1; min-width: 240px;">Search
+        <input type="search" data-filter-query placeholder="Project name, package, pipeline, or environment...">
+    </label>
+</div>
+<div class="table-wrap">
+<table id="projects-table">
+    <thead><tr><th>Project</th><th>Packages</th><th>Pipeline</th><th>Environments</th><th>Defined in</th></tr></thead>
+    <tbody>
+    {{#projects}}
+    <tr>
+        <td class="row-title"><a href="/projects/{{id}}">{{name}}</a></td>
+        <td class="mono-small">{{#packageDescriptions}}<div>{{.}}</div>{{/packageDescriptions}}</td>
+        <td><span class="badge tag">{{pipelineName}}</span></td>
+        <td>{{#environmentNames}}<span class="badge tag">{{.}}</span>{{/environmentNames}}</td>
+        <td>{{> origin-cell}}</td>
+    </tr>
+    {{/projects}}
+    {{^projects}}
+    <tr><td colspan="5" class="note">No projects.</td></tr>
+    {{/projects}}
+    </tbody>
+</table>
+</div>

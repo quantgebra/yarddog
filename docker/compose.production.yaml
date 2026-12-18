@@ -1,0 +1,26 @@
+name: yarddog
+
+services:
+  yarddog:
+    image: ghcr.io/quantgebra/yarddog-server:latest
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8420:8420"
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    volumes:
+      - /srv/yarddog:/data
+
+    read_only: true
+
+    tmpfs:
+      - /tmp
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - no-new-privileges:true

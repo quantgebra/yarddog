@@ -1,0 +1,50 @@
+<div class="breadcrumb">
+    <a href="/config">Config repositories</a> &rsaquo; <span>{{hostSpec}}</span>
+</div>
+<h1>Host key of {{hostSpec}}</h1>
+<div class="subtitle">The machine that <code>{{location}}</code> leads to</div>
+{{#error}}<p class="error">{{.}}</p>{{/error}}
+{{#isTrusted}}
+<p class="notice">The machine presents a key that is trusted already. There is nothing to do.</p>
+{{/isTrusted}}
+{{#isUnknown}}
+<p class="note">
+    No key of this machine is trusted yet, so the server cannot fetch a repository from it. Compare the fingerprints
+    below with a source you trust: for GitHub, the fingerprints that it publishes in its documentation. Trust them
+    only if they are the same.
+</p>
+{{/isUnknown}}
+{{#isChanged}}
+<p class="error">
+    This machine presents a key that is <strong>not</strong> the one that is trusted for it. Check the new fingerprint
+    with a source you trust before replacing the old key.
+</p>
+{{#known}}<div>Trusted until now: <code>{{.}}</code></div>{{/known}}
+{{/isChanged}}
+<h2>The machine presents</h2>
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Kind</th><th>Fingerprint</th></tr></thead>
+    <tbody>
+    {{#presented}}
+    <tr><td>{{type}}</td><td><code>{{fingerprint}}</code></td></tr>
+    {{/presented}}
+    </tbody>
+</table>
+</div>
+{{^isTrusted}}
+<div class="card wide">
+    <form method="post" action="/config/trust-host">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+        <input type="hidden" name="location" value="{{location}}">
+        {{#presented}}<input type="hidden" name="fingerprint" value="{{fingerprint}}">{{/presented}}
+        {{#isChanged}}
+        <label class="checkbox">
+            <input type="checkbox" name="shouldReplace" required>
+            Replace the key that was trusted with these
+        </label>
+        {{/isChanged}}
+        <button class="primary">I compared these fingerprints: trust this machine</button>
+    </form>
+</div>
+{{/isTrusted}}

@@ -1,0 +1,61 @@
+{
+  "name": "@quantgebra/yarddog-plugins",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Built-in YardDog plugins: OCI Docker Compose, Maven, PackRat, directory, and script deployment steps and package repositories",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/quantgebra/yarddog.git",
+    "directory": "yarddog-plugins"
+  },
+  "homepage": "https://github.com/quantgebra/yarddog#readme",
+  "bugs": {
+    "url": "https://github.com/quantgebra/yarddog/issues"
+  },
+  "keywords": [
+    "yarddog",
+    "deployment",
+    "plugins",
+    "oci",
+    "docker-compose",
+    "maven"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "exports": {
+    "./tests/*": "./tests/*",
+    "./*.ts": "./src/*.ts",
+    "./*.js": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      "./*.js": {
+        "types": "./dist/*.d.ts",
+        "default": "./dist/*.js"
+      },
+      "./*": {
+        "types": "./dist/*.d.ts",
+        "default": "./dist/*.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../scripts/rewrite-dist-imports.mjs dist",
+    "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "@quantgebra/yarddog-config": "workspace:*",
+    "zod": "^4.6.5"
+  }
+}

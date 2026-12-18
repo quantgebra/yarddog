@@ -1,0 +1,13 @@
+{
+  "id": "b0000000-0000-4000-8000-000000000032",
+  "name": "No Package Project",
+  "packages": {},
+  "processes": {
+    "deploy": "Unknown package process"
+  },
+  "pipeline": "standard",
+  "stages": {
+    "dev": "Dev",
+    "prod": "Prod"
+  }
+}

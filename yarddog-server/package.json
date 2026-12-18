@@ -1,0 +1,85 @@
+{
+  "name": "@quantgebra/yarddog-server",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "YardDog deployment automation server: Web UI, REST API, Streamable HTTP MCP server, BarnOwl OIDC/local/API-key auth & RBAC, SSH & credential management, and Git config sync",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/quantgebra/yarddog.git",
+    "directory": "yarddog-server"
+  },
+  "homepage": "https://github.com/quantgebra/yarddog#readme",
+  "bugs": {
+    "url": "https://github.com/quantgebra/yarddog/issues"
+  },
+  "keywords": [
+    "yarddog",
+    "deployment",
+    "devops",
+    "mcp",
+    "oidc",
+    "release-automation"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "bin": {
+    "yarddog-server": "./dist/Main.js",
+    "yarddog-auth": "./dist/AuthToolMain.js"
+  },
+  "exports": {
+    "./tests/*": "./tests/*",
+    "./*.ts": "./src/*.ts",
+    "./*.js": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      "./*.js": {
+        "types": "./dist/*.d.ts",
+        "default": "./dist/*.js"
+      },
+      "./*": {
+        "types": "./dist/*.d.ts",
+        "default": "./dist/*.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "ui",
+    "build-info.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../scripts/rewrite-dist-imports.mjs dist",
+    "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "@mikro-orm/core": "^7.2.15",
+    "@mikro-orm/postgresql": "^7.2.15",
+    "@mikro-orm/sqlite": "^7.2.15",
+    "@quantgebra/barnowl-auth": "^1.0.1-dev.7.g1830ee5",
+    "@quantgebra/barnowl-http": "^1.0.1-dev.7.g1830ee5",
+    "@quantgebra/barnowl-rbac": "^1.0.1-dev.7.g1830ee5",
+    "@quantgebra/yarddog-config": "workspace:*",
+    "@quantgebra/yarddog-plugins": "workspace:*",
+    "@quantgebra/yarddog-runtime": "workspace:*",
+    "@quantgebra/yarddog-skills": "workspace:*",
+    "async-mutex": "^0.5.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.3.0",
+    "mustache": "^4.2.0",
+    "tsx": "^4.22.4",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/mustache": "^4.2.6"
+  }
+}

@@ -1,0 +1,114 @@
+<div class="breadcrumb">
+    {{#projectName}}<a href="/projects/{{projectId}}">{{.}}</a> &rsaquo; {{/projectName}}
+    <a href="/releases/{{id}}">Release {{version}}</a> &rsaquo;
+    <span>Deploy</span>
+</div>
+
+<div class="form-page">
+    <div class="form-page-head">
+        <div>
+            <h1>Deploy release {{version}}</h1>
+            <div class="subtitle">
+                {{#projectName}}{{projectName}}{{/projectName}}
+                {{^projectName}}{{projectId}} <span class="muted">(no longer configured)</span>{{/projectName}}
+            </div>
+        </div>
+    </div>
+
+    {{#error}}<p class="error">{{.}}</p>{{/error}}
+
+    {{^isProjectConfigured}}
+    <p class="note">The project of this release is no longer in the configuration, so it cannot be deployed.</p>
+    <div class="form-actions">
+        <a class="button" href="/releases/{{id}}">Back to release</a>
+    </div>
+    {{/isProjectConfigured}}
+
+    {{#isProjectConfigured}}
+    {{#progress}}
+    <div class="form-section">
+        <div class="meta-label">Pipeline progress</div>
+        {{> release-progress}}
+    </div>
+    {{/progress}}
+
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>Environment</th><th>Stage</th><th>The pipeline</th><th>Last deployment</th></tr></thead>
+        <tbody>
+        {{#environments}}
+        <tr>
+            <td class="row-title">{{name}}</td>
+            <td class="mono-small">{{stage}}</td>
+            <td>
+                {{#isOpen}}<span class="badge success">open</span>{{/isOpen}}
+                {{^isOpen}}<span class="badge running">waits for a successful deployment to {{waitsFor}}</span>{{/isOpen}}
+            </td>
+            <td>
+                {{#lastStatus}}<span class="badge {{.}}">{{.}}</span>{{/lastStatus}}
+                {{^lastStatus}}<span class="muted">none</span>{{/lastStatus}}
+            </td>
+        </tr>
+        {{/environments}}
+        </tbody>
+    </table>
+    </div>
+
+    {{#canDeploy}}
+    <form method="post" action="/releases/{{id}}/deployments" class="form-stack">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+        <div class="form-field">
+            <label for="deploy-environment">Deploy to</label>
+            <select id="deploy-environment" name="environmentId" required>
+                {{#environments}}
+                {{#isAllowed}}
+                <option value="{{id}}"{{#isSelected}} selected{{/isSelected}}>{{name}}</option>
+                {{/isAllowed}}
+                {{/environments}}
+            </select>
+            <div class="form-hint">Choose an environment that you are permitted to deploy this project to.</div>
+        </div>
+
+        <div class="form-field">
+            <label for="deploy-note">Note <span class="muted">(optional, required for overrides)</span></label>
+            <textarea
+                id="deploy-note"
+                name="note"
+                rows="3"
+                placeholder="Why this deployment is being started"
+            >{{note}}</textarea>
+        </div>
+
+        <div class="form-section">
+            <div class="meta-label">Overrides</div>
+            <div class="form-checkbox-group">
+                <label class="form-checkbox">
+                    <input type="checkbox" name="isOutOfOrder"{{#isOutOfOrder}} checked{{/isOutOfOrder}}>
+                    <span>Deploy even if the pipeline does not allow it yet (a note is needed)</span>
+                </label>
+                <label class="form-checkbox">
+                    <input type="checkbox" name="isCurrentConfig"{{#isCurrentConfig}} checked{{/isCurrentConfig}}>
+                    <span>
+                        Use the project's current files and not the ones this release was made with (a note is needed)
+                        {{#configChanged}}<strong> — the project's files have changed since this release was made</strong>{{/configChanged}}
+                    </span>
+                </label>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="primary">Deploy</button>
+            <a class="button" href="/releases/{{id}}">Cancel</a>
+        </div>
+    </form>
+    {{/canDeploy}}
+
+    {{^canDeploy}}
+    <p class="note">You may not deploy this release to any environment.</p>
+    <div class="form-actions">
+        <a class="button" href="/releases/{{id}}">Back to release</a>
+    </div>
+    {{/canDeploy}}
+    {{/isProjectConfigured}}
+</div>

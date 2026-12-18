@@ -1,0 +1,180 @@
+<div class="breadcrumb">
+    <a href="/admin/users">Users</a> &rsaquo; <span>{{displayName}}</span>
+</div>
+
+<div class="page-head">
+    <div class="page-head-text">
+        <h1>
+            {{displayName}}
+            {{#isDisabled}}<span class="badge failure">disabled</span>{{/isDisabled}}
+            {{#isServiceAccount}}<span class="badge tag">service account</span>{{/isServiceAccount}}
+            {{#isLocal}}<span class="badge kind-directory">local</span>{{/isLocal}}
+            {{#isOidc}}<span class="badge kind-git">{{#providerName}}{{.}}{{/providerName}}{{^providerName}}OIDC{{/providerName}}</span>{{/isOidc}}
+        </h1>
+        <div class="subtitle">
+            User name <code>{{username}}</code> &middot; Email {{email}} &middot; Issuer <code>{{issuer}}</code>
+        </div>
+    </div>
+    <div class="page-actions">
+        {{#canIssueKeyForUser}}
+        <a class="button" href="/account/keys/new?userId={{id}}">+ Issue API key</a>
+        {{/canIssueKeyForUser}}
+        <a class="button" href="/admin/users">Back to Users</a>
+    </div>
+</div>
+
+{{#error}}<p class="error">{{.}}</p>{{/error}}
+{{#notice}}<p class="notice">{{.}}</p>{{/notice}}
+
+<div class="workbench-grid">
+    <section class="panel" style="margin: 0;">
+        <div class="panel-header">
+            <h2>Direct role assignments</h2>
+            <span class="muted" style="font-size: 12px;">Safe checkboxes &mdash; no Ctrl/Cmd click required</span>
+        </div>
+        <div class="panel-body">
+            <p class="note" style="margin-top: 0;">
+                {{#isOidc}}
+                Roles mapped from OIDC groups apply automatically on every sign-in. Any roles checked below are granted <strong>in addition</strong> to OIDC group mappings.
+                {{/isOidc}}
+                {{^isOidc}}
+                Select every YardDog role that this account should hold directly. Changes take effect immediately on active sessions and API keys.
+                {{/isOidc}}
+            </p>
+
+            <form method="post" action="/admin/users/{{id}}/roles" class="form-stack">
+                <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+                <div class="role-picker-group">
+                    <div class="role-picker-head">
+                        <span>Custom &amp; built-in roles</span>
+                        <input type="search" data-filter-roles="custom-role-list" placeholder="Filter roles...">
+                    </div>
+                    <div class="role-picker-list" id="custom-role-list">
+                        {{#customRoles}}
+                        <label class="role-check-item" data-role-item>
+                            <input type="checkbox" name="roleNames" value="{{name}}"{{#isChecked}} checked{{/isChecked}}>
+                            <div>
+                                <div>
+                                    <code>{{name}}</code>
+                                    {{#isViaOidc}}<span class="badge info" style="margin-left: 6px;">already granted via OIDC</span>{{/isViaOidc}}
+                                </div>
+                                {{#description}}<div class="muted" style="font-size: 12px;">{{description}}</div>{{/description}}
+                            </div>
+                        </label>
+                        {{/customRoles}}
+                    </div>
+                </div>
+
+                {{#hasGeneratedRoles}}
+                <div class="role-picker-group" style="margin-top: 12px;">
+                    <div class="role-picker-head">
+                        <span>Roles made by the server (projects, environments &amp; repositories)</span>
+                        <input type="search" data-filter-roles="generated-role-list" placeholder="Filter resource roles...">
+                    </div>
+                    <div class="role-picker-list" id="generated-role-list">
+                        {{#generatedRoles}}
+                        <label class="role-check-item" data-role-item>
+                            <input type="checkbox" name="roleNames" value="{{name}}"{{#isChecked}} checked{{/isChecked}}>
+                            <div>
+                                <div>
+                                    <code>{{name}}</code>
+                                    {{#isViaOidc}}<span class="badge info" style="margin-left: 6px;">already granted via OIDC</span>{{/isViaOidc}}
+                                </div>
+                                {{#description}}<div class="muted" style="font-size: 12px;">{{description}}</div>{{/description}}
+                            </div>
+                        </label>
+                        {{/generatedRoles}}
+                    </div>
+                </div>
+                {{/hasGeneratedRoles}}
+
+                <div class="form-actions">
+                    <button class="primary">Save direct roles</button>
+                    <a class="button" href="/admin/users">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <aside style="display: flex; flex-direction: column; gap: 16px;">
+        <section class="panel" style="margin: 0;">
+            <div class="panel-header">
+                <h2>Effective access trace</h2>
+            </div>
+            <div class="panel-body">
+                {{#isOidc}}
+                <div class="meta-label">Latest OIDC provider groups</div>
+                {{#hasOidcGroups}}
+                <div class="perm-check-list" style="margin: 6px 0 16px;">
+                    {{#oidcGroups}}
+                    <div class="trace-chain">
+                        <code>{{groupName}}</code>
+                        <span class="trace-arrow">&rarr;</span>
+                        {{#isMapped}}
+                            {{#mappedRoles}}<span class="badge info">{{.}}</span>{{/mappedRoles}}
+                        {{/isMapped}}
+                        {{^isMapped}}
+                            <span class="badge running">unmapped</span>
+                            <a href="/admin/roles#group-inbox" style="font-size: 12px; margin-left: auto;">Map on Roles &rarr;</a>
+                        {{/isMapped}}
+                    </div>
+                    {{/oidcGroups}}
+                </div>
+                {{/hasOidcGroups}}
+                {{^hasOidcGroups}}
+                <p class="note" style="margin-top: 4px;">No groups recorded from the provider yet.</p>
+                {{/hasOidcGroups}}
+                {{/isOidc}}
+
+                <div class="meta-label">Resolved YardDog roles &amp; permissions</div>
+                {{#hasEffectiveRoles}}
+                <div class="perm-check-list" style="margin-top: 6px;">
+                    {{#effectiveRoles}}
+                    <div class="trace-chain">
+                        <code>{{roleName}}</code>
+                        <span class="badge tag">{{sourceLabel}}</span>
+                        <span class="trace-arrow">&rarr;</span>
+                        <span class="muted">{{grantsSummary}}</span>
+                    </div>
+                    {{/effectiveRoles}}
+                </div>
+                {{/hasEffectiveRoles}}
+                {{^hasEffectiveRoles}}
+                <p class="note" style="margin-top: 6px;">
+                    This account currently resolves to <strong>0 roles</strong> and cannot access YardDog pages or API endpoints (<code>403 no_access</code>).
+                </p>
+                {{/hasEffectiveRoles}}
+            </div>
+        </section>
+
+        <section class="panel" style="margin: 0;">
+            <div class="panel-header">
+                <h2>API keys acting as {{username}}</h2>
+                {{#canIssueKeyForUser}}
+                <a class="button small" href="/account/keys/new?userId={{id}}">+ Issue key</a>
+                {{/canIssueKeyForUser}}
+            </div>
+            <div class="panel-body">
+                {{#hasKeys}}
+                <div class="perm-check-list">
+                    {{#keys}}
+                    <div class="perm-line" style="justify-content: space-between;">
+                        <div>
+                            <strong>{{name}}</strong> <code>{{prefix}}&hellip;</code>
+                            {{#isReadOnly}}<span class="badge info">view-only ceiling</span>{{/isReadOnly}}
+                        </div>
+                        <span class="muted" style="font-size: 12px;">
+                            {{#lastUsed}}used {{> time}}{{/lastUsed}}{{^lastUsed}}never used{{/lastUsed}}
+                        </span>
+                    </div>
+                    {{/keys}}
+                </div>
+                {{/hasKeys}}
+                {{^hasKeys}}
+                <p class="note" style="margin: 0;">No API keys are currently issued for this account.</p>
+                {{/hasKeys}}
+            </div>
+        </section>
+    </aside>
+</div>

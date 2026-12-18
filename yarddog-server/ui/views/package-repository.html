@@ -1,0 +1,45 @@
+<div class="breadcrumb">
+    <a href="/package-repositories">Package repositories</a> &rsaquo; <span>{{name}}</span>
+</div>
+
+<div class="hero-card">
+    <div class="hero-top">
+        <div>
+            <h1>{{name}}</h1>
+            <div class="subtitle mono-small">Package repository {{id}} &middot; {{> origin-cell}}</div>
+        </div>
+    </div>
+</div>
+
+{{#credentialName}}
+<p class="note">
+    It logs in with the credential <code>{{.}}</code>
+    {{#isCredentialAdded}}<span class="badge success">added</span>{{/isCredentialAdded}}
+    {{^isCredentialAdded}}<span class="badge failure">not added</span>
+    {{#canAddCredential}}<a class="button small primary" href="/admin/credentials/new?name={{credentialName}}">Add it</a>{{/canAddCredential}}
+    {{/isCredentialAdded}}
+</p>
+{{/credentialName}}
+
+<h2>Packages</h2>
+<p class="note">The packages that projects take from this package repository. Open one to ask for its versions.</p>
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Package</th><th>Used by</th></tr></thead>
+    <tbody>
+    {{#packages}}
+    <tr>
+        <td class="mono-strong"><a href="{{versionsPath}}">{{name}}</a></td>
+        <td>
+            {{#usedBy}}
+            <div><a href="/projects/{{projectId}}">{{projectName}}</a> <span class="muted">as {{alias}}</span></div>
+            {{/usedBy}}
+        </td>
+    </tr>
+    {{/packages}}
+    {{^packages}}
+    <tr><td colspan="2" class="note">No project takes a package from this package repository.</td></tr>
+    {{/packages}}
+    </tbody>
+</table>
+</div>

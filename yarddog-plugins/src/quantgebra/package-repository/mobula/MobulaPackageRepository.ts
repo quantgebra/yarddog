@@ -1,0 +1,157 @@
+import type { BasicCredentials } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
+import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+
+type PackageIndexJson = { versions?: unknown };
+
+// =====================================================================================================================
+// how long to wait for the repository when it is only asked whether it can be used
+const CHECK_TIMEOUT_MILLISECONDS: number = 10_000;
+
+// =====================================================================================================================
+// a Mobula package repository, read through its NuGet v3 flat container endpoints
+export class MobulaPackageRepository extends PackageRepository {
+
+    // =================================================================================================================
+    // CLASS
+    // =================================================================================================================
+
+    // =================================================================================================================
+    // INSTANCE
+    // =================================================================================================================
+    // NuGet v3 index url of the package repository
+    public url: string;
+    // name of the credential, kept by the server, that holds the user name and password for basic authentication
+    private readonly _credentialName: string;
+
+    // -----------------------------------------------------------------------------------------------------------------
+    constructor(id: string, name: string, url: string, credentialName: string) {
+        super(id, name);
+        this.url = url;
+        this._credentialName = credentialName;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public override credentialName(): string {
+        return this._credentialName;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // the credential as it is now. It is looked up when it is used, not when the package repository is created, so that
+    // a configuration can be read, and checked, on a machine that does not have it, and a changed credential is used at
+    // once. One that has not been added is an error that says where to add it.
+    public credentials(): BasicCredentials {
+        const result: BasicCredentials | null = this.credentialSource?.basic(this._credentialName) ?? null;
+
+        if (result === null) {
+            throw new Error(
+                `Package repository ${this.name} needs the credential "${this._credentialName}", which has not been `
+                + "added. An administrator adds it on the Credentials page.",
+            );
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // finds out whether the repository answers its index with the credential: the credential must be there, and the
+    // repository must accept it
+    public override async check(): Promise<void> {
+        const response: Response = await this.fetchWithCredentials(this.url, CHECK_TIMEOUT_MILLISECONDS);
+
+        if (response.status === 401 || response.status === 403) {
+            throw new Error(
+                `${this.name} did not accept the credential "${this._credentialName}" (${response.status} `
+                + `${response.statusText}).`,
+            );
+        }
+
+        if (!response.ok) {
+            throw new Error(`${this.name} answered ${response.status} ${response.statusText} at ${this.url}.`);
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public packageUrl(packageNameValue: string, packageVersionValue: string): string {
+        const packageName: string = safePathPart(packageNameValue, "package name").toLowerCase();
+        const packageVersion: string = safePathPart(packageVersionValue, "package version").toLowerCase();
+        const baseUrl: string = this.url.replace(/\/v3\/index\.json$/i, "/v3-flatcontainer/");
+
+        return new URL(`${packageName}/${packageVersion}/${packageName}.${packageVersion}.nupkg`, baseUrl).toString();
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public async packageVersions(packageNameValue: string): Promise<string[]> {
+        const packageName: string = safePathPart(packageNameValue, "package name").toLowerCase();
+        const baseUrl: string = this.url.replace(/\/v3\/index\.json$/i, "/v3-flatcontainer/");
+        const indexUrl: string = new URL(`${packageName}/index.json`, baseUrl).toString();
+        const response: Response = await this.fetchWithCredentials(indexUrl, 10_000);
+
+        if (!response.ok) {
+            throw new Error(`Could not read package index ${indexUrl}: ${response.status} ${response.statusText}.`);
+        }
+
+        let result: string[] = [];
+
+        // the index is untrusted json, so only a versions array of non-blank strings is accepted
+        const packageIndex: PackageIndexJson = await response.json() as PackageIndexJson;
+
+        if (Array.isArray(packageIndex.versions)) {
+            result = packageIndex.versions.filter(isNonBlankString);
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // the way the repository is asked for something, with its credential
+    private async fetchWithCredentials(address: string, timeoutMilliseconds: number): Promise<Response> {
+        const credentials: BasicCredentials = this.credentials();
+        const login: string = Buffer.from(`${credentials.userName}:${credentials.password}`).toString("base64");
+
+        return fetch(
+            address,
+            {
+                headers: {
+                    Authorization: `Basic ${login}`,
+                },
+                signal: AbortSignal.timeout(timeoutMilliseconds),
+            },
+        );
+    }
+}
+
+// =====================================================================================================================
+function safePathPart(value: string, name: string): string {
+    const result: string = value.trim();
+
+    if (!result) {
+        throw new Error(`${name} is required.`);
+    }
+
+    const hasSlash: boolean = result.includes("/");
+    const hasBackslash: boolean = result.includes("\\");
+    const hasPathSeparator: boolean = hasSlash || hasBackslash;
+    const hasParentReference: boolean = result.includes("..");
+    const hasControlCharacter: boolean = /[\x00-\x1f]/.test(result);
+    const isUnsafe: boolean = hasPathSeparator || hasParentReference || hasControlCharacter;
+
+    if (isUnsafe) {
+        throw new Error(`${name} contains unsafe path characters.`);
+    }
+
+    return result;
+}
+
+// =====================================================================================================================
+// true for a string with at least one non-blank character
+function isNonBlankString(item: unknown): item is string {
+    let result: boolean = false;
+
+    if (typeof item === "string") {
+        const trimmedLength: number = item.trim().length;
+
+        result = trimmedLength > 0;
+    }
+
+    return result;
+}

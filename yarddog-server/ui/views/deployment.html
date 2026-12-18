@@ -1,0 +1,130 @@
+<div class="breadcrumb">
+    <a href="/deployments">Deployments</a> &rsaquo; <span class="mono-small">{{id}}</span>
+</div>
+
+<div class="hero-card">
+    <div class="hero-top">
+        <div>
+            <div class="hero-badges">
+                <span class="badge {{status}}">{{status}}</span>
+                <span class="badge tag">{{stage}}</span>
+                {{#isOutOfOrder}}<span class="badge running">out of order</span>{{/isOutOfOrder}}
+            </div>
+            <h1>
+                {{#project.name}}{{.}}{{/project.name}}{{^project.name}}{{project.id}}{{/project.name}}
+                to
+                {{#environment.name}}{{.}}{{/environment.name}}{{^environment.name}}{{environment.id}}{{/environment.name}}
+            </h1>
+            <div class="subtitle mono-small">Deployment {{id}}</div>
+        </div>
+        <div class="page-actions">
+            {{#release}}
+            <a class="button small" href="/releases/{{releaseId}}">Release {{version}}</a>
+            {{/release}}
+            {{#project.projectId}}
+            <a class="button small" href="/projects/{{.}}">Project</a>
+            {{/project.projectId}}
+        </div>
+    </div>
+
+    {{#errorMessage}}
+    <div class="error hero-error">{{.}}</div>
+    {{/errorMessage}}
+
+    {{#note}}
+    <p class="hero-note">{{.}}</p>
+    {{/note}}
+
+    <div class="meta-strip">
+        <div class="meta-cell">
+            <div class="meta-label">Release &amp; packages</div>
+            <div class="meta-value">
+                {{#release}}
+                <div class="mono-strong"><a href="/releases/{{releaseId}}">{{version}}</a></div>
+                {{#packages}}<div class="muted mono-small">{{alias}}: {{name}} {{version}}</div>{{/packages}}
+                {{/release}}
+                {{^release}}<span class="muted">-</span>{{/release}}
+            </div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Project &amp; environment</div>
+            <div class="meta-value">
+                <div>
+                    {{#project.projectId}}<a href="/projects/{{.}}">{{project.name}}</a>{{/project.projectId}}
+                    {{^project.projectId}}{{project.id}} <span class="muted">(no longer configured)</span>{{/project.projectId}}
+                </div>
+                <div class="muted">
+                    {{#environment.name}}{{.}}{{/environment.name}}
+                    {{^environment.name}}{{environment.id}} <span class="muted">(no longer configured)</span>{{/environment.name}}
+                </div>
+            </div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Asked by</div>
+            <div class="meta-value">
+                <div>{{requestedByName}} <span class="muted">through {{source}}</span></div>
+            </div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Timing</div>
+            <div class="meta-value">
+                <div class="mono-strong">{{took}}</div>
+                <div class="muted mono-small">{{#requested}}{{> time}}{{/requested}}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{> steps}}
+
+<details class="details-panel">
+    <summary>Deployment details &amp; configuration snapshots</summary>
+    <dl class="facts">
+        <dt>Out of order</dt>
+        <dd>{{#isOutOfOrder}}yes, the pipeline did not allow it yet{{/isOutOfOrder}}{{^isOutOfOrder}}no{{/isOutOfOrder}}</dd>
+        <dt>Project files</dt>
+        <dd>
+            {{#configHash}}<code>{{.}}</code>{{/configHash}}
+            {{^configHash}}
+            <span class="muted">the current files, since the release is from before they were kept</span>
+            {{/configHash}}
+            {{#isCurrentConfigUsed}}
+            <span class="badge tag">the project's files at the time, not the release's</span>
+            {{/isCurrentConfigUsed}}
+        </dd>
+        <dt>Environment files</dt>
+        <dd>
+            {{#environmentHash}}<code>{{.}}</code>{{/environmentHash}}
+            {{^environmentHash}}<span class="muted">-</span>{{/environmentHash}}
+        </dd>
+        <dt>Config read from</dt>
+        <dd>
+            {{#areOriginsRecorded}}
+            {{#origins}}
+            <div>
+                <strong>{{repositoryName}}</strong>
+                {{#path}}<span class="muted">configuration: {{.}}</span>{{/path}}
+                {{#isGit}}
+                <code title="{{commit}}">{{shortCommit}}</code>
+                <span class="muted">{{#ref}}{{.}} of {{/ref}}{{location}}</span>
+                {{/isGit}}
+                {{^isGit}}<span class="muted">a folder, {{location}}</span>{{/isGit}}
+            </div>
+            {{/origins}}
+            {{^origins}}<span class="muted">no config repository</span>{{/origins}}
+            {{/areOriginsRecorded}}
+            {{^areOriginsRecorded}}<span class="muted">not recorded: it was requested before they were</span>{{/areOriginsRecorded}}
+        </dd>
+        <dt>Requested</dt>
+        <dd>{{#requested}}{{> time}}{{/requested}}</dd>
+        <dt>Started</dt>
+        <dd>{{#started}}{{> time}}{{/started}}</dd>
+        <dt>Ended</dt>
+        <dd>{{#ended}}{{> time}}{{/ended}}{{^ended}}<span class="muted">-</span>{{/ended}}</dd>
+        <dt>Process run</dt>
+        <dd>
+            {{#run}}<a href="/process-runs/{{runId}}">{{runId}}</a>{{/run}}
+            {{^run}}<span class="muted">{{processRunId}} (gone)</span>{{/run}}
+        </dd>
+    </dl>
+</details>

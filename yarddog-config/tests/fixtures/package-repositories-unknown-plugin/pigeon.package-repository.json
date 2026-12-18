@@ -1,0 +1,6 @@
+{
+  "id": "d0000000-0000-4000-8000-000000000031",
+  "name": "pigeon",
+  "plugin": "quantgebra.package-repository.pigeon.CarrierPigeonRepositoryPlugin",
+  "instance": {}
+}

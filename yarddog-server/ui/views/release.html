@@ -1,0 +1,202 @@
+<div class="breadcrumb">
+    <a href="/releases">Releases</a> &rsaquo;
+    {{#projectName}}<a href="/projects/{{projectId}}">{{.}}</a> &rsaquo; {{/projectName}}
+    <span>{{version}}</span>
+</div>
+
+<div class="hero-card">
+    <div class="hero-top">
+        <div>
+            <h1>Release {{version}}</h1>
+            <div class="subtitle">
+                A release of
+                {{#projectName}}<a href="/projects/{{projectId}}">{{.}}</a>{{/projectName}}
+                {{^projectName}}{{projectId}} <span class="muted">(no longer configured)</span>{{/projectName}}
+                &middot; made {{#created}}{{> time}}{{/created}} by {{createdByName}}
+            </div>
+            {{#note}}<p class="hero-note">{{.}}</p>{{/note}}
+        </div>
+        <div class="page-actions">
+            {{#isProjectConfigured}}
+            {{#canDeploy}}
+            <a class="button primary" href="/releases/{{id}}/deploy">Deploy release</a>
+            {{/canDeploy}}
+            {{/isProjectConfigured}}
+        </div>
+    </div>
+
+    {{#progress}}
+    <div class="meta-strip release-hero-progress">
+        <div class="meta-cell meta-span-3">
+            <div class="meta-label">Pipeline progress</div>
+            <div class="meta-value">{{> release-progress}}</div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Next stage</div>
+            <div class="meta-value">{{> release-next}}</div>
+        </div>
+    </div>
+    {{/progress}}
+</div>
+
+{{#error}}<p class="error">{{.}}</p>{{/error}}
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>Pipeline stages</h2>
+        {{#isProjectConfigured}}
+        {{#canDeploy}}
+        <a class="button small primary" href="/releases/{{id}}/deploy">Deploy to an environment</a>
+        {{/canDeploy}}
+        {{/isProjectConfigured}}
+    </div>
+    {{^isProjectConfigured}}
+    <div class="panel-body">
+        <p class="note">The project of this release is no longer in the configuration, so it cannot be deployed.</p>
+    </div>
+    {{/isProjectConfigured}}
+    {{#isProjectConfigured}}
+    <div class="panel-table">
+    <table>
+        <thead><tr><th>Environment</th><th>Stage</th><th>The pipeline</th><th>Last deployment</th><th></th></tr></thead>
+        <tbody>
+        {{#environments}}
+        <tr>
+            <td class="row-title">{{name}}</td>
+            <td class="mono-small">{{stage}}</td>
+            <td>
+                {{#isOpen}}<span class="badge success">open</span>{{/isOpen}}
+                {{^isOpen}}<span class="badge running">waits for a successful deployment to {{waitsFor}}</span>{{/isOpen}}
+            </td>
+            <td>
+                {{#lastStatus}}<span class="badge {{.}}">{{.}}</span>{{/lastStatus}}
+                {{^lastStatus}}<span class="muted">none</span>{{/lastStatus}}
+            </td>
+            <td class="cell-right">
+                {{#isAllowed}}
+                <a class="button small{{#isOpen}} primary{{/isOpen}}" href="/releases/{{releaseId}}/deploy?environmentId={{id}}">Deploy</a>
+                {{/isAllowed}}
+            </td>
+        </tr>
+        {{/environments}}
+        </tbody>
+    </table>
+    </div>
+    {{^canDeploy}}
+    <div class="panel-body">
+        <p class="note">You may not deploy this release to any environment.</p>
+    </div>
+    {{/canDeploy}}
+    {{/isProjectConfigured}}
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>Packages</h2>
+    </div>
+    <div class="panel-table">
+    <table>
+        <thead><tr><th>Name in the project</th><th>Package</th><th>Version</th><th>Package repository</th></tr></thead>
+        <tbody>
+        {{#packages}}
+        <tr>
+            <td class="mono-small">{{alias}}</td>
+            <td class="mono-strong">
+                {{#versionsPath}}<a href="{{.}}">{{name}}</a>{{/versionsPath}}
+                {{^versionsPath}}{{name}}{{/versionsPath}}
+            </td>
+            <td>{{#digest}}
+                <div><code>{{version}}</code></div>
+                <div class="copy-box" style="margin-top: 4px;">
+                    <code title="{{.}}">{{shortDigest}}</code>
+                    <button type="button" class="small" data-copy-text="{{.}}">Copy digest</button>
+                </div>
+            {{/digest}}{{^digest}}{{version}}{{/digest}}</td>
+            <td>
+                {{#repositoryName}}{{.}}{{/repositoryName}}
+                {{^repositoryName}}<span class="muted">no longer configured</span>{{/repositoryName}}
+            </td>
+        </tr>
+        {{/packages}}
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>Deployments</h2>
+    </div>
+    <div class="panel-table">
+    <table>
+        <thead><tr><th>Status</th><th>Environment</th><th>Requested</th><th>By</th><th>Took</th></tr></thead>
+        <tbody>
+        {{#deployments}}
+        <tr>
+            <td><a href="/deployments/{{id}}"><span class="badge {{status}}">{{status}}</span></a></td>
+            <td>
+                {{environmentName}} <span class="muted">({{stage}})</span>
+                {{#isOutOfOrder}}<span class="badge tag">out of order</span>{{/isOutOfOrder}}
+            </td>
+            <td class="mono-small">{{#requested}}{{> time}}{{/requested}}</td>
+            <td>{{requestedByName}}</td>
+            <td class="mono-small">{{took}}</td>
+        </tr>
+        {{/deployments}}
+        {{^deployments}}
+        <tr><td colspan="5" class="note">Not deployed yet.</td></tr>
+        {{/deployments}}
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>Configuration</h2>
+        {{#configHash}}<code>{{.}}</code>{{/configHash}}
+    </div>
+    <div class="panel-body">
+        {{#configHash}}
+        <p class="note">
+            The release runs with the files below as they were when it was made: <code>{{.}}</code>.
+            {{#configChanged}}<strong>The project's files have changed since.</strong>{{/configChanged}}
+        </p>
+        {{/configHash}}
+        {{^configHash}}
+        <p class="note">The configuration of this release was not kept: it was made before releases kept it.</p>
+        {{/configHash}}
+        {{#areOriginsRecorded}}
+        <p class="note">Read from:</p>
+        <ul class="origins">
+            {{#origins}}
+            <li>
+                <strong>{{repositoryName}}</strong>
+                {{#path}}<span class="muted">configuration: {{.}}</span>{{/path}}
+                {{#isGit}}
+                <code title="{{commit}}">{{shortCommit}}</code>
+                <span class="muted">{{#ref}}{{.}} of {{/ref}}{{location}}</span>
+                {{/isGit}}
+                {{^isGit}}<span class="muted">a folder, {{location}}</span>{{/isGit}}
+            </li>
+            {{/origins}}
+            {{^origins}}<li class="muted">no config repository</li>{{/origins}}
+        </ul>
+        {{/areOriginsRecorded}}
+        {{^areOriginsRecorded}}
+        <p class="note">Which config repositories it was read from was not recorded: it was made before they were.</p>
+        {{/areOriginsRecorded}}
+    </div>
+    {{#configHash}}
+    <div class="panel-table">
+    <table>
+        <thead><tr><th>File</th><th>Size</th><th>Hash</th></tr></thead>
+        <tbody>
+        {{#configFiles}}
+        <tr><td class="mono-small">{{path}}</td><td class="mono-small">{{size}}</td><td><code>{{sha256}}</code></td></tr>
+        {{/configFiles}}
+        </tbody>
+    </table>
+    </div>
+    {{/configHash}}
+</section>

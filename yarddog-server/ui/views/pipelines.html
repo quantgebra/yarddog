@@ -1,0 +1,37 @@
+<h1>Pipelines</h1>
+<div class="subtitle">
+    The stages that a release goes through. Each project says which of its environments is each stage.
+</div>
+{{#pipelines}}
+<section class="panel pipeline-card">
+    <div class="panel-header">
+        <div>
+            <h2>{{name}}</h2>
+            <div class="muted mono-small">{{> origin-cell}}</div>
+        </div>
+        <span class="badge {{#isBranching}}kind-ssh{{/isBranching}}{{^isBranching}}tag{{/isBranching}}">
+            {{#isBranching}}branching DAG{{/isBranching}}{{^isBranching}}linear{{/isBranching}} &middot; {{stageCount}} stages
+        </span>
+    </div>
+    <div class="pipeline-graph-wrap">
+        <svg class="pipeline-svg" viewBox="0 0 {{svgWidth}} {{svgHeight}}" width="{{svgWidth}}" height="{{svgHeight}}" role="img" aria-label="{{name}} pipeline stages">
+            {{#edges}}
+            <path class="dag-edge tone-{{tone}}" d="{{path}}"></path>
+            <polygon class="dag-arrow tone-{{tone}}" points="{{arrowPoints}}"></polygon>
+            {{/edges}}
+            {{#nodes}}
+            <g class="dag-node tone-{{tone}}" transform="translate({{x}}, {{y}})">
+                <title>{{name}} — {{fullSubtitle}}</title>
+                <rect class="dag-box" width="{{width}}" height="{{height}}" rx="10" ry="10"></rect>
+                <circle class="dag-dot" cx="18" cy="25" r="4.5"></circle>
+                <text class="dag-name" x="30" y="29">{{label}}</text>
+                <text class="dag-sub" x="18" y="49">{{subtitle}}</text>
+            </g>
+            {{/nodes}}
+        </svg>
+    </div>
+</section>
+{{/pipelines}}
+{{^pipelines}}
+<p class="note">No pipelines.</p>
+{{/pipelines}}

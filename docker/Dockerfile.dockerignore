@@ -1,0 +1,16 @@
+# what the build does not need from the repository, which also keeps keys and data out of the image
+**/node_modules
+**/.env
+**/tests
+.git
+.idea
+.vscode
+reports
+resources
+docker/data
+yarddog-data
+yarddog-logs
+yarddog-work
+yarddog-state
+yarddog-server/build-info.json
+.yarddog

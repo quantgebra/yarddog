@@ -1,0 +1,8 @@
+<div class="release-track">
+    {{#stages}}
+    {{#hasDeployment}}<a class="release-stage-chip state-{{state}}" href="/deployments/{{deploymentId}}" title="{{summary}}">{{stage}}</a>{{/hasDeployment}}
+    {{^hasDeployment}}{{#isNext}}<a class="release-stage-chip state-{{state}}" href="/releases/{{releaseId}}" title="{{summary}}">{{stage}}</a>{{/isNext}}{{^isNext}}<span class="release-stage-chip state-{{state}}" title="{{summary}}">{{stage}}</span>{{/isNext}}{{/hasDeployment}}
+    {{#shouldShowArrow}}<span class="release-stage-arrow" aria-hidden="true">&rarr;</span>{{/shouldShowArrow}}
+    {{/stages}}
+</div>
+<div class="release-progress-meta muted mono-small">{{progressLabel}}</div>

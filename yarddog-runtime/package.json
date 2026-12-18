@@ -1,0 +1,65 @@
+{
+  "name": "@quantgebra/yarddog-runtime",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "YardDog execution runtime: release snapshots, pipeline stage progression, process runner, masked step logs, and MikroORM persistence (SQLite and PostgreSQL)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/quantgebra/yarddog.git",
+    "directory": "yarddog-runtime"
+  },
+  "homepage": "https://github.com/quantgebra/yarddog#readme",
+  "bugs": {
+    "url": "https://github.com/quantgebra/yarddog/issues"
+  },
+  "keywords": [
+    "yarddog",
+    "deployment",
+    "runtime",
+    "release-automation"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "exports": {
+    "./tests/*": "./tests/*",
+    "./*.ts": "./src/*.ts",
+    "./*.js": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      "./*.js": {
+        "types": "./dist/*.d.ts",
+        "default": "./dist/*.js"
+      },
+      "./*": {
+        "types": "./dist/*.d.ts",
+        "default": "./dist/*.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../scripts/rewrite-dist-imports.mjs dist",
+    "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "@mikro-orm/core": "^7.2.15",
+    "@quantgebra/yarddog-config": "workspace:*",
+    "async-mutex": "^0.5.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@mikro-orm/postgresql": "^7.2.15",
+    "@mikro-orm/sqlite": "^7.2.15"
+  }
+}

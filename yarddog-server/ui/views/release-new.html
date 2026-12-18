@@ -1,0 +1,55 @@
+<h1>Make a release</h1>
+{{#mustChooseProject}}
+<div class="subtitle">Choose the project to make a release of.</div>
+<div class="table-wrap">
+<table>
+    <tbody>
+    {{#projects}}
+    <tr><td><a href="/releases/new?projectId={{id}}">{{name}}</a></td></tr>
+    {{/projects}}
+    {{^projects}}
+    <tr><td class="note">You may not make releases of any project.</td></tr>
+    {{/projects}}
+    </tbody>
+</table>
+</div>
+{{/mustChooseProject}}
+{{^mustChooseProject}}
+<div class="subtitle">
+    A release of <a href="/projects/{{projectId}}">{{projectName}}</a>: a version of each of its packages.
+</div>
+{{#error}}
+<p class="error">
+    {{.}}
+    {{#existingReleaseId}}<a href="/releases/{{.}}">Open the release that there is.</a>{{/existingReleaseId}}
+</p>
+{{/error}}
+<div class="card wide">
+    <form method="post" action="/releases">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+        <input type="hidden" name="projectId" value="{{projectId}}">
+        {{#packages}}
+        <label>{{name}} <span class="muted">({{alias}}, from {{repositoryName}})</span>
+            {{#hasVersions}}
+            <select name="package.{{alias}}">
+                {{#options}}
+                <option value="{{version}}"{{#isSelected}} selected{{/isSelected}}>{{label}}</option>
+                {{/options}}
+            </select>
+            {{/hasVersions}}
+            {{^hasVersions}}
+            {{#problem}}<span class="error">The versions could not be read: {{.}}</span>{{/problem}}
+            <input name="package.{{alias}}" value="{{typed}}" placeholder="the version, such as 1.2.3" required>
+            {{/hasVersions}}
+        </label>
+        {{/packages}}
+        <label>Release version
+            <input name="version" value="{{version}}" placeholder="the version of the first package, when left empty">
+        </label>
+        <label>Note
+            <textarea name="note" rows="3" placeholder="what this release is, if you want to say">{{note}}</textarea>
+        </label>
+        <button class="primary">Make the release</button>
+    </form>
+</div>
+{{/mustChooseProject}}

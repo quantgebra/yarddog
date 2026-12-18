@@ -1,0 +1,119 @@
+<h1>SSH</h1>
+<div class="subtitle">
+    The keys that the server logs in to machines with, and which machines it trusts. Only administrators see this page.
+</div>
+{{#error}}<p class="error">{{.}}</p>{{/error}}
+{{#notice}}<p class="notice">{{.}}</p>{{/notice}}
+{{#isUnavailable}}
+<p class="note">
+    This server has no ssh directory, so it cannot keep keys. Set <code>YARDDOG_SSH_DIRECTORY</code> or
+    <code>YARDDOG_DATA</code>.
+</p>
+{{/isUnavailable}}
+{{^isUnavailable}}
+<section class="ssh-section">
+    <div class="ssh-section-head">
+        <h2>SSH keys</h2>
+        <div class="page-actions">
+            <a class="button" href="/admin/ssh/keys/import">Import SSH key</a>
+            <a class="button primary" href="/admin/ssh/keys/new">New SSH key</a>
+        </div>
+    </div>
+    <p class="note">
+        A target logs in with the key that it names as its <code>credential</code>, or with the key named
+        <code>default</code> when it names none. Put the public key in <code>authorized_keys</code> on the target
+        machine. Private keys stay on this server and are never shown.
+    </p>
+    <div class="ssh-key-list">
+        {{#keys}}
+        <div class="ssh-key-item">
+            <div class="ssh-key-icon-col">
+                <span class="ssh-key-icon{{#hasTargets}} is-active{{/hasTargets}}" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+                    </svg>
+                </span>
+                <span class="ssh-key-kind-pill">SSH</span>
+            </div>
+            <div class="ssh-key-body">
+                <div class="ssh-key-title">
+                    <span class="ssh-key-name">{{name}}</span>
+                    <span class="badge tag">{{algorithm}}</span>
+                </div>
+                <div class="ssh-key-fingerprint mono-small">{{fingerprint}}</div>
+                <div class="ssh-key-meta">
+                    <span>Added {{#created}}{{> time}}{{/created}}</span>
+                    <span class="meta-sep">&middot;</span>
+                    {{#hasTargets}}
+                    <span class="ssh-key-usage">Used by {{#targets}}<a href="/targets/{{id}}">{{name}}</a>{{^isLast}}, {{/isLast}}{{/targets}}</span>
+                    {{/hasTargets}}
+                    {{^hasTargets}}
+                    <span class="muted">Not used by any target</span>
+                    {{/hasTargets}}
+                </div>
+                <details class="ssh-pubkey-details">
+                    <summary>Show public key</summary>
+                    <pre class="ssh-pubkey-code">{{publicKey}}</pre>
+                </details>
+            </div>
+            <div class="ssh-key-actions">
+                <button type="button" class="small" data-copy-text="{{publicKey}}">Copy public key</button>
+                <form method="post" action="/admin/ssh/keys/{{name}}/delete" class="inline">
+                    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                    <button class="small danger" data-confirm="Confirm delete">Delete</button>
+                </form>
+            </div>
+        </div>
+        {{/keys}}
+        {{^keys}}
+        <div class="ssh-key-empty note">
+            No keys yet. Use <strong>New SSH key</strong> to generate one or <strong>Import SSH key</strong> to add an
+            existing key.
+        </div>
+        {{/keys}}
+    </div>
+</section>
+
+<div class="ssh-section-head">
+    <h2>Targets reached over ssh</h2>
+</div>
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Target</th><th>Logs in as</th><th>Key</th><th>Machine</th><th></th></tr></thead>
+    <tbody>
+    {{#targets}}
+    <tr>
+        <td><a class="row-title" href="/targets/{{id}}">{{name}}</a></td>
+        <td>{{destination}}{{^problem}}<span class="muted"> port {{port}}</span>{{/problem}}</td>
+        <td>
+            {{credentialName}}
+            {{#isDefaultUsed}}<span class="muted">(the default)</span>{{/isDefaultUsed}}
+            {{#isCredentialMissing}}<span class="badge failure">there is no such key</span>{{/isCredentialMissing}}
+        </td>
+        <td>
+            {{#problem}}<span class="error">{{.}}</span>{{/problem}}
+            {{^problem}}
+            {{hostSpec}}
+            {{#isTrusted}}<span class="badge success">trusted</span>{{/isTrusted}}
+            {{^isTrusted}}<span class="badge running">not trusted yet</span>{{/isTrusted}}
+            {{#trusted}}<div><code>{{.}}</code></div>{{/trusted}}
+            {{/problem}}
+        </td>
+        <td class="cell-right">
+            {{^problem}}
+            <a class="button small" href="/admin/ssh/targets/{{id}}/host">Check the host key</a>
+            <form method="post" action="/admin/ssh/targets/{{id}}/test" class="inline">
+                <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                <button class="small">Try a login</button>
+            </form>
+            {{/problem}}
+        </td>
+    </tr>
+    {{/targets}}
+    {{^targets}}
+    <tr><td colspan="5" class="note">No target is reached over ssh.</td></tr>
+    {{/targets}}
+    </tbody>
+</table>
+</div>
+{{/isUnavailable}}

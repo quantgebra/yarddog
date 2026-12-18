@@ -1,0 +1,193 @@
+{{#notice}}<p class="notice">{{.}}</p>{{/notice}}
+{{#error}}<p class="error">{{.}}</p>{{/error}}
+
+{{#repository}}
+<div class="breadcrumb">
+    <a href="/config">Config repositories</a> &rsaquo; <span>{{name}}</span>
+</div>
+
+<div class="hero-card">
+    <div class="hero-top">
+        <div>
+            <div class="hero-badges">
+                <span class="badge kind-{{type}}">{{type}}</span>
+                {{#isSyncReady}}<span class="badge success">in use</span>{{/isSyncReady}}
+                {{#hasSyncFailed}}<span class="badge failure">not read</span>{{/hasSyncFailed}}
+                {{#isNeverRead}}<span class="badge running">not read yet</span>{{/isNeverRead}}
+            </div>
+            <h1>{{name}}</h1>
+            <div class="subtitle mono-small">{{location}}</div>
+        </div>
+        {{#canManage}}
+        <div class="page-actions">
+            <form method="post" action="/config/{{id}}/sync" class="inline">
+                <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                <button class="primary">Read again</button>
+            </form>
+            {{#hasHostToTrust}}
+            <a class="button" href="/config/trust-host?location={{encodedLocation}}">Check the host key</a>
+            {{/hasHostToTrust}}
+            <a class="button" href="/config/{{id}}/edit">Change</a>
+            <form method="post" action="/config/{{id}}/delete" class="inline">
+                <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                <button class="danger">Remove</button>
+            </form>
+        </div>
+        {{/canManage}}
+    </div>
+
+    {{#syncMessages}}
+    <div class="error mono-small hero-error">{{.}}</div>
+    {{/syncMessages}}
+
+    <div class="meta-strip">
+        <div class="meta-cell">
+            <div class="meta-label">{{#isGit}}URL{{/isGit}}{{^isGit}}Folder{{/isGit}}</div>
+            <div class="meta-value"><code>{{location}}</code></div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Configuration path</div>
+            <div class="meta-value">{{#path}}<code>{{.}}</code>{{/path}}{{^path}}<span class="muted">root</span>{{/path}}</div>
+        </div>
+        {{#isGit}}
+        <div class="meta-cell">
+            <div class="meta-label">Branch, tag or commit</div>
+            <div class="meta-value">
+                {{#ref}}<code>{{.}}</code>{{/ref}}{{^ref}}<span class="muted">default branch</span>{{/ref}}
+                {{#commit}} &middot; <code>{{.}}</code>{{/commit}}
+            </div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Fetched with</div>
+            <div class="meta-value">{{credentialLabel}}</div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Poll &amp; last read</div>
+            <div class="meta-value">
+                <div>{{#pollMinutes}}every {{.}} minute(s){{/pollMinutes}}{{^pollMinutes}}manual sync only{{/pollMinutes}}</div>
+                <div class="muted mono-small">{{#syncedAt}}{{> time}}{{/syncedAt}}{{^syncedAt}}never{{/syncedAt}}</div>
+            </div>
+        </div>
+        {{/isGit}}
+        {{^isGit}}
+        <div class="meta-cell">
+            <div class="meta-label">Last read</div>
+            <div class="meta-value">{{#syncedAt}}{{> time}}{{/syncedAt}}{{^syncedAt}}<span class="muted">never</span>{{/syncedAt}}</div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Definitions</div>
+            <div class="meta-value">{{count}} item(s)</div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Source</div>
+            <div class="meta-value">Local folder on server</div>
+        </div>
+        {{/isGit}}
+    </div>
+</div>
+{{/repository}}
+
+{{#webhook}}
+<section class="panel">
+    <div class="panel-header">
+        <h2>Webhook &amp; GitHub Actions sync</h2>
+        <form method="post" action="/config/{{repository.id}}/rotate-webhook-secret" class="inline">
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+            <button class="small">Rotate secret</button>
+        </form>
+    </div>
+    <div class="panel-body">
+        <p class="note">
+            Trigger an immediate, coalesced reload whenever commits are pushed to this Git repository &mdash; using its
+            dedicated secret instead of an administrator API key. Either configure a native GitHub <code>push</code>
+            webhook or call the endpoint from GitHub Actions with <code>?wait=true</code> so CI fails if the new
+            configuration is rejected.
+        </p>
+
+        <div class="workbench-grid" style="margin-top: 12px;">
+            <div class="form-stack">
+                <div class="form-field">
+                    <label>Payload URL (GitHub Webhooks)</label>
+                    <div class="copy-box">
+                        <code>{{webhookUrl}}</code>
+                        <button type="button" class="small" data-copy-text="{{webhookUrl}}">Copy URL</button>
+                    </div>
+                    <div class="form-hint">
+                        Content type: <code>application/json</code> &middot; Event: <strong>Just the push event</strong>.
+                        Pushes to non-matching branches are ignored automatically.
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label>Webhook secret</label>
+                    <div class="copy-box">
+                        <code>{{webhookSecret}}</code>
+                        <button type="button" class="small" data-copy-text="{{webhookSecret}}">Copy secret</button>
+                    </div>
+                    <div class="form-hint">
+                        Paste as <strong>Secret</strong> in GitHub Webhooks, or store as
+                        <code>YARDDOG_WEBHOOK_SECRET</code> in GitHub Actions secrets.
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-stack">
+                <div class="form-field">
+                    <label>GitHub Actions step (waits &amp; fails CI on invalid config)</label>
+                    <pre class="code-block"><code>{{githubActionsStepSnippet}}</code></pre>
+                </div>
+
+                <div class="form-field">
+                    <label>Direct curl (works on GitHub Free private repos)</label>
+                    <pre class="code-block"><code>{{githubActionsCurlSnippet}}</code></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{{/webhook}}
+
+{{#repository}}
+<div class="section-head">
+    <h2>Defined resources</h2>
+    <span class="badge tag">{{count}} item(s)</span>
+</div>
+
+<div class="filter-bar" data-filter-table="repo-things-table">
+    <label>Search
+        <input type="search" data-filter-query placeholder="Resource name or JSON file path...">
+    </label>
+    <label>Kind
+        <select data-filter-attr="kind">
+            <option value="">any</option>
+            {{#kinds}}<option value="{{.}}">{{.}}</option>{{/kinds}}
+        </select>
+    </label>
+</div>
+
+<div class="table-wrap">
+<table id="repo-things-table">
+    <thead>
+        <tr>
+            <th>Kind</th>
+            <th>Name</th>
+            <th>File</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    {{#things}}
+    <tr data-kind="{{kind}}">
+        <td>{{kind}}</td>
+        <td>{{name}}</td>
+        <td class="muted mono-small">{{file}}</td>
+        <td class="cell-right"><a class="button small" href="{{href}}">Open</a></td>
+    </tr>
+    {{/things}}
+    {{^things}}
+    <tr><td colspan="4" class="note">Nothing is defined here.</td></tr>
+    {{/things}}
+    </tbody>
+</table>
+</div>
+{{/repository}}

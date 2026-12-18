@@ -1,0 +1,307 @@
+import type { EntityManager } from "@mikro-orm/core";
+import type * as express from "express";
+import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
+import { AuthorizationTarget } from "@quantgebra/yarddog-runtime/authorization/AuthorizationTarget.ts";
+import * as actorsModule from "@quantgebra/yarddog-server/http/auth/Actors.ts";
+import type { ConfigSource } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
+import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
+import * as pageFormatModule from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
+import type { TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
+import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
+import type { PipelineStage } from "@quantgebra/yarddog-config/deploy/config/Pipeline.ts";
+import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
+import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
+import * as releaseProgressModule from "@quantgebra/yarddog-server/http/pages/ReleaseProgress.ts";
+import type { ReleaseProgressView } from "@quantgebra/yarddog-server/http/pages/ReleaseProgress.ts";
+import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
+import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
+import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
+
+// =====================================================================================================================
+// how many deployments the page of a project shows
+const LISTED_DEPLOYMENT_COUNT: number = 10;
+
+// =====================================================================================================================
+// one row of the list of projects
+type ProjectRowView = {
+    id: string;
+    name: string;
+    packageDescriptions: string[];
+    pipelineName: string;
+    environmentNames: string[];
+    origin: ConfigSource | null;
+};
+
+// =====================================================================================================================
+// a stage of the pipeline of a project, with the environment the project has for it
+type StageView = {
+    name: string;
+    environmentName: string;
+    isFirst: boolean;
+    after: string;
+};
+
+// =====================================================================================================================
+// one package configured on a project
+type ProjectPackageView = {
+    alias: string;
+    name: string;
+    repositoryName: string;
+    repositoryId: string;
+    versionsPath: string;
+};
+
+// =====================================================================================================================
+// one process configured on a project
+type ProjectProcessView = {
+    role: string;
+    name: string;
+    stepCount: number;
+};
+
+// =====================================================================================================================
+// one release of a project, with its packages and how far it has moved through the project's pipeline
+type ProjectReleaseView = {
+    id: string;
+    version: string;
+    note: string | null;
+    packagesSummary: string;
+    created: TimeView | null;
+    createdByName: string;
+    progress: ReleaseProgressView;
+    canDeployNext: boolean;
+};
+
+// =====================================================================================================================
+// one of the latest deployments of a project
+type ProjectDeploymentView = {
+    id: string;
+    status: RunStatus;
+    version: string;
+    environmentName: string;
+    requested: TimeView | null;
+    took: string;
+};
+
+// =====================================================================================================================
+// what the page of one project is shown with
+type ProjectModel = {
+    id: string;
+    name: string;
+    packages: ProjectPackageView[];
+    packageCount: number;
+    pipelineName: string;
+    origin: ConfigSource | null;
+    processes: ProjectProcessView[];
+    processCount: number;
+    releases: ProjectReleaseView[];
+    canMakeReleases: boolean;
+    stages: StageView[];
+    deployments: ProjectDeploymentView[];
+};
+
+// =====================================================================================================================
+// the projects under /projects: the list of them, and the page of one with its processes, the stages of its pipeline
+// and its latest deployments
+export class ProjectsPage extends PageResource {
+
+    // =================================================================================================================
+    // CLASS
+    // =================================================================================================================
+
+    // =================================================================================================================
+    // INSTANCE
+    // =================================================================================================================
+    // where the pages are mounted
+    public readonly path: string = "/projects";
+
+    // -----------------------------------------------------------------------------------------------------------------
+    protected routes(router: express.Router): void {
+        router.get("/", (request: express.Request, response: express.Response) => this.list(request, response));
+        router.get("/:projectId", this.createRequestHandler((request, response) => this.show(request, response)));
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // GET /: every project
+    private list(request: express.Request, response: express.Response): void {
+        const rows: ProjectRowView[] = this.deployServer.projects.all().map((project) => ({
+            id: project.id,
+            name: project.name,
+            packageDescriptions: [...project.packages.values()].map(
+                (item) => `${item.name} (${item.packageRepository.name})`,
+            ),
+            pipelineName: project.pipeline.name,
+            environmentNames: project.environments().map((environment) => environment.name),
+            origin: this.originOf(project),
+        }));
+
+        this.send(
+            response,
+            "projects",
+            {
+                title: "Projects",
+                section: "projects",
+                isLive: false,
+            },
+            { projects: rows },
+        );
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // where the file that defines a project is
+    private originOf(project: Project<Release>): ConfigSource | null {
+        return this.deployServer.originOf(this.deployServer.projects.sources.fileOf(project.id));
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // GET /{projectId}: one project, or the page for something not found
+    private async show(request: express.Request, response: express.Response): Promise<void> {
+        const projectId: string = String(request.params.projectId);
+
+        if (this.deployServer.projects.has(projectId)) {
+            const project: Project<Release> = this.deployServer.projects.get(projectId);
+            const actor: Actor | null = actorsModule.actorOf(this.deployServer, response);
+            const canMake: boolean = actor?.can("deploy", AuthorizationTarget.fromProject(project)) === true;
+            const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);
+            const model: ProjectModel = await requestEntityManager.transactional(
+                (entityManager: EntityManager) => this.projectModelOf(entityManager, project, canMake),
+            );
+            const hasLiveDeployment: boolean = model.deployments.some(
+                (item) => item.status === "queued" || item.status === "running",
+            );
+            const hasLiveRelease: boolean = model.releases.some((item) => item.progress.hasActive);
+
+            this.send(
+                response,
+                "project",
+                {
+                    title: project.name,
+                    section: "projects",
+                    isLive: hasLiveDeployment || hasLiveRelease,
+                },
+                model,
+            );
+        }
+        else {
+            this.notFound(response, "project");
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // what the page of the project shows, read in the transaction of the request
+    private async projectModelOf(
+        entityManager: EntityManager,
+        project: Project<Release>,
+        canMake: boolean,
+    ): Promise<ProjectModel> {
+        const deployments: DeploymentRecord[] = await DeploymentRecord.listRecent(
+            entityManager,
+            {
+                projectId: project.id,
+                environmentId: undefined,
+                status: undefined,
+                limit: LISTED_DEPLOYMENT_COUNT,
+            },
+        );
+        const releases: ReleaseRecord[] =
+            await ReleaseRecord.listRecent(entityManager, project.id, LISTED_DEPLOYMENT_COUNT);
+        const releaseIds: string[] = releases.map((item) => item.id);
+        const releaseDeployments: DeploymentRecord[] =
+            await DeploymentRecord.listByReleases(entityManager, releaseIds);
+        const deploymentsByRelease: Map<string, DeploymentRecord[]> =
+            releaseProgressModule.groupDeploymentsByRelease(releaseDeployments);
+        const packages: ProjectPackageView[] = [...project.packages.entries()].map(([alias, item]) => ({
+            alias,
+            name: item.name,
+            repositoryName: item.packageRepository.name,
+            repositoryId: item.packageRepository.id,
+            versionsPath: `/package-repositories/${item.packageRepository.id}/packages/`
+                + encodeURIComponent(item.name),
+        }));
+        const processes: ProjectProcessView[] = [...project.processes.entries()].map(([role, process]) => ({
+            role,
+            name: process.name,
+            stepCount: process.steps.length,
+        }));
+        const releaseViews: ProjectReleaseView[] = releases.map((item) => {
+            const progress: ReleaseProgressView = releaseProgressModule.describeReleaseProgress(
+                project,
+                item.id,
+                deploymentsByRelease.get(item.id) ?? [],
+            );
+            const packagesSummary: string = item.packages
+                .map((pkg) => `${pkg.packageName} ${pkg.packageVersion}`)
+                .join(", ");
+
+            return {
+                id: item.id,
+                version: item.version,
+                note: item.note,
+                packagesSummary,
+                created: pageFormatModule.formatTime(item.createdAt),
+                createdByName: item.createdByName,
+                progress,
+                canDeployNext: canMake && progress.hasNext,
+            };
+        });
+        const result: ProjectModel = {
+            id: project.id,
+            name: project.name,
+            packages,
+            packageCount: packages.length,
+            pipelineName: project.pipeline.name,
+            origin: this.originOf(project),
+            releases: releaseViews,
+            canMakeReleases: canMake,
+            processes,
+            processCount: processes.length,
+            stages: project.pipeline.stages.map((stage: PipelineStage) => ({
+                name: stage.name,
+                environmentName: project.environmentOf(stage.name).name,
+                isFirst: stage.after.length === 0,
+                after: stage.after.join(", "),
+            })),
+            deployments: [],
+        };
+
+        const releasesById: Map<string, ReleaseRecord> = await ReleaseRecord.listByIds(
+            entityManager,
+            deployments.map((deployment) => deployment.releaseId),
+        );
+
+        for (const deployment of deployments) {
+            const releaseRecord: ReleaseRecord | null = releasesById.get(deployment.releaseId) ?? null;
+
+            result.deployments.push(this.describeDeployment(deployment, releaseRecord));
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // one of the latest deployments of a project as the page shows it, with its release, null when it is not recorded
+    private describeDeployment(
+        deployment: DeploymentRecord,
+        releaseRecord: ReleaseRecord | null,
+    ): ProjectDeploymentView {
+        let version: string = deployment.id;
+        let environmentName: string = deployment.environmentId;
+
+        if (releaseRecord !== null) {
+            version = releaseRecord.version;
+        }
+
+        if (this.deployServer.environments.hasById(deployment.environmentId)) {
+            environmentName = this.deployServer.environments.getById(deployment.environmentId).name;
+        }
+
+        return {
+            id: deployment.id,
+            status: deployment.status,
+            version,
+            environmentName,
+            requested: pageFormatModule.formatTime(deployment.requestedAt),
+            took: pageFormatModule.formatDuration(deployment.startedAt, deployment.endedAt),
+        };
+    }
+}

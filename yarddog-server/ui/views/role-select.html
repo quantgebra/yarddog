@@ -1,0 +1,8 @@
+<select name="roleNames" multiple size="{{roleListSize}}"{{#selectLabel}} aria-label="{{.}}"{{/selectLabel}}>
+    {{#roleOptions}}<option value="{{name}}"{{#isSelected}} selected{{/isSelected}}>{{name}}</option>{{/roleOptions}}
+    {{#hasGeneratedOptions}}
+    <optgroup label="made by the server">
+        {{#generatedOptions}}<option value="{{name}}"{{#isSelected}} selected{{/isSelected}}>{{name}}</option>{{/generatedOptions}}
+    </optgroup>
+    {{/hasGeneratedOptions}}
+</select>

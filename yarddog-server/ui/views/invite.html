@@ -1,0 +1,24 @@
+<div class="login-card">
+    {{#isValid}}
+    <h1>{{#isReset}}Choose a new password{{/isReset}}{{^isReset}}Welcome, {{displayName}}{{/isReset}}</h1>
+    <p class="subtitle">Choose a password for account <code>{{username}}</code> (at least 12 characters).</p>
+    {{#error}}<p class="error">{{.}}</p>{{/error}}
+    <form method="post" action="/invite/{{token}}">
+        <div class="form-stack">
+            <div class="form-field">
+                <label for="invite-password">Password</label>
+                <input id="invite-password" type="password" name="password" autocomplete="new-password" minlength="12" required autofocus>
+            </div>
+            <div class="form-field">
+                <label for="invite-confirm">Password again</label>
+                <input id="invite-confirm" type="password" name="confirm" autocomplete="new-password" minlength="12" required>
+            </div>
+            <button class="primary" style="width: 100%">Set the password and log in</button>
+        </div>
+    </form>
+    {{/isValid}}
+    {{^isValid}}
+    <h1>This link cannot be used</h1>
+    <p class="error">It has been used, has expired, or is not right. Ask an administrator for a new one.</p>
+    {{/isValid}}
+</div>

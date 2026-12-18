@@ -1,0 +1,20 @@
+<h1>Package repositories</h1>
+<div class="subtitle">Where the packages that projects deploy come from.</div>
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Package repository</th><th>Packages</th><th>Projects</th><th>Defined in</th></tr></thead>
+    <tbody>
+    {{#repositories}}
+    <tr>
+        <td><a href="/package-repositories/{{id}}">{{name}}</a></td>
+        <td>{{packageCount}}</td>
+        <td>{{projectCount}}</td>
+        <td>{{> origin-cell}}</td>
+    </tr>
+    {{/repositories}}
+    {{^repositories}}
+    <tr><td colspan="4" class="note">No package repositories.</td></tr>
+    {{/repositories}}
+    </tbody>
+</table>
+</div>

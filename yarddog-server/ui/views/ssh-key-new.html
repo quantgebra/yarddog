@@ -1,0 +1,44 @@
+<div class="breadcrumb">
+    <a href="/admin/ssh">SSH</a> &rsaquo; <span>New SSH key</span>
+</div>
+
+<div class="form-page">
+    <div class="form-page-head">
+        <h1>New SSH key</h1>
+        <div class="form-tabs" role="tablist">
+            <a class="form-tab current" href="/admin/ssh/keys/new" aria-current="page">Generate new key</a>
+            <a class="form-tab" href="/admin/ssh/keys/import">Import existing key</a>
+        </div>
+    </div>
+
+    {{#error}}<p class="error">{{.}}</p>{{/error}}
+
+    <p class="note">
+        YardDog generates a new Ed25519 key pair and keeps the private key on this server in a file only the server can
+        read. After creating the key, copy its public key into <code>authorized_keys</code> on the target machines.
+    </p>
+
+    <form method="post" action="/admin/ssh/keys" class="form-stack">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+        <div class="form-field">
+            <label for="ssh-key-name">Key name</label>
+            <input
+                id="ssh-key-name"
+                name="name"
+                value="{{name}}"
+                required
+                autofocus
+                pattern="[a-z0-9][a-z0-9-]*"
+                placeholder="default, payroll, or prod-web"
+            >
+            <div class="form-hint">
+                Lowercase letters, digits, and dashes. Targets reference this name as their <code>credential</code>
+                (or <code>default</code> when none is set).
+            </div>
+        </div>
+        <div class="form-actions">
+            <button class="primary">Generate SSH key</button>
+            <a class="button" href="/admin/ssh">Cancel</a>
+        </div>
+    </form>
+</div>

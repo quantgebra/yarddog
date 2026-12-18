@@ -1,0 +1,50 @@
+<h1>Host key of {{targetName}}</h1>
+<div class="subtitle">
+    {{#returnTo}}<a href="{{.}}">{{targetName}}</a> &middot; {{/returnTo}}<a href="/admin/ssh">SSH</a> &rsaquo; the machine at <code>{{hostSpec}}</code>
+</div>
+{{#error}}<p class="error">{{.}}</p>{{/error}}
+{{#isTrusted}}
+<p class="notice">The machine presents a key that is trusted already. There is nothing to do.</p>
+{{/isTrusted}}
+{{#isUnknown}}
+<p class="note">
+    No key of this machine is trusted yet. Compare the fingerprints below with a source you trust, such as the console
+    of the cloud it runs in, or the output of <code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code> on the
+    machine itself. Trust them only if they are the same.
+</p>
+{{/isUnknown}}
+{{#isChanged}}
+<p class="error">
+    This machine presents a key that is <strong>not</strong> the one that is trusted for it. That is expected when the
+    machine was rebuilt, and it is what someone in between would look like. Check the new fingerprint with a source you
+    trust before replacing the old key.
+</p>
+{{#known}}<div>Trusted until now: <code>{{.}}</code></div>{{/known}}
+{{/isChanged}}
+<h2>The machine presents</h2>
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Kind</th><th>Fingerprint</th></tr></thead>
+    <tbody>
+    {{#presented}}
+    <tr><td>{{type}}</td><td><code>{{fingerprint}}</code></td></tr>
+    {{/presented}}
+    </tbody>
+</table>
+</div>
+{{^isTrusted}}
+<div class="card wide">
+    <form method="post" action="/admin/ssh/targets/{{targetId}}/trust">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+        {{#returnTo}}<input type="hidden" name="returnTo" value="{{.}}">{{/returnTo}}
+        {{#presented}}<input type="hidden" name="fingerprint" value="{{fingerprint}}">{{/presented}}
+        {{#isChanged}}
+        <label class="checkbox">
+            <input type="checkbox" name="shouldReplace" required>
+            Replace the key that was trusted with these
+        </label>
+        {{/isChanged}}
+        <button class="primary">I compared these fingerprints: trust this machine</button>
+    </form>
+</div>
+{{/isTrusted}}

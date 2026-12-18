@@ -1,0 +1,50 @@
+{{#run}}
+<div class="breadcrumb">
+    <a href="/process-runs">Process runs</a> &rsaquo; <span class="mono-small">{{runId}}</span>
+</div>
+
+<div class="hero-card">
+    <div class="hero-top">
+        <div>
+            <div class="hero-badges">
+                <span class="badge {{status}}">{{status}}</span>
+            </div>
+            <h1>{{processName}}</h1>
+            <div class="subtitle mono-small">Process run {{runId}}</div>
+        </div>
+        <div class="page-actions">
+            <a class="button small" href="/processes">Processes</a>
+        </div>
+    </div>
+
+    {{#errorMessage}}
+    <div class="error hero-error">{{.}}</div>
+    {{/errorMessage}}
+
+    <div class="meta-strip">
+        <div class="meta-cell">
+            <div class="meta-label">Process</div>
+            <div class="meta-value"><a href="/processes">{{processName}}</a></div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Asked by</div>
+            <div class="meta-value">{{source}}</div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Timing</div>
+            <div class="meta-value">
+                <div class="mono-strong">{{took}}</div>
+                <div class="muted mono-small">{{#started}}{{> time}}{{/started}}</div>
+            </div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Labels</div>
+            <div class="meta-value">
+                {{#labels}}<span class="badge tag">{{name}}: {{value}}</span>{{/labels}}
+                {{^labels}}<span class="muted">-</span>{{/labels}}
+            </div>
+        </div>
+    </div>
+</div>
+{{/run}}
+{{> steps}}

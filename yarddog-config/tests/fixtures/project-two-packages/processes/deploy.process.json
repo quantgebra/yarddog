@@ -1,0 +1,22 @@
+{
+  "id": "c0000000-0000-4000-8000-000000000030",
+  "name": "Two package process",
+  "steps": [
+    {
+      "name": "Get schema",
+      "targets": {},
+      "plugin": "quantgebra.step.mobula-get-repo-artifacts.MobulaGetRepoArtifactsStepPlugin",
+      "instance": {
+        "package": "database"
+      }
+    },
+    {
+      "name": "Get app",
+      "targets": {},
+      "plugin": "quantgebra.step.mobula-get-repo-artifacts.MobulaGetRepoArtifactsStepPlugin",
+      "instance": {
+        "package": "app"
+      }
+    }
+  ]
+}

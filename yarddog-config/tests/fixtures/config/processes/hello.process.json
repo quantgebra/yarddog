@@ -1,0 +1,13 @@
+{
+  "id": "c0000000-0000-4000-8000-0000000000a1",
+  "name": "Say hello",
+  "steps": [
+    {
+      "name": "Say hello",
+      "plugin": "quantgebra.step.script.ScriptStepPlugin",
+      "instance": {
+        "scriptPath": "steps/hello/step.sh"
+      }
+    }
+  ]
+}

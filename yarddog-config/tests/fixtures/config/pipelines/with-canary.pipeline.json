@@ -1,0 +1,21 @@
+{
+  "id": "f0000000-0000-4000-8000-000000000002",
+  "name": "with canary",
+  "stages": [
+    {
+      "stage": "dev"
+    },
+    {
+      "stage": "canary",
+      "after": [
+        "dev"
+      ]
+    },
+    {
+      "stage": "prod",
+      "after": [
+        "canary"
+      ]
+    }
+  ]
+}

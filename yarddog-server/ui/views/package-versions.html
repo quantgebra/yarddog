@@ -1,0 +1,40 @@
+<div class="breadcrumb">
+    <a href="/package-repositories">Package repositories</a> &rsaquo;
+    <a href="/package-repositories/{{repositoryId}}">{{repositoryName}}</a> &rsaquo;
+    <span class="mono-small">{{packageName}}</span>
+</div>
+<h1>{{packageName}}</h1>
+<div class="subtitle">A package in <a href="/package-repositories/{{repositoryId}}">{{repositoryName}}</a></div>
+<dl class="facts">
+    <dt>Used by</dt>
+    <dd>
+        {{#usedBy}}
+        <div><a href="/projects/{{projectId}}">{{projectName}}</a> <span class="muted">as {{alias}}</span></div>
+        {{/usedBy}}
+    </dd>
+</dl>
+<h2>Versions</h2>
+{{#problem}}
+<p class="error">The versions could not be read: {{.}}</p>
+{{/problem}}
+{{^problem}}
+<p class="note">{{versionCount}} version(s), the newest first.</p>
+<div class="filter-bar" data-filter-table="versions-table">
+    <label>Filter versions
+        <input type="search" data-filter-query placeholder="e.g. 0.1.11">
+    </label>
+</div>
+<div class="table-wrap">
+<table id="versions-table">
+    <thead><tr><th>Version</th><th></th></tr></thead>
+    <tbody>
+    {{#versions}}
+    <tr><td>{{version}}</td><td>{{#isLatest}}<span class="badge success">latest</span>{{/isLatest}}</td></tr>
+    {{/versions}}
+    {{^versions}}
+    <tr><td colspan="2" class="note">The package repository has no version of this package.</td></tr>
+    {{/versions}}
+    </tbody>
+</table>
+</div>
+{{/problem}}

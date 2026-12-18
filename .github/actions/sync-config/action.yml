@@ -1,0 +1,57 @@
+name: "Sync YardDog Config Repository"
+description: "Trigger a coalesced reload of a YardDog Git config repository and fail CI if the fetched configuration is invalid."
+
+inputs:
+  yarddog-url:
+    description: "Base URL of the YardDog server (for example https://yarddog.example.com)."
+    required: true
+  repository:
+    description: "YardDog config repository name or UUID."
+    required: true
+  webhook-secret:
+    description: "Dedicated per-repository webhook secret (whsec_...) shown on /config/<id>. Provide webhook-secret or api-key."
+    required: false
+    default: ""
+  api-key:
+    description: "YardDog API key (yd_...) with sync-config permission on the repository when webhook-secret is not used."
+    required: false
+    default: ""
+  wait:
+    description: "Wait for YardDog to finish fetching and validating the configuration ('true' by default)."
+    required: false
+    default: "true"
+
+outputs:
+  status:
+    description: "Result status returned by YardDog ('synced' or 'queued')."
+    value: ${{ steps.run.outputs.status }}
+  work-item-id:
+    description: "UUID of the YardDog work item that performed or queued the sync."
+    value: ${{ steps.run.outputs.work_item_id }}
+  commit:
+    description: "Git commit hash active in YardDog after a completed sync."
+    value: ${{ steps.run.outputs.commit }}
+  was-already-queued:
+    description: "Whether the sync coalesced into an already-queued sync request ('true' or 'false')."
+    value: ${{ steps.run.outputs.was_already_queued }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Sync config repository in YardDog
+      id: run
+      shell: bash
+      env:
+        INPUT_YARDDOG_URL: ${{ inputs.yarddog-url }}
+        INPUT_REPOSITORY: ${{ inputs.repository }}
+        INPUT_WEBHOOK_SECRET: ${{ inputs.webhook-secret }}
+        INPUT_API_KEY: ${{ inputs.api-key }}
+        INPUT_WAIT: ${{ inputs.wait }}
+      run: |
+        if [[ -n "${INPUT_WEBHOOK_SECRET}" ]]; then
+          echo "::add-mask::${INPUT_WEBHOOK_SECRET}"
+        fi
+        if [[ -n "${INPUT_API_KEY}" ]]; then
+          echo "::add-mask::${INPUT_API_KEY}"
+        fi
+        node "${{ github.action_path }}/sync-config.mjs"

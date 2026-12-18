@@ -1,0 +1,13 @@
+packages:
+  - yarddog-config-tool
+  - yarddog-config
+  - yarddog-plugins
+  - yarddog-runtime
+  - yarddog-server
+  - yarddog-skills
+
+ignoredBuiltDependencies:
+  - better-sqlite3
+
+onlyBuiltDependencies:
+  - esbuild

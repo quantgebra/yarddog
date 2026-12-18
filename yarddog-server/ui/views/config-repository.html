@@ -1,0 +1,190 @@
+<div class="breadcrumb">
+    <a href="/config">Config repositories</a> &rsaquo; <span>{{heading}}</span>
+</div>
+
+<div class="form-page">
+    <div class="form-page-head">
+        <div>
+            <h1>{{heading}}</h1>
+            <div class="subtitle">
+                Configuration files from all repositories are merged into one configuration. Changes only take effect
+                when the resulting configuration is valid.
+            </div>
+        </div>
+        {{^isNew}}
+        <span class="badge kind-{{#isGit}}git{{/isGit}}{{^isGit}}directory{{/isGit}}">{{#isGit}}git{{/isGit}}{{^isGit}}directory{{/isGit}}</span>
+        {{/isNew}}
+    </div>
+
+    {{#error}}
+    <div class="error">
+        <p>{{.}}</p>
+        {{#errorProblems}}<div class="mono-small">{{.}}</div>{{/errorProblems}}
+    </div>
+    {{/error}}
+
+    <form method="post" action="{{action}}" class="form-stack">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+        <div class="form-field">
+            <label for="config-name">Name</label>
+            <input
+                id="config-name"
+                name="name"
+                value="{{name}}"
+                required
+                autofocus
+                pattern="[A-Za-z0-9][A-Za-z0-9._-]*"
+                placeholder="team-config"
+            >
+            <div class="form-hint">Unique identifier for this repository (letters, digits, dots, dashes, underscores).</div>
+        </div>
+
+        {{#isNew}}
+        <div class="form-field">
+            <label for="config-type">Source type</label>
+            <select id="config-type" name="type" data-toggle-group="repo-type">
+                <option value="directory"{{#isDirectory}} selected{{/isDirectory}}>A folder on the machine of the server</option>
+                {{#canUseGit}}<option value="git"{{#isGit}} selected{{/isGit}}>A git repository</option>{{/canUseGit}}
+            </select>
+        </div>
+        {{/isNew}}
+        {{^isNew}}
+        <input type="hidden" name="type" value="{{#isGit}}git{{/isGit}}{{^isGit}}directory{{/isGit}}" data-toggle-group="repo-type">
+        {{/isNew}}
+
+        <div class="form-field">
+            <label for="config-path">Configuration path <span class="muted">(optional)</span></label>
+            <input
+                id="config-path"
+                name="path"
+                value="{{path}}"
+                placeholder="Repository root"
+            >
+            <div class="form-hint">
+                Relative folder inside the selected folder or Git repository. Empty uses its root; other files are ignored.
+            </div>
+        </div>
+
+        <div class="form-field" data-when-repo-type="directory"{{^isDirectory}} hidden{{/isDirectory}}>
+            <label for="config-directory-location">Folder path</label>
+            <input
+                id="config-directory-location"
+                name="directoryLocation"
+                value="{{#isDirectory}}{{location}}{{/isDirectory}}"
+                required
+                placeholder="/srv/yarddog/config"
+            >
+            <div class="form-hint">
+                Absolute or relative folder path readable by the YardDog server process.
+            </div>
+        </div>
+
+        <div class="form-section" data-when-repo-type="git"{{^isGit}} hidden{{/isGit}}>
+            <div class="meta-label">Git settings</div>
+
+            <div class="form-stack">
+                <div class="form-field">
+                    <label for="config-git-location">Git URL</label>
+                    <input
+                        id="config-git-location"
+                        name="gitLocation"
+                        value="{{#isGit}}{{location}}{{/isGit}}"
+                        required
+                        placeholder="git@github.com:team/config.git or https://github.com/team/config.git"
+                    >
+                    <div class="form-hint">
+                        An <code>https://</code> URL, an SSH address such as
+                        <code>git@github.com:team/config.git</code>, or a local Git path.
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label for="config-ref">Branch, tag, or commit <span class="muted">(optional)</span></label>
+                    <input
+                        id="config-ref"
+                        name="ref"
+                        value="{{ref}}"
+                        placeholder="Default branch of the repository"
+                    >
+                    <div class="form-hint">
+                        A commit whose files do not make a valid configuration is never applied; the last valid commit
+                        stays active.
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label for="config-poll">Poll interval (minutes)</label>
+                    <input
+                        id="config-poll"
+                        type="number"
+                        name="pollMinutes"
+                        min="0"
+                        max="1440"
+                        value="{{pollMinutes}}"
+                    >
+                    <div class="form-hint">Set to <code>0</code> to sync only when an administrator clicks Read again.</div>
+                </div>
+
+                <div class="form-field">
+                    <label for="config-credential">Authentication</label>
+                    <select id="config-credential" name="credential" data-toggle-group="git-auth">
+                        <option value="none"{{#isCredentialNone}} selected{{/isCredentialNone}}>None (public repository or local path)</option>
+                        {{#canUseSshKeys}}<option value="ssh"{{#isCredentialSsh}} selected{{/isCredentialSsh}}>A key of the server (SSH address)</option>{{/canUseSshKeys}}
+                        <option value="token"{{#isCredentialToken}} selected{{/isCredentialToken}}>An access token (HTTPS address)</option>
+                    </select>
+                </div>
+
+                {{#canUseSshKeys}}
+                <div class="form-field" data-when-git-auth="ssh"{{^isCredentialSsh}} hidden{{/isCredentialSsh}}>
+                    <label for="config-ssh-key">Server SSH key</label>
+                    <select id="config-ssh-key" name="sshKey">
+                        {{#sshKeys}}<option value="{{name}}"{{#isSelected}} selected{{/isSelected}}>{{name}}</option>{{/sshKeys}}
+                        {{^sshKeys}}<option value="">No keys yet — create one on the SSH page</option>{{/sshKeys}}
+                    </select>
+                    <div class="form-hint">
+                        Manage server keys on <a href="/admin/ssh">Admin &rsaquo; SSH</a> or
+                        <a href="/admin/ssh/keys/new">create a new SSH key</a>.
+                    </div>
+                </div>
+                {{/canUseSshKeys}}
+
+                <div class="form-field" data-when-git-auth="token"{{^isCredentialToken}} hidden{{/isCredentialToken}}>
+                    <label for="config-token">Access token</label>
+                    <input
+                        id="config-token"
+                        type="password" name="token" value=""
+                        autocomplete="off"
+                        placeholder="{{#isTokenStored}}A token is stored; leave empty to keep it{{/isTokenStored}}{{^isTokenStored}}Never shown again once saved{{/isTokenStored}}"
+                    >
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="primary">{{#isNew}}Add and read it{{/isNew}}{{^isNew}}Save and read it again{{/isNew}}</button>
+            <a class="button" href="/config">Cancel</a>
+        </div>
+    </form>
+
+    {{#isNew}}
+    {{#canUseSshKeys}}
+    <div class="form-helper-panel" data-when-repo-type="git" data-when-git-auth="ssh"{{^isGit}} hidden{{/isGit}}{{#isGit}}{{^isCredentialSsh}} hidden{{/isCredentialSsh}}{{/isGit}}>
+        <div class="meta-label">Trust SSH host key first</div>
+        <p class="note">
+            YardDog only fetches from trusted SSH hosts. Inspect and trust the Git server's fingerprint before adding
+            an SSH repository.
+        </p>
+        <form method="get" action="/config/trust-host" class="form-inline-bar">
+            <input
+                name="location"
+                value="{{#isGit}}{{location}}{{/isGit}}"
+                data-sync-from="config-git-location"
+                placeholder="git@github.com:team/config.git"
+            >
+            <button>Check the host key</button>
+        </form>
+    </div>
+    {{/canUseSshKeys}}
+    {{/isNew}}
+</div>

@@ -1,0 +1,193 @@
+import { test } from "vitest";
+import * as assert from "node:assert/strict";
+import * as path from "node:path";
+import type { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
+import type { BasicCredentials, CredentialSource } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
+import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
+import type { Step, StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
+import {
+    MobulaGetRepoArtifactsStepPlugin,
+} from "@quantgebra/yarddog-plugins/quantgebra/step/mobula-get-repo-artifacts/MobulaGetRepoArtifactsStepPlugin.ts";
+import {
+    MobulaPackageRepository,
+} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/mobula/MobulaPackageRepository.ts";
+
+const OWNER: StepOwner = {
+    name: "Fixture process",
+    path: path.join("fixtures", "process.json"),
+};
+
+// =====================================================================================================================
+// the credentials that the server keeps, of which there is one
+class OneCredential implements CredentialSource {
+
+    // =================================================================================================================
+    // CLASS
+    // =================================================================================================================
+
+    // =================================================================================================================
+    // INSTANCE
+    // =================================================================================================================
+    // -----------------------------------------------------------------------------------------------------------------
+    public basic(name: string): BasicCredentials | null {
+        let result: BasicCredentials | null = null;
+
+        if (name === "artifacts") {
+            result = {
+                userName: "alice",
+                password: "secret",
+            };
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public value(): string | null {
+        return null;
+    }
+}
+
+// =====================================================================================================================
+// a release that has the given packages, found by their logical names
+class PackagesRelease implements ReleaseSubject {
+
+    // =================================================================================================================
+    // CLASS
+    // =================================================================================================================
+
+    // =================================================================================================================
+    // INSTANCE
+    // =================================================================================================================
+    // the version label of the release
+    public readonly version: string = "R-1";
+    // the packages of the release
+    private readonly packages: ReleasePackage[];
+
+    // -----------------------------------------------------------------------------------------------------------------
+    constructor(packages: ReleasePackage[]) {
+        this.packages = packages;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public packageFor(alias: string): ReleasePackage {
+        const result: ReleasePackage | undefined = this.packages.find((item) => item.alias === alias);
+
+        if (result === undefined) {
+            throw new Error(`no package ${alias}`);
+        }
+
+        return result;
+    }
+}
+
+// =====================================================================================================================
+function runScenarios(): void {
+    const plugin: MobulaGetRepoArtifactsStepPlugin = new MobulaGetRepoArtifactsStepPlugin();
+
+    stepNamesThePackageItDownloads(plugin);
+    stepDownloadsThePackageItNamesIntoItsOwnFolder(plugin);
+    stepRefusesAPackageRepositoryThatIsNotMobula(plugin);
+    console.log("All mobula get repo artifacts step scenarios passed.");
+}
+
+// =====================================================================================================================
+function createStep(plugin: MobulaGetRepoArtifactsStepPlugin, instance: Record<string, unknown>): Step<ReleaseSubject> {
+    return plugin.createStepFromJson(
+        {
+            name: "Get schema",
+            targets: {
+                allOf: [],
+                anyOf: [],
+                noneOf: [],
+            },
+            plugin: "mobula-get-repo-artifacts",
+            instance,
+        },
+        OWNER,
+    );
+}
+
+// =====================================================================================================================
+function stepNamesThePackageItDownloads(plugin: MobulaGetRepoArtifactsStepPlugin): void {
+    console.log("1. the step is configured with the logical name of the package it downloads, which it must have");
+
+    assert.deepEqual(createStep(plugin, { package: "database" }).packageAliases(), ["database"]);
+    assert.throws(() => createStep(plugin, {}), /package/);
+    assert.throws(() => createStep(plugin, { package: "database", other: 1 }), /other/);
+    console.log("PASS\n");
+}
+
+// =====================================================================================================================
+function stepDownloadsThePackageItNamesIntoItsOwnFolder(plugin: MobulaGetRepoArtifactsStepPlugin): void {
+    console.log("2. the step downloads the package it names, at the version of the release, into a folder of its own");
+
+    const repository: MobulaPackageRepository = new MobulaPackageRepository(
+        "d0000000-0000-4000-8000-000000000001",
+        "artifacts",
+        "https://mobula.example/v3/index.json",
+        "artifacts",
+    );
+
+    repository.useCredentials(new OneCredential());
+
+    const release: PackagesRelease = new PackagesRelease([
+        {
+            alias: "app",
+            name: "Fixture.App",
+            packageRepository: repository,
+            version: "1.0.0",
+        },
+        {
+            alias: "database",
+            name: "Fixture.Schema",
+            packageRepository: repository,
+            version: "1.0.1-schema",
+        },
+    ]);
+    const command: Command = createStep(plugin, { package: "database" }).command(release);
+
+    assert.equal(command.env.PACKAGE_ID, "Fixture.Schema");
+    assert.equal(command.env.PACKAGE_VERSION, "1.0.1-schema");
+    assert.equal(command.env.PACKAGE_ARTIFACT_URL, repository.packageUrl("Fixture.Schema", "1.0.1-schema"));
+    assert.equal(command.env.ARTIFACT_OUTPUT_PATH, path.join("local-artifact", "database"));
+    assert.equal(command.env.DOWNLOAD_USERNAME, "alice");
+    assert.equal(command.env.DOWNLOAD_PASSWORD, "secret");
+
+    const otherCommand: Command = createStep(plugin, { package: "app" }).command(release);
+
+    assert.equal(otherCommand.env.PACKAGE_ID, "Fixture.App");
+    assert.equal(otherCommand.env.ARTIFACT_OUTPUT_PATH, path.join("local-artifact", "app"));
+    assert.throws(() => createStep(plugin, { package: "nope" }).command(release), /no package nope/);
+    console.log("PASS\n");
+}
+
+// =====================================================================================================================
+class OtherPackageRepository extends PackageRepository { }
+
+// =====================================================================================================================
+function stepRefusesAPackageRepositoryThatIsNotMobula(plugin: MobulaGetRepoArtifactsStepPlugin): void {
+    console.log("3. the step refuses a package that is in a package repository that is not a Mobula one");
+
+    const release: PackagesRelease = new PackagesRelease([
+        {
+            alias: "app",
+            name: "Fixture.App",
+            packageRepository: new OtherPackageRepository("id", "elsewhere"),
+            version: "1.0.0",
+        },
+    ]);
+
+    assert.throws(
+        () => createStep(plugin, { package: "app" }).command(release),
+        /Package repository elsewhere is not a Mobula package repository\./,
+    );
+    console.log("PASS\n");
+}
+
+// the whole run of the package's behaviors is one test until its scenarios are split
+// into tests of their own
+test("all scenarios", async () => {
+    await runScenarios();
+});

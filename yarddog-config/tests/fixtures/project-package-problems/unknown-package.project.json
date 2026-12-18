@@ -1,0 +1,22 @@
+{
+  "id": "b0000000-0000-4000-8000-000000000031",
+  "name": "Unknown Package Project",
+  "packages": {
+    "app": {
+      "name": "fixture-app",
+      "packageRepository": "artifacts"
+    },
+    "database": {
+      "name": "fixture-schema",
+      "packageRepository": "artifacts"
+    }
+  },
+  "processes": {
+    "deploy": "Unknown package process"
+  },
+  "pipeline": "standard",
+  "stages": {
+    "dev": "Dev",
+    "prod": "Prod"
+  }
+}

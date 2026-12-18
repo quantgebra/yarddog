@@ -1,0 +1,45 @@
+<h1>Processes</h1>
+<div class="subtitle">The steps that are run, and the targets each step runs on.</div>
+{{#processes}}
+<section class="panel process-card">
+    <div class="panel-header">
+        <div>
+            <h2>{{name}}</h2>
+            <div class="muted mono-small process-meta">
+                <span>{{> origin-cell}}</span>
+                <span class="meta-sep">&middot;</span>
+                <span>
+                    {{#users}}used by <a href="/projects/{{id}}">{{name}}</a> <span class="muted">({{role}})</span> {{/users}}{{^users}}not used by any project{{/users}}
+                </span>
+            </div>
+        </div>
+        <span class="badge tag">{{stepCount}} step(s)</span>
+    </div>
+    <div class="panel-table">
+    <table>
+        <thead>
+            <tr>
+                <th class="col-num">#</th>
+                <th>Step</th>
+                <th>Runs on targets that</th>
+            </tr>
+        </thead>
+        <tbody>
+        {{#steps}}
+        <tr>
+            <td class="col-num"><span class="step-num">{{number}}</span></td>
+            <td class="row-title">{{name}}</td>
+            <td class="mono-small">{{targetNames}}</td>
+        </tr>
+        {{/steps}}
+        {{^steps}}
+        <tr><td colspan="3" class="note">No steps defined.</td></tr>
+        {{/steps}}
+        </tbody>
+    </table>
+    </div>
+</section>
+{{/processes}}
+{{^processes}}
+<p class="note">No processes.</p>
+{{/processes}}

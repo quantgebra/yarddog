@@ -1,0 +1,8 @@
+{
+  "id": "d0000000-0000-4000-8000-000000000021",
+  "name": "second",
+  "plugin": "quantgebra.package-repository.mobula.MobulaPackageRepositoryPlugin",
+  "instance": {
+    "url": "https://mobula.invalid/nuget/v3/index.json"
+  }
+}

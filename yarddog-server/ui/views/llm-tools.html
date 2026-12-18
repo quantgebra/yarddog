@@ -1,0 +1,258 @@
+<div class="page-head">
+    <div>
+        <h1>LLM tools</h1>
+        <div class="subtitle">
+            Agent skills and the Model Context Protocol (MCP) endpoint shipped with this YardDog server.
+        </div>
+    </div>
+    <div class="page-actions">
+        {{#isAuthenticationEnabled}}<a class="button" href="/account/keys">Manage API keys</a>{{/isAuthenticationEnabled}}
+        <a class="button primary" href="/llm-tools/skills.tar.gz">Download skills (.tar.gz)</a>
+    </div>
+</div>
+
+<div class="hero-card">
+    <div class="hero-top">
+        <div>
+            <div class="hero-badges">
+                <span class="badge tag">Skills + MCP</span>
+                <span class="badge success">Version-matched to this server</span>
+            </div>
+            <p class="hero-note">
+                <strong>Agent skills</strong> teach coding agents (Claude Code, Antigravity, Kimi Code) how to author
+                and validate YardDog configuration repositories, run <code>config-tool</code>, and administer or
+                troubleshoot a YardDog server. <strong>The MCP endpoint</strong> gives any MCP client live,
+                permission-scoped tools against this running server to inspect projects, package versions, releases,
+                deployments, and masked step logs—or to create releases and queue deployments.
+            </p>
+        </div>
+    </div>
+    <div class="meta-strip">
+        <div>
+            <div class="meta-label">Shipped skills</div>
+            <div class="meta-value mono">{{skillCount}} skill(s)</div>
+        </div>
+        <div>
+            <div class="meta-label">Skills archive API</div>
+            <div class="meta-value mono-small">{{address}}/api/skills.tar.gz</div>
+        </div>
+        <div>
+            <div class="meta-label">MCP endpoint</div>
+            <div class="meta-value mono-small">{{mcpUrl}}</div>
+        </div>
+        <div>
+            <div class="meta-label">Authentication</div>
+            <div class="meta-value mono-small">
+                {{#isAuthenticationEnabled}}~/.config/yarddog/credentials.env (<a href="/account/keys">API keys</a>){{/isAuthenticationEnabled}}
+                {{^isAuthenticationEnabled}}None{{/isAuthenticationEnabled}}
+            </div>
+        </div>
+    </div>
+</div>
+
+{{#isAuthenticationEnabled}}
+<div class="panel">
+    <div class="panel-header">
+        <h2>Store your API key once in ~/.config/yarddog/credentials.env</h2>
+        <div class="panel-actions">
+            <a class="button small" href="/account/keys">Create or revoke API keys</a>
+        </div>
+    </div>
+    <div class="panel-body">
+        <p class="note">
+            Keeping <code>YARDDOG_API_KEY</code> in an owner-only file lets you copy and run the skill-update and CLI
+            commands below directly without editing placeholders or putting secrets into your shell history:
+        </p>
+        <div class="log-header">
+            <div class="log-title">One-time workstation setup (replace yd_… with your key)</div>
+            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+        </div>
+        <pre class="log">{{credentialsFileSnippet}}</pre>
+    </div>
+</div>
+{{/isAuthenticationEnabled}}
+
+<div class="section-head">
+    <h2>1. Agent skills</h2>
+    <span class="badge tag">{{skillCount}} skill(s)</span>
+</div>
+<p class="note">
+    Skills are plain Markdown runbooks (<code>SKILL.md</code> plus progressive-disclosure <code>references/</code>)
+    stored on your workstation. Only each skill's short description sits in the model's prompt until you ask about
+    YardDog. Downloading them from this server guarantees the schemas and plugin documentation match what this server
+    runs.
+</p>
+
+<div class="ssh-key-list">
+    {{#skills}}
+    <div class="ssh-key-item">
+        <div class="ssh-key-icon-col">
+            <span class="ssh-key-icon is-active" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                </svg>
+            </span>
+            <span class="ssh-key-kind-pill">SKILL</span>
+        </div>
+        <div class="ssh-key-body">
+            <div class="ssh-key-title">
+                <span class="ssh-key-name mono">{{name}}</span>
+                <span class="badge tag">{{fileCount}} file(s)</span>
+            </div>
+            <p class="hero-note">{{description}}</p>
+            <div class="ssh-key-meta">
+                {{#archiveFiles}}<code>{{.}}</code> {{/archiveFiles}}
+            </div>
+        </div>
+    </div>
+    {{/skills}}
+    {{^hasSkills}}
+    <div class="ssh-key-empty note">No skills are packaged on this server.</div>
+    {{/hasSkills}}
+</div>
+
+<div class="panel">
+    <div class="panel-header">
+        <h2>Install and symlink skills globally</h2>
+        <div class="panel-actions">
+            <a class="button small" href="/llm-tools/skills.tar.gz">Download yarddog-skills.tar.gz</a>
+        </div>
+    </div>
+    <div class="panel-body">
+        <p class="note">
+            Unpack the skills into <code>~/.agents/skills</code>—either straight from the API or after clicking
+            <strong>Download skills (.tar.gz)</strong> above. Kimi Code reads this directory directly. Link the skills
+            into Claude Code and Antigravity with the commands below:
+        </p>
+        <div class="log-header">
+            <div class="log-title">Option A — Download and unpack with curl (re-run anytime after server upgrades)</div>
+            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+        </div>
+        <pre class="log">{{curlInstallSnippet}}</pre>
+
+        <div class="log-header">
+            <div class="log-title">Option B — Unpack the browser download</div>
+            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+        </div>
+        <pre class="log">{{tarExtractSnippet}}</pre>
+
+        <div class="log-header">
+            <div class="log-title">Symlink into Claude Code and Antigravity</div>
+            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+        </div>
+        <pre class="log">{{symlinkSnippet}}</pre>
+    </div>
+</div>
+
+<div class="section-head">
+    <h2>2. Streamable HTTP MCP server</h2>
+    <span class="badge tag">{{mcpToolCount}} tool(s)</span>
+</div>
+<p class="note">
+    This server hosts a stateless <strong>Streamable HTTP</strong> MCP endpoint at <code>{{mcpUrl}}</code>. Upgrading
+    YardDog upgrades its MCP tools automatically.
+    {{#isAuthenticationEnabled}}
+    Authenticate with a personal or service-account API key created on <a href="/account/keys">API keys</a>. Personal
+    keys inherit your direct roles and the mapped roles of your latest OIDC login; for least-privilege or shared access,
+    create a service account (for example in <code>global-viewers</code>, or scoped to
+    <code>project:&lt;name&gt;</code> and <code>environment:&lt;name&gt;</code>).
+    {{/isAuthenticationEnabled}}
+    {{^isAuthenticationEnabled}}
+    Authentication is disabled on this server, so the client configuration needs no API key.
+    {{/isAuthenticationEnabled}}
+</p>
+
+<div class="panel">
+    <div class="panel-header">
+        <h2>Connect your MCP client</h2>
+        {{#isAuthenticationEnabled}}
+        <div class="panel-actions">
+            <a class="button small" href="/account/keys">Create or revoke API keys</a>
+        </div>
+        {{/isAuthenticationEnabled}}
+    </div>
+    <div class="panel-body">
+        <div class="log-header">
+            <div class="log-title">Claude Code — CLI one-liner</div>
+            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+        </div>
+        <pre class="log">{{claudeCliSnippet}}</pre>
+
+        <div class="log-header">
+            <div class="log-title">Claude Code — ~/.claude.json or .mcp.json</div>
+            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+        </div>
+        <pre class="log">{{claudeJsonSnippet}}</pre>
+
+        {{#isAuthenticationEnabled}}
+        <p class="note">
+            For Kimi Code, export <code>YARDDOG_API_KEY</code> from <code>~/.config/yarddog/credentials.env</code> in
+            your shell profile (or before starting <code>kimi</code>). Its configuration refers to that variable instead
+            of storing the token in <code>mcp.json</code>.
+        </p>
+        <div class="log-header">
+            <div class="log-title">Kimi Code — Load YARDDOG_API_KEY from ~/.config/yarddog/credentials.env</div>
+            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+        </div>
+        <pre class="log">{{kimiEnvSnippet}}</pre>
+        {{/isAuthenticationEnabled}}
+
+        <div class="log-header">
+            <div class="log-title">Kimi Code — ~/.kimi-code/mcp.json</div>
+            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+        </div>
+        <pre class="log">{{kimiJsonSnippet}}</pre>
+        <p class="note">Use <code>/mcp</code> in Kimi Code to check the connection.</p>
+
+        <div class="log-header">
+            <div class="log-title">Antigravity — ~/.gemini/config/mcp_config.json</div>
+            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+        </div>
+        <pre class="log">{{streamableHttpJsonSnippet}}</pre>
+    </div>
+</div>
+
+<div class="section-head">
+    <h2>MCP tools exposed by this server</h2>
+    <span class="badge tag">{{mcpToolCount}} tool(s)</span>
+</div>
+
+<div class="filter-bar" data-filter-table="mcp-tools-table">
+    <label>Search
+        <input type="search" data-filter-query placeholder="Tool name, permission, or description...">
+    </label>
+    <label>Mode
+        <select data-filter-attr="mode">
+            <option value="">any</option>
+            <option value="read">read-only</option>
+            <option value="write">write</option>
+        </select>
+    </label>
+</div>
+
+<div class="table-wrap">
+<table id="mcp-tools-table">
+    <thead>
+        <tr>
+            <th>Tool</th>
+            <th>Mode</th>
+            <th>Required permission</th>
+            <th>What it does</th>
+        </tr>
+    </thead>
+    <tbody>
+    {{#mcpTools}}
+    <tr data-mode="{{modeAttr}}">
+        <td class="mono-small"><code>{{name}}</code></td>
+        <td>
+            {{#isReadOnly}}<span class="badge tag">read-only</span>{{/isReadOnly}}
+            {{^isReadOnly}}<span class="badge running">write</span>{{/isReadOnly}}
+        </td>
+        <td class="mono-small">{{permissionLabel}}</td>
+        <td>{{description}}</td>
+    </tr>
+    {{/mcpTools}}
+    </tbody>
+</table>
+</div>

@@ -1,0 +1,209 @@
+<div class="breadcrumb">
+    <a href="/targets">Targets</a> &rsaquo; <span>{{name}}</span>
+</div>
+
+<div class="hero-card">
+    <div class="hero-top">
+        <div>
+            <div class="hero-badges">
+                <span class="badge kind-{{kind}}">{{kind}} target</span>
+                {{#ssh}}
+                {{#isTrusted}}{{^isCredentialMissing}}<span class="badge success">ssh ready</span>{{/isCredentialMissing}}{{/isTrusted}}
+                {{#isCredentialMissing}}<span class="badge failure">missing ssh key</span>{{/isCredentialMissing}}
+                {{^isTrusted}}{{^problem}}<span class="badge running">host not trusted</span>{{/problem}}{{/isTrusted}}
+                {{/ssh}}
+            </div>
+            <h1>{{name}}</h1>
+            <div class="subtitle mono-small">{{type}} &middot; {{id}}</div>
+        </div>
+        {{#ssh}}
+        <div class="page-actions">
+            {{^problem}}
+            <a class="button{{#isTrusted}}{{^isCredentialMissing}} small{{/isCredentialMissing}}{{/isTrusted}}{{^isTrusted}} primary{{/isTrusted}}" href="/admin/ssh/targets/{{id}}/host?next={{encodedReturnTo}}">
+                {{#isTrusted}}Check host key{{/isTrusted}}{{^isTrusted}}Check &amp; trust host key{{/isTrusted}}
+            </a>
+            <form method="post" action="/admin/ssh/targets/{{id}}/test" class="inline">
+                <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                <input type="hidden" name="returnTo" value="{{returnTo}}">
+                <button>Try a login</button>
+            </form>
+            {{/problem}}
+        </div>
+        {{/ssh}}
+    </div>
+
+    <div class="meta-strip">
+        <div class="meta-cell">
+            <div class="meta-label">Work directory</div>
+            <div class="meta-value"><code>{{workDirectory}}</code></div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Environments</div>
+            <div class="meta-value">
+                {{#environmentNames}}<span class="badge tag">{{.}}</span>{{/environmentNames}}
+                {{^environmentNames}}<span class="muted">none</span>{{/environmentNames}}
+            </div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Tags</div>
+            <div class="meta-value">
+                {{#tags}}<span class="badge tag">{{.}}</span>{{/tags}}
+                {{^tags}}<span class="muted">none</span>{{/tags}}
+            </div>
+        </div>
+        <div class="meta-cell">
+            <div class="meta-label">Defined in</div>
+            <div class="meta-value">{{> origin-cell}}</div>
+        </div>
+    </div>
+</div>
+
+{{#sshError}}<p class="error">{{.}}</p>{{/sshError}}
+{{#sshNotice}}<p class="notice">{{.}}</p>{{/sshNotice}}
+
+{{#ssh}}
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>SSH authentication &amp; host trust</h2>
+            <div class="muted mono-small">{{destination}}{{^problem}} port {{port}}{{/problem}}</div>
+        </div>
+        <a class="button small" href="/admin/ssh">Manage all SSH keys &rarr;</a>
+    </div>
+    {{#problem}}
+    <div class="panel-body"><p class="error">{{.}}</p></div>
+    {{/problem}}
+    {{^problem}}
+    <div class="two-col panel-body">
+        <div class="subcard">
+            <div class="subcard-head">
+                <span class="meta-label">Client key</span>
+                {{#isCredentialMissing}}<span class="badge failure">there is no such key</span>{{/isCredentialMissing}}
+                {{^isCredentialMissing}}<span class="badge success">key present</span>{{/isCredentialMissing}}
+            </div>
+            <div class="mono-strong">
+                {{credentialName}} {{#isDefaultUsed}}<span class="muted">(the default)</span>{{/isDefaultUsed}}
+            </div>
+            {{#isCredentialMissing}}
+            <p class="note">Create this key so YardDog can authenticate to this target over SSH.</p>
+            <form method="post" action="/admin/ssh/keys" class="inline">
+                <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                <input type="hidden" name="name" value="{{credentialName}}">
+                <input type="hidden" name="returnTo" value="{{returnTo}}">
+                <button class="primary">Make "{{credentialName}}" key</button>
+            </form>
+            {{/isCredentialMissing}}
+            {{^isCredentialMissing}}
+            <p class="note">Place the public key from <a href="/admin/ssh">SSH</a> in the remote user's <code>authorized_keys</code>.</p>
+            {{/isCredentialMissing}}
+        </div>
+
+        <div class="subcard">
+            <div class="subcard-head">
+                <span class="meta-label">Host fingerprint</span>
+                {{#isTrusted}}<span class="badge success">trusted</span>{{/isTrusted}}
+                {{^isTrusted}}<span class="badge running">not trusted yet</span>{{/isTrusted}}
+            </div>
+            <div class="mono-strong">{{hostSpec}}</div>
+            {{#trusted}}<div class="mono-small"><code>{{.}}</code></div>{{/trusted}}
+            {{^trusted}}<p class="note">Inspect and trust the host's fingerprint before deploying to it.</p>{{/trusted}}
+            <div class="subcard-actions">
+                <a class="button small{{^isTrusted}} primary{{/isTrusted}}" href="/admin/ssh/targets/{{id}}/host?next={{encodedReturnTo}}">Check the host key</a>
+                <form method="post" action="/admin/ssh/targets/{{id}}/test" class="inline">
+                    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                    <input type="hidden" name="returnTo" value="{{returnTo}}">
+                    <button class="small">Try a login</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {{/problem}}
+</section>
+{{/ssh}}
+
+<h2>Deployed inventory</h2>
+<p class="note">Latest deployment of each project and environment that ran steps on this target.</p>
+<div class="table-wrap">
+<table>
+    <thead>
+        <tr>
+            <th>Project</th><th>Environment</th><th>Version</th><th>Status</th><th>Deployed</th><th>By</th><th></th>
+        </tr>
+    </thead>
+    <tbody>
+    {{#inventory}}
+    <tr>
+        <td>
+            {{#projectId}}<a href="/projects/{{.}}">{{projectName}}</a>{{/projectId}}
+            {{^projectId}}{{projectName}}{{/projectId}}
+            {{#packagesSummary}}<div class="muted mono-small">{{.}}</div>{{/packagesSummary}}
+        </td>
+        <td>{{environmentName}} <span class="muted">({{stage}})</span></td>
+        <td class="mono">
+            {{#version}}<a href="/releases/{{releaseId}}">{{.}}</a>{{/version}}
+            {{^version}}<span class="muted">-</span>{{/version}}
+        </td>
+        <td><span class="badge {{status}}">{{status}}</span></td>
+        <td class="mono-small">{{#requested}}{{> time}}{{/requested}}</td>
+        <td>{{requestedByName}}</td>
+        <td><a class="button small" href="/deployments/{{id}}">Logs</a></td>
+    </tr>
+    {{/inventory}}
+    {{^inventory}}
+    <tr><td colspan="7" class="note">Nothing has been deployed to this target yet.</td></tr>
+    {{/inventory}}
+    </tbody>
+</table>
+</div>
+
+<h2>Deployment history</h2>
+<div class="table-wrap">
+<table>
+    <thead>
+        <tr>
+            <th>Status</th><th>Project</th><th>Version</th><th>Environment</th><th>Steps</th><th>Requested</th><th>Took</th>
+        </tr>
+    </thead>
+    <tbody>
+    {{#history}}
+    <tr>
+        <td><a href="/deployments/{{id}}"><span class="badge {{status}}">{{status}}</span></a></td>
+        <td>
+            <a href="/deployments/{{id}}">{{projectName}}</a>
+        </td>
+        <td class="mono">{{#version}}{{.}}{{/version}}{{^version}}<span class="muted">-</span>{{/version}}</td>
+        <td>{{environmentName}} <span class="muted">({{stage}})</span></td>
+        <td class="mono-small">{{stepsOnTarget}}</td>
+        <td class="mono-small">{{#requested}}{{> time}}{{/requested}}</td>
+        <td class="mono-small">{{took}}</td>
+    </tr>
+    {{/history}}
+    {{^history}}
+    <tr><td colspan="7" class="note">No deployments have run on this target yet.</td></tr>
+    {{/history}}
+    </tbody>
+</table>
+</div>
+
+<h2>Recent step runs</h2>
+<div class="table-wrap">
+<table>
+    <thead>
+        <tr><th>Status</th><th>Step</th><th>Process run</th><th>Started</th><th>Took</th></tr>
+    </thead>
+    <tbody>
+    {{#recentSteps}}
+    <tr>
+        <td><span class="badge {{status}}">{{status}}</span></td>
+        <td>{{stepName}}</td>
+        <td class="mono-small"><a href="/process-runs/{{runId}}">{{runId}}</a></td>
+        <td class="mono-small">{{#started}}{{> time}}{{/started}}</td>
+        <td class="mono-small">{{took}}</td>
+    </tr>
+    {{/recentSteps}}
+    {{^recentSteps}}
+    <tr><td colspan="5" class="note">No steps have run on this target yet.</td></tr>
+    {{/recentSteps}}
+    </tbody>
+</table>
+</div>

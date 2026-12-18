@@ -1,0 +1,47 @@
+{
+  "name": "yarddog",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "YardDog deployment automation server monorepo: configuration model, plugins, CLI tools, execution runtime, and HTTP/MCP server",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/quantgebra/yarddog.git"
+  },
+  "homepage": "https://github.com/quantgebra/yarddog#readme",
+  "bugs": {
+    "url": "https://github.com/quantgebra/yarddog/issues"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "pnpm --filter @quantgebra/yarddog-config run build && pnpm --filter @quantgebra/yarddog-plugins run build && pnpm --filter @quantgebra/yarddog-config-tool run build && pnpm --filter @quantgebra/yarddog-runtime run build && pnpm --filter @quantgebra/yarddog-skills run build && pnpm --filter @quantgebra/yarddog-server run build",
+    "check": "tsc --noEmit && depcruise yarddog-config/src yarddog-plugins/src yarddog-config-tool/src yarddog-runtime/src yarddog-skills/src yarddog-server/src",
+    "daemon": "tsx yarddog-server/src/Main.ts",
+    "config-tool": "tsx yarddog-config-tool/src/ConfigTool.ts",
+    "auth-tool": "tsx yarddog-server/src/AuthToolMain.ts",
+    "skills-tool": "tsx yarddog-skills/src/SkillsTool.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@quantgebra/yarddog-config": "workspace:*",
+    "@quantgebra/yarddog-config-tool": "workspace:*",
+    "@quantgebra/yarddog-plugins": "workspace:*",
+    "@quantgebra/yarddog-server": "workspace:*",
+    "@quantgebra/yarddog-skills": "workspace:*"
+  },
+  "devDependencies": {
+    "@mikro-orm/core": "^7.2.15",
+    "@mikro-orm/postgresql": "^7.2.15",
+    "@mikro-orm/sqlite": "^7.2.15",
+    "@types/node": "^25.9.2",
+    "dependency-cruiser": "^18.5.0",
+    "tsx": "^4.22.4",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.5"
+  },
+  "packageManager": "pnpm@10.13.1"
+}

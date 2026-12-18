@@ -1,0 +1,69 @@
+<h1>Deployments</h1>
+<div class="subtitle">The most recent deployments, the latest first (at most {{limit}}).</div>
+<form class="filters" method="get" action="/deployments">
+    <label>Status
+        <select name="status" data-autosubmit>
+            {{#statuses}}
+            <option value="{{value}}"{{#isSelected}} selected{{/isSelected}}>{{label}}</option>
+            {{/statuses}}
+        </select>
+    </label>
+    <label>Project
+        <select name="projectId" data-autosubmit>
+            {{#projects}}
+            <option value="{{value}}"{{#isSelected}} selected{{/isSelected}}>{{label}}</option>
+            {{/projects}}
+        </select>
+    </label>
+    <label>Environment
+        <select name="environmentId" data-autosubmit>
+            {{#environments}}
+            <option value="{{value}}"{{#isSelected}} selected{{/isSelected}}>{{label}}</option>
+            {{/environments}}
+        </select>
+    </label>
+    <noscript><button>Show</button></noscript>
+</form>
+<div class="filter-bar" data-filter-table="deployments-table">
+    <label style="flex: 1; min-width: 240px;">Quick filter
+        <input type="search" data-filter-query placeholder="Project, version, environment, or requester...">
+    </label>
+</div>
+<div class="table-wrap">
+<table id="deployments-table">
+    <thead>
+        <tr>
+            <th>Status</th><th>Project</th><th>Version</th><th>Environment</th><th></th>
+            <th>Requested</th><th>By</th><th>Took</th>
+        </tr>
+    </thead>
+    <tbody>
+    {{#deployments}}
+    <tr>
+        <td><span class="badge {{status}}">{{status}}</span></td>
+        <td>
+            <a href="/deployments/{{id}}">
+                {{#project.name}}{{.}}{{/project.name}}
+                {{^project.name}}{{project.id}} <span class="muted">(no longer configured)</span>{{/project.name}}
+            </a>
+        </td>
+        <td>{{#version}}{{.}}{{/version}}{{^version}}<span class="muted">-</span>{{/version}}</td>
+        <td>
+            {{#environment.name}}{{.}}{{/environment.name}}
+            {{^environment.name}}
+            {{environment.id}} <span class="muted">(no longer configured)</span>
+            {{/environment.name}}
+            <span class="muted">({{stage}})</span>
+        </td>
+        <td>{{#isOutOfOrder}}<span class="badge tag">out of order</span>{{/isOutOfOrder}}</td>
+        <td>{{#requested}}{{> time}}{{/requested}}</td>
+        <td>{{requestedByName}}</td>
+        <td>{{took}}</td>
+    </tr>
+    {{/deployments}}
+    {{^deployments}}
+    <tr><td colspan="8" class="note">No deployments.</td></tr>
+    {{/deployments}}
+    </tbody>
+</table>
+</div>

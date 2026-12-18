@@ -1,0 +1,18 @@
+{
+  "id": "c0000000-0000-4000-8000-000000000008",
+  "name": "Fixture process",
+  "steps": [
+    {
+      "name": "Say hello",
+      "targets": {
+        "allOf": [
+          "no-such-tag"
+        ]
+      },
+      "plugin": "quantgebra.step.script.ScriptStepPlugin",
+      "instance": {
+        "scriptPath": "steps/hello/step.sh"
+      }
+    }
+  ]
+}

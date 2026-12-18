@@ -1,0 +1,29 @@
+<div class="release-next-list">
+    {{#hasActive}}
+    {{#activeStages}}
+    <div class="release-next-item">
+        <a href="/deployments/{{deploymentId}}"><span class="badge {{status}}">{{status}}: {{stage}}</span></a>
+        <span class="muted mono-small">{{environmentName}}</span>
+    </div>
+    {{/activeStages}}
+    {{/hasActive}}
+    {{^hasActive}}
+    {{#isComplete}}
+    <span class="badge success">complete</span>
+    {{/isComplete}}
+    {{^isComplete}}
+    {{#hasNext}}
+    {{#nextStages}}
+    <div class="release-next-item">
+        <span class="row-title">{{stage}}</span>
+        <span class="muted mono-small">{{environmentName}}</span>
+        {{#hasFailedLastTime}}<span class="badge failure">retry</span>{{/hasFailedLastTime}}
+    </div>
+    {{/nextStages}}
+    {{/hasNext}}
+    {{^hasNext}}
+    <span class="muted">-</span>
+    {{/hasNext}}
+    {{/isComplete}}
+    {{/hasActive}}
+</div>

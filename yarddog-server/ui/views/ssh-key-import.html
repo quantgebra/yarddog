@@ -1,0 +1,77 @@
+<div class="breadcrumb">
+    <a href="/admin/ssh">SSH</a> &rsaquo; <span>Import SSH key</span>
+</div>
+
+<div class="form-page">
+    <div class="form-page-head">
+        <h1>Import SSH key</h1>
+        <div class="form-tabs" role="tablist">
+            <a class="form-tab" href="/admin/ssh/keys/new">Generate new key</a>
+            <a class="form-tab current" href="/admin/ssh/keys/import" aria-current="page">Import existing key</a>
+        </div>
+    </div>
+
+    {{#error}}<p class="error">{{.}}</p>{{/error}}
+
+    <p class="note">
+        The private key is kept on this server as a file that only the server can read, and is never shown again. It
+        must not have a passphrase, since nobody is there to type it. The public key is derived from it automatically;
+        you may also provide it, and it must match.
+    </p>
+
+    <form method="post" action="/admin/ssh/keys/import" class="form-stack">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+        <div class="form-field">
+            <label for="ssh-import-name">Key name</label>
+            <input
+                id="ssh-import-name"
+                name="name"
+                value="{{name}}"
+                required
+                autofocus
+                pattern="[a-z0-9][a-z0-9-]*"
+                placeholder="default, payroll, or prod-web"
+            >
+            <div class="form-hint">
+                Lowercase letters, digits, and dashes. Targets reference this name as their <code>credential</code>.
+            </div>
+        </div>
+        <div class="form-field">
+            <label for="ssh-import-private">Private key</label>
+            <textarea
+                id="ssh-import-private"
+                name="privateKey"
+                rows="9"
+                required
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
+            ></textarea>
+            <div class="form-file-row">
+                <label class="form-file-label">
+                    Load from file <input type="file" data-fill-from-file="privateKey">
+                </label>
+            </div>
+        </div>
+        <div class="form-field">
+            <label for="ssh-import-public">Public key <span class="muted">(optional)</span></label>
+            <textarea
+                id="ssh-import-public"
+                name="publicKey"
+                rows="3"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Begins with 'ssh-ed25519', 'ssh-rsa', or 'ecdsa-sha2-nistp256'"
+            ></textarea>
+            <div class="form-file-row">
+                <label class="form-file-label">
+                    Load from file <input type="file" data-fill-from-file="publicKey">
+                </label>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button class="primary">Import SSH key</button>
+            <a class="button" href="/admin/ssh">Cancel</a>
+        </div>
+    </form>
+</div>

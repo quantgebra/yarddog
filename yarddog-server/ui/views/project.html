@@ -1,0 +1,162 @@
+<div class="breadcrumb">
+    <a href="/projects">Projects</a> &rsaquo; <span>{{name}}</span>
+</div>
+
+<div class="hero-card">
+    <div class="hero-top">
+        <div>
+            <div class="hero-badges">
+                <span class="badge tag">pipeline: {{pipelineName}}</span>
+            </div>
+            <h1>{{name}}</h1>
+            <div class="subtitle mono-small">Project {{id}} &middot; {{> origin-cell}}</div>
+        </div>
+        <div class="page-actions">
+            {{#canMakeReleases}}
+            <a class="button primary" href="/releases/new?projectId={{id}}">Make a release</a>
+            {{/canMakeReleases}}
+            <a class="button small" href="/releases?projectId={{id}}">All releases</a>
+            <a class="button small" href="/deployments?projectId={{id}}">All deployments</a>
+        </div>
+    </div>
+</div>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>Stages</h2>
+        <a class="button small" href="/pipelines">View pipeline graph &rarr;</a>
+    </div>
+    <div class="panel-body">
+        <div class="stages">
+            {{#stages}}
+            <div class="stage">
+                <div class="stage-kicker">{{name}}</div>
+                <div class="stage-env">{{environmentName}}</div>
+                <div class="muted mono-small">{{#isFirst}}first stage{{/isFirst}}{{^isFirst}}after {{after}}{{/isFirst}}</div>
+            </div>
+            {{/stages}}
+        </div>
+    </div>
+</section>
+
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Packages</h2>
+            <span class="badge tag">{{packageCount}}</span>
+        </div>
+        <div class="panel-table">
+        <table>
+            <thead><tr><th>Alias</th><th>Package</th><th>Repository</th></tr></thead>
+            <tbody>
+                {{#packages}}
+                <tr>
+                    <td class="mono-small">{{alias}}</td>
+                    <td class="mono-strong"><a href="{{versionsPath}}">{{name}}</a></td>
+                    <td class="mono-small"><a href="/package-repositories/{{repositoryId}}">{{repositoryName}}</a></td>
+                </tr>
+                {{/packages}}
+                {{^packages}}
+                <tr><td colspan="3" class="note">No packages configured.</td></tr>
+                {{/packages}}
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Processes</h2>
+            <a class="button small" href="/processes">All processes &rarr;</a>
+        </div>
+        <div class="panel-table">
+        <table>
+            <thead><tr><th>Role</th><th>Process</th><th>Steps</th></tr></thead>
+            <tbody>
+                {{#processes}}
+                <tr>
+                    <td class="mono-small">{{role}}</td>
+                    <td class="row-title"><a href="/processes">{{name}}</a></td>
+                    <td><span class="badge tag">{{stepCount}} step(s)</span></td>
+                </tr>
+                {{/processes}}
+                {{^processes}}
+                <tr><td colspan="3" class="note">No processes configured.</td></tr>
+                {{/processes}}
+            </tbody>
+        </table>
+        </div>
+    </section>
+</div>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>Releases</h2>
+        <a href="/releases?projectId={{id}}">All releases of this project &rarr;</a>
+    </div>
+    <div class="panel-table">
+    <table>
+        <thead>
+            <tr>
+                <th>Release</th>
+                <th>Pipeline progress</th>
+                <th>Next stage</th>
+                <th>Made</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {{#releases}}
+        <tr>
+            <td>
+                <div class="mono-strong"><a href="/releases/{{id}}">{{version}}</a></div>
+                {{#packagesSummary}}<div class="muted mono-small">{{.}}</div>{{/packagesSummary}}
+                {{#note}}<div class="muted release-note">{{.}}</div>{{/note}}
+            </td>
+            <td>{{#progress}}{{> release-progress}}{{/progress}}</td>
+            <td>{{#progress}}{{> release-next}}{{/progress}}</td>
+            <td>
+                <div class="mono-small">{{#created}}{{> time}}{{/created}}</div>
+                <div class="muted">by {{createdByName}}</div>
+            </td>
+            <td class="cell-right">
+                {{#canDeployNext}}
+                <a class="button small primary" href="/releases/{{id}}/deploy">Deploy</a>
+                {{/canDeployNext}}
+                {{^canDeployNext}}
+                <a class="button small" href="/releases/{{id}}">Open</a>
+                {{/canDeployNext}}
+            </td>
+        </tr>
+        {{/releases}}
+        {{^releases}}
+        <tr><td colspan="5" class="note">No release has been made yet.</td></tr>
+        {{/releases}}
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<div class="section-head">
+    <h2>Latest deployments</h2>
+    <a href="/deployments?projectId={{id}}">All deployments of this project &rarr;</a>
+</div>
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Status</th><th>Version</th><th>Environment</th><th>Requested</th><th>Took</th></tr></thead>
+    <tbody>
+    {{#deployments}}
+    <tr>
+        <td><span class="badge {{status}}">{{status}}</span></td>
+        <td class="mono-strong"><a href="/deployments/{{id}}">{{version}}</a></td>
+        <td>{{environmentName}}</td>
+        <td class="mono-small">{{#requested}}{{> time}}{{/requested}}</td>
+        <td class="mono-small">{{took}}</td>
+    </tr>
+    {{/deployments}}
+    {{^deployments}}
+    <tr><td colspan="5" class="note">Nothing has been deployed yet.</td></tr>
+    {{/deployments}}
+    </tbody>
+</table>
+</div>

@@ -1,0 +1,78 @@
+name: "Create YardDog Release"
+description: "Register a digest-pinned YardDog release (and optionally trigger a deployment) from GitHub Actions."
+
+inputs:
+  yarddog-url:
+    description: "Base URL of the YardDog server (for example https://yarddog.example.com)."
+    required: true
+  api-key:
+    description: "YardDog API key (yd_...) with deploy permission on the project."
+    required: true
+  project:
+    description: "YardDog project name (for example 'PackRat to Docker') or project UUID."
+    required: true
+  packages:
+    description: "Package versions as alias=version lines/commas (for example 'app=1.0.0-42-abc1234') or JSON object."
+    required: true
+  digests:
+    description: "Optional package digests as alias=sha256:... (or a single sha256:... when packages has one entry)."
+    required: false
+    default: ""
+  version:
+    description: "Optional release version label (defaults to the primary package's clean version tag)."
+    required: false
+    default: ""
+  note:
+    description: "Optional release note."
+    required: false
+    default: ""
+  deploy-to:
+    description: "Optional environment name, pipeline stage name, or environment UUID to immediately deploy to."
+    required: false
+    default: ""
+  deploy-note:
+    description: "Optional deployment note when deploy-to is set."
+    required: false
+    default: ""
+  ignore-existing:
+    description: "Set to 'true' to treat an existing release version (HTTP 409) as idempotent success on workflow re-runs."
+    required: false
+    default: "false"
+
+outputs:
+  release-id:
+    description: "UUID of the created (or existing) YardDog release."
+    value: ${{ steps.run.outputs.release_id }}
+  release-version:
+    description: "Version label of the YardDog release."
+    value: ${{ steps.run.outputs.release_version }}
+  release-url:
+    description: "Web UI URL of the YardDog release."
+    value: ${{ steps.run.outputs.release_url }}
+  deployment-id:
+    description: "UUID of the queued deployment when deploy-to is set."
+    value: ${{ steps.run.outputs.deployment_id }}
+  deployment-url:
+    description: "Web UI URL of the queued deployment when deploy-to is set."
+    value: ${{ steps.run.outputs.deployment_url }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Register release in YardDog
+      id: run
+      shell: bash
+      env:
+        INPUT_YARDDOG_URL: ${{ inputs.yarddog-url }}
+        INPUT_API_KEY: ${{ inputs.api-key }}
+        INPUT_PROJECT: ${{ inputs.project }}
+        INPUT_PACKAGES: ${{ inputs.packages }}
+        INPUT_DIGESTS: ${{ inputs.digests }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_NOTE: ${{ inputs.note }}
+        INPUT_DEPLOY_TO: ${{ inputs.deploy-to }}
+        INPUT_DEPLOY_NOTE: ${{ inputs.deploy-note }}
+        INPUT_IGNORE_EXISTING: ${{ inputs.ignore-existing }}
+      run: |
+        echo "::add-mask::${INPUT_API_KEY}"
+        node "${{ github.action_path }}/create-release.mjs"

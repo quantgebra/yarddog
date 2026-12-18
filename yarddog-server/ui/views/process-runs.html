@@ -1,0 +1,33 @@
+<h1>Process runs</h1>
+<div class="subtitle">
+    The most recent runs of processes, with or without a deployment (at most {{limit}}).
+</div>
+<form class="filters" method="get" action="/process-runs">
+    <label>Status
+        <select name="status" data-autosubmit>
+            {{#statuses}}
+            <option value="{{value}}"{{#isSelected}} selected{{/isSelected}}>{{label}}</option>
+            {{/statuses}}
+        </select>
+    </label>
+    <noscript><button>Show</button></noscript>
+</form>
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Status</th><th>Process</th><th>Asked by</th><th>Started</th><th>Took</th></tr></thead>
+    <tbody>
+    {{#runs}}
+    <tr>
+        <td><span class="badge {{status}}">{{status}}</span></td>
+        <td><a href="/process-runs/{{runId}}">{{processName}}</a></td>
+        <td>{{source}}</td>
+        <td>{{#started}}{{> time}}{{/started}}</td>
+        <td>{{took}}</td>
+    </tr>
+    {{/runs}}
+    {{^runs}}
+    <tr><td colspan="5" class="note">No process runs.</td></tr>
+    {{/runs}}
+    </tbody>
+</table>
+</div>

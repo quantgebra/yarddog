@@ -1,0 +1,147 @@
+<div class="breadcrumb">
+    <a href="/admin/auth">Authentication</a> &rsaquo; <span>Claim inspection ({{providerName}})</span>
+</div>
+
+<div class="page-head">
+    <div class="page-head-text">
+        <h1>OIDC claim inspection — {{providerLabel}}</h1>
+        <div class="subtitle">
+            Dry-run verification using the registered callback <code>/auth/oidc/{{providerName}}/callback</code>. Your current administrator session was not changed.
+        </div>
+    </div>
+    <div class="page-actions">
+        <a class="button" href="/admin/auth/providers/{{providerName}}/edit">Edit provider</a>
+        <a class="button" href="/auth/oidc/{{providerName}}/inspect">Run test again</a>
+        <a class="button primary" href="/admin/auth">Back to Authentication</a>
+    </div>
+</div>
+
+{{#hasFailed}}
+<div class="panel">
+    <div class="panel-header">
+        <h2>Token verification failed</h2>
+        <span class="badge failure">Failed</span>
+    </div>
+    <div class="panel-body">
+        <p class="error">{{failureDetail}}</p>
+        <div class="perm-check-list" style="margin-top: 14px;">
+            <div class="perm-line">
+                <span class="badge running">CHECK</span>
+                <span>Ensure the Redirect URI registered in your IdP matches <code>/auth/oidc/{{providerName}}/callback</code> on this server's exact origin.</span>
+            </div>
+            <div class="perm-line">
+                <span class="badge running">CHECK</span>
+                <span>Verify the Client ID and Client Secret match a Confidential OAuth2/OIDC client, and leave JWE token encryption disabled so YardDog can verify signed JWT ID tokens.</span>
+            </div>
+            <div class="perm-line">
+                <span class="badge running">CHECK</span>
+                <span>Verify the configured Issuer URL exactly matches the <code>iss</code> claim in <code>&lt;issuer&gt;/.well-known/openid-configuration</code> (including trailing slash if required by Authentik or Auth0).</span>
+            </div>
+        </div>
+    </div>
+</div>
+{{/hasFailed}}
+
+{{^hasFailed}}
+<div class="coverage-strip">
+    <div class="coverage-left">
+        <span class="status-dot{{^hasResolvedRoles}} warn{{/hasResolvedRoles}}"></span>
+        <div>
+            <strong>ID token signature, nonce, and issuer verified</strong>
+            <div class="muted">
+                {{#hasResolvedRoles}}
+                This account resolves to YardDog role(s): {{#resolvedRoles}}<code>{{.}}</code> {{/resolvedRoles}}
+                {{/hasResolvedRoles}}
+                {{^hasResolvedRoles}}
+                Valid OIDC login, but 0 provider groups are mapped to a YardDog role yet — signing in with this account would currently receive <code>403 no_access</code>.
+                {{/hasResolvedRoles}}
+            </div>
+        </div>
+    </div>
+    <a class="button small" href="/admin/roles">Open Roles &amp; Group Mappings &rarr;</a>
+</div>
+
+<div class="workbench-grid">
+    <section class="panel" style="margin: 0;">
+        <div class="panel-header">
+            <h2>Verified identity claims</h2>
+            <span class="badge success">Signed JWT</span>
+        </div>
+        <div class="panel-body">
+            <table>
+                <tbody>
+                    <tr>
+                        <th style="width: 180px;">Issuer (<code>iss</code>)</th>
+                        <td><code>{{issuer}}</code></td>
+                    </tr>
+                    <tr>
+                        <th>Subject (<code>sub</code>)</th>
+                        <td><code>{{subject}}</code></td>
+                    </tr>
+                    <tr>
+                        <th>User name (<code>{{usernameClaim}}</code>)</th>
+                        <td><code>{{username}}</code></td>
+                    </tr>
+                    <tr>
+                        <th>Display name (<code>{{nameClaim}}</code>)</th>
+                        <td>{{displayName}}</td>
+                    </tr>
+                    <tr>
+                        <th>Email (<code>{{emailClaim}}</code>)</th>
+                        <td>{{email}}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div style="margin-top: 16px;">
+                <div class="meta-label">Extracted claim payload</div>
+                <pre class="code-block" style="margin: 6px 0 0;"><code>{{rawClaimsJson}}</code></pre>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel" style="margin: 0;">
+        <div class="panel-header">
+            <h2>Groups claim (<code>{{groupsClaim}}</code>) &amp; role mapping</h2>
+            <span class="badge tag">{{groups.length}} observed</span>
+        </div>
+        <div class="panel-body">
+            {{#hasGroups}}
+            <p class="note" style="margin-top: 0;">
+                Observed groups have been recorded in the Seen OIDC Groups inbox. Map any unmapped group directly below:
+            </p>
+            <div class="perm-check-list">
+                {{#groups}}
+                <div class="trace-chain" style="justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <code>{{name}}</code>
+                        <span class="trace-arrow">&rarr;</span>
+                        {{#isMapped}}
+                            {{#mappedRoles}}<span class="badge success">{{.}}</span>{{/mappedRoles}}
+                        {{/isMapped}}
+                        {{^isMapped}}
+                            <span class="badge running">unmapped</span>
+                        {{/isMapped}}
+                    </div>
+                    <form method="post" action="/admin/roles/map" class="inline" style="display: inline-flex; gap: 6px; align-items: center;">
+                        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                        <input type="hidden" name="providerName" value="{{providerName}}">
+                        <input type="hidden" name="providerGroup" value="{{name}}">
+                        <select name="roleName" style="width: auto; padding: 4px 8px; font-size: 12px;">
+                            {{#availableRoleNames}}<option value="{{.}}">{{.}}</option>{{/availableRoleNames}}
+                        </select>
+                        <button class="small">Map</button>
+                    </form>
+                </div>
+                {{/groups}}
+            </div>
+            {{/hasGroups}}
+            {{^hasGroups}}
+            <p class="note" style="margin-top: 0;">
+                The ID token did not contain any values under <code>{{groupsClaim}}</code>. Check your IdP scope/mapper settings or edit the <strong>Claim with the groups</strong> path on <a href="/admin/auth/providers/{{providerName}}/edit">this provider</a>.
+            </p>
+            {{/hasGroups}}
+        </div>
+    </section>
+</div>
+{{/hasFailed}}

@@ -1,0 +1,61 @@
+{
+  "name": "@quantgebra/yarddog-skills",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Official LLM agent skills for YardDog: yarddog-config (authoring and validating deployment configuration) and yarddog-server (operating, administering, and automating YardDog via REST and MCP)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/quantgebra/yarddog.git",
+    "directory": "yarddog-skills"
+  },
+  "homepage": "https://github.com/quantgebra/yarddog#readme",
+  "bugs": {
+    "url": "https://github.com/quantgebra/yarddog/issues"
+  },
+  "keywords": [
+    "yarddog",
+    "agent-skills",
+    "skills",
+    "mcp",
+    "llm",
+    "deployment"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "bin": {
+    "yarddog-skills": "./dist/SkillsTool.js"
+  },
+  "exports": {
+    "./tests/*": "./tests/*",
+    "./*.ts": "./src/*.ts",
+    "./*.js": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      "./*.js": {
+        "types": "./dist/*.d.ts",
+        "default": "./dist/*.js"
+      },
+      "./*": {
+        "types": "./dist/*.d.ts",
+        "default": "./dist/*.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "skills",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../scripts/rewrite-dist-imports.mjs dist",
+    "prepack": "pnpm run build"
+  }
+}

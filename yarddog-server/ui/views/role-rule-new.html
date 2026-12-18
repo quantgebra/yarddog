@@ -1,0 +1,108 @@
+<div class="breadcrumb">
+    <a href="/admin/roles">Roles</a> &rsaquo; <span>Add permission rule</span>
+</div>
+
+<div class="page-head">
+    <div class="page-head-text">
+        <h1>Add permission rule</h1>
+        <div class="subtitle">
+            Grant a permission to every user, OIDC login, service account, and unrestricted API key in a role.
+        </div>
+    </div>
+</div>
+
+{{#error}}<p class="error">{{.}}</p>{{/error}}
+
+<div class="workbench-grid">
+    <section class="panel" style="margin: 0;">
+        <div class="panel-header">
+            <h2>Rule configuration</h2>
+        </div>
+        <div class="panel-body">
+            <form method="post" action="/admin/roles/rules" class="form-stack">
+                <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+                <div class="form-field">
+                    <label for="rule-role">Role</label>
+                    <select id="rule-role" name="roleName" required>
+                        {{#roleChoices}}<option value="{{name}}"{{#isSelected}} selected{{/isSelected}}>{{name}}</option>{{/roleChoices}}
+                    </select>
+                    <div class="form-hint">
+                        <code>administrators</code> and server-made <code>project:*</code> / <code>environment:*</code> / <code>repository:*</code> roles already carry built-in grants. Need a new custom role? <a href="/admin/roles/new">Add a role first</a>.
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label for="rule-permission">Permission</label>
+                    <select id="rule-permission" name="permission" data-toggle-group="rule-permission">
+                        {{#permissions}}<option value="{{name}}">{{label}} ({{name}})</option>{{/permissions}}
+                    </select>
+                </div>
+
+                <div class="form-field" data-when-rule-permission="deploy" hidden>
+                    <label for="rule-subject-deploy">Scope to project or config repository</label>
+                    <select id="rule-subject-deploy" name="subjectKindAndId">
+                        <option value="">every project on this server</option>
+                        <optgroup label="Projects">{{#projects}}<option value="project:{{id}}">{{label}}</option>{{/projects}}</optgroup>
+                        <optgroup label="Config repositories">{{#repositories}}<option value="config-repository:{{id}}">{{label}}</option>{{/repositories}}</optgroup>
+                    </select>
+                    <div class="form-hint"><code>deploy</code> authorizes creating releases and initiating deployments for the selected project(s).</div>
+                </div>
+
+                <div class="form-field" data-when-rule-permission="deploy-to" hidden>
+                    <label for="rule-subject-deploy-to">Scope to environment or config repository</label>
+                    <select id="rule-subject-deploy-to" name="subjectKindAndId">
+                        <option value="">every environment on this server</option>
+                        <optgroup label="Environments">{{#environments}}<option value="environment:{{id}}">{{label}}</option>{{/environments}}</optgroup>
+                        <optgroup label="Config repositories">{{#repositories}}<option value="config-repository:{{id}}">{{label}}</option>{{/repositories}}</optgroup>
+                    </select>
+                    <div class="form-hint"><code>deploy-to</code> authorizes targeting the selected environment(s) during a deployment or standalone process run.</div>
+                </div>
+
+                <div class="form-field" data-when-rule-permission="sync-config" hidden>
+                    <label for="rule-subject-sync-config">Scope to config repository</label>
+                    <select id="rule-subject-sync-config" name="subjectKindAndId">
+                        <option value="">every config repository on this server</option>
+                        <optgroup label="Config repositories">{{#repositories}}<option value="config-repository:{{id}}">{{label}}</option>{{/repositories}}</optgroup>
+                    </select>
+                    <div class="form-hint"><code>sync-config</code> authorizes calling <code>POST /api/config-repositories/:idOrName/sync</code> or MCP <code>sync_config_repository</code> without full <code>admin</code> rights.</div>
+                </div>
+
+                <div class="form-actions">
+                    <button class="primary">Add the rule</button>
+                    <a class="button" href="/admin/roles">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <aside class="panel" style="margin: 0;">
+        <div class="panel-header">
+            <h2>Permission reference</h2>
+        </div>
+        <div class="panel-body">
+            <div class="perm-check-list">
+                <div class="perm-line">
+                    <span class="badge info">view</span>
+                    <span><strong>Global read access</strong> &mdash; browse board, projects, pipelines, targets, logs, and download skills. Always server-wide (no subject needed).</span>
+                </div>
+                <div class="perm-line">
+                    <span class="badge success">deploy</span>
+                    <span><strong>Project release &amp; deploy</strong> &mdash; create releases and trigger deployments for all projects, one project, or one config repository. Note: deploying also requires <code>deploy-to</code> on the target environment!</span>
+                </div>
+                <div class="perm-line">
+                    <span class="badge success">deploy-to</span>
+                    <span><strong>Environment gate</strong> &mdash; allow deployments and process runs into all environments, one environment (e.g. <code>dev</code> vs <code>prod</code>), or one config repository.</span>
+                </div>
+                <div class="perm-line">
+                    <span class="badge info">sync-config</span>
+                    <span><strong>Config repository sync</strong> &mdash; trigger a coalesced reload (git fetch or directory re-read) for one config repository or all config repositories via API or MCP.</span>
+                </div>
+                <div class="perm-line">
+                    <span class="badge running">admin</span>
+                    <span><strong>Full administration</strong> &mdash; manage authentication, roles, users, SSH keys, credentials, config repositories, and all deployments. Always server-wide.</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>

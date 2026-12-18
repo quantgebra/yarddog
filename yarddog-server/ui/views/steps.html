@@ -1,0 +1,35 @@
+<h2>Steps</h2>
+{{#steps}}
+<details class="step" data-key="{{key}}"{{#isOpen}} open{{/isOpen}}>
+    <summary>
+        <span class="step-num">{{number}}</span>
+        <span class="badge {{status}}">{{status}}</span>
+        <span class="step-name">{{name}}</span>
+        <span class="muted">on</span>
+        <a class="step-target" href="/targets/{{targetId}}">{{targetName}}</a>
+        <span class="step-took muted">{{took}}</span>
+    </summary>
+    <div class="logs">
+        {{#errorMessage}}<div class="error">{{.}}</div>{{/errorMessage}}
+        <div class="log-header">
+            <div class="log-title">stdout</div>
+            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+        </div>
+        {{#stdout}}
+        <pre class="log">{{text}}</pre>
+        {{#isTruncated}}<p class="note">Only the end of the output is shown.</p>{{/isTruncated}}
+        {{/stdout}}
+        {{#stderr}}
+        <div class="log-header">
+            <div class="log-title log-title-error">stderr</div>
+            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+        </div>
+        <pre class="log log-stderr">{{text}}</pre>
+        {{#isTruncated}}<p class="note">Only the end of the output is shown.</p>{{/isTruncated}}
+        {{/stderr}}
+    </div>
+</details>
+{{/steps}}
+{{^steps}}
+<p class="note">No step has started.</p>
+{{/steps}}

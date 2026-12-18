@@ -1,0 +1,155 @@
+import { ConfigSources } from "@quantgebra/yarddog-config/utils/ConfigSources.ts";
+import * as checkIdentitiesModule from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
+import type { IdentifiedEntry } from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
+import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
+import {
+    PackageRepository,
+    PackageRepositoryJsonSchema,
+    PackageRepositoryJsonType,
+} from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import type {
+    PackageRepositoryPlugin,
+    PackageRepositoryPluginRegistry,
+} from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
+import * as readJsonFileModule from "@quantgebra/yarddog-config/utils/readJsonFile.ts";
+
+// =====================================================================================================================
+// the package repositories that projects take their packages from, held in name order and looked up by name or by id
+export class PackageRepositoryRegistry {
+
+    // =================================================================================================================
+    // CLASS
+    // =================================================================================================================
+    // -----------------------------------------------------------------------------------------------------------------
+    // reads the given package repository files into a registry. A failure names the file, and no two package
+    // repositories may share an id or a name.
+    public static async read(
+        packageRepositoryPlugins: PackageRepositoryPluginRegistry,
+        files: string[],
+    ): Promise<PackageRepositoryRegistry> {
+        const packageRepositories: PackageRepository[] = [];
+        const entries: IdentifiedEntry[] = [];
+
+        for (const file of files) {
+            const packageRepository: PackageRepository =
+                await PackageRepositoryRegistry.readPackageRepository(packageRepositoryPlugins, file);
+
+            entries.push({
+                id: packageRepository.id,
+                name: packageRepository.name,
+                source: file,
+            });
+            packageRepositories.push(packageRepository);
+        }
+
+        checkIdentitiesModule.checkIdentities("Package repository", entries);
+
+        return new PackageRepositoryRegistry(packageRepositories, new ConfigSources(entries));
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // reads a package repository file and creates the package repository through the package repository plugin that
+    // the file names; a problem with the plugin or its configuration is reported with the name of the file
+    private static async readPackageRepository(
+        packageRepositoryPlugins: PackageRepositoryPluginRegistry,
+        file: string,
+    ): Promise<PackageRepository> {
+        let result: PackageRepository;
+        const packageRepositoryJson: PackageRepositoryJsonType = await readJsonFileModule.readJsonFile(
+            file,
+            PackageRepositoryJsonSchema,
+        );
+
+        try {
+            const plugin: PackageRepositoryPlugin<unknown> =
+                packageRepositoryPlugins.get(packageRepositoryJson.plugin);
+
+            result = plugin.createFromJson(packageRepositoryJson);
+        }
+        catch (error) {
+            const reason: string = error instanceof Error ? error.message : String(error);
+
+            throw new ConfigError("invalid", `${file}: ${reason}`);
+        }
+
+        return result;
+    }
+
+    // =================================================================================================================
+    // INSTANCE
+    // =================================================================================================================
+    // every package repository, sorted by name
+    private readonly packageRepositories: PackageRepository[];
+    // the files that the things were read from
+    public readonly sources: ConfigSources;
+
+    // -----------------------------------------------------------------------------------------------------------------
+    constructor(packageRepositories: PackageRepository[], sources: ConfigSources = new ConfigSources()) {
+        this.packageRepositories = [...packageRepositories].sort((a, b) => a.name.localeCompare(b.name));
+        this.sources = sources;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // every package repository, sorted by name
+    public all(): PackageRepository[] {
+        return [...this.packageRepositories];
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public hasByName(packageRepositoryName: string): boolean {
+        return this.packageRepositories.some((item) => item.name === packageRepositoryName);
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public hasById(packageRepositoryId: string): boolean {
+        return this.packageRepositories.some((item) => item.id === packageRepositoryId);
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // the package repository with the given name, which is how projects refer to a package repository; a name that no
+    // package repository has fails, listing the package repositories there are
+    public getByName(packageRepositoryName: string): PackageRepository {
+        const result: PackageRepository | undefined =
+            this.packageRepositories.find((item) => item.name === packageRepositoryName);
+
+        if (result === undefined) {
+            throw new ConfigError(
+                "missing",
+                `Unknown package repository "${packageRepositoryName}". `
+                + `Known package repositories: ${this.describeNames()}.`,
+            );
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // the package repository with the given id, which is how records refer to a package repository; an id that no
+    // package repository has fails, listing the package repositories there are
+    public getById(packageRepositoryId: string): PackageRepository {
+        const result: PackageRepository | undefined =
+            this.packageRepositories.find((item) => item.id === packageRepositoryId);
+
+        if (result === undefined) {
+            throw new ConfigError(
+                "missing",
+                `Unknown package repository id "${packageRepositoryId}". `
+                + `Known package repositories: ${this.describeAll()}.`,
+            );
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // the names of the package repositories, for error messages about a name
+    public describeNames(): string {
+        return this.packageRepositories.map((item) => item.name).join(", ") || "none";
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // the package repositories as name (id), for error messages about an id
+    public describeAll(): string {
+        return this.packageRepositories.map((item) => `${item.name} (${item.id})`).join(", ") || "none";
+    }
+}

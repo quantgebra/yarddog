@@ -1,0 +1,8 @@
+{
+  "id": "d0000000-0000-4000-8000-000000000041",
+  "name": "mobula-no-url",
+  "plugin": "quantgebra.package-repository.mobula.MobulaPackageRepositoryPlugin",
+  "instance": {
+    "credential": "u"
+  }
+}

@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+const fs = require("node:fs");
+const path = require("node:path");
+
+const recordPath = process.env.OCI_COMPOSE_TEST_RECORD;
+if (!recordPath) {
+    throw new Error("OCI_COMPOSE_TEST_RECORD is required.");
+}
+
+const args = process.argv.slice(2);
+let stdin = "";
+let compose = "";
+
+try {
+    stdin = fs.readFileSync(0, "utf8");
+}
+catch (error) {
+    if (error.code !== "EAGAIN") {
+        throw error;
+    }
+}
+
+try {
+    compose = fs.readFileSync(path.join(process.cwd(), "compose.yaml"), "utf8");
+}
+catch (error) {
+    if (error.code !== "ENOENT") {
+        throw error;
+    }
+}
+
+const recording = {
+    args,
+    environment: {
+        DEPLOYMENT_IMAGE: process.env.DEPLOYMENT_IMAGE ?? null,
+        DEPLOYMENT_REGISTRY: process.env.DEPLOYMENT_REGISTRY ?? null,
+        COMPOSE_PROJECT_NAME: process.env.COMPOSE_PROJECT_NAME ?? null,
+        DEPLOYMENT_USERNAME: process.env.DEPLOYMENT_USERNAME ?? null,
+        DEPLOYMENT_PASSWORD: process.env.DEPLOYMENT_PASSWORD ?? null,
+        DOCKER_CONFIG: process.env.DOCKER_CONFIG ?? null,
+    },
+    stdin,
+    compose,
+};
+
+fs.appendFileSync(recordPath, `${JSON.stringify(recording)}\n`);
+console.log(`docker ${args.join(" ")}`);
+
+if (args[0] === "login") {
+    console.log(`docker login stdin: ${stdin}`);
+}
+
+const shouldFailPull = process.env.OCI_COMPOSE_TEST_FAIL_PULL === "1"
+    && args[0] === "compose"
+    && args.at(-1) === "pull";
+
+if (shouldFailPull) {
+    console.error("stand-in docker pull failed");
+    process.exitCode = 23;
+}

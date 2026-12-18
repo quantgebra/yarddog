@@ -1,0 +1,87 @@
+<div class="page-head">
+    <div>
+        <h1>Targets</h1>
+        <div class="subtitle">The machines that commands run on ({{totalCount}} total, {{sshCount}} SSH). Click any target to inspect its deployed inventory, history and SSH status.</div>
+    </div>
+</div>
+
+<div class="filter-bar" data-filter-table="targets-table">
+    <label>Search
+        <input type="search" data-filter-query placeholder="Target name, tag, work directory...">
+    </label>
+    <label>Type
+        <select data-filter-attr="kind">
+            <option value="">any</option>
+            <option value="ssh">ssh</option>
+            <option value="local">local</option>
+        </select>
+    </label>
+    <label>Environment
+        <select data-filter-attr="envs">
+            <option value="">any</option>
+            {{#environmentNames}}<option value="{{.}}">{{.}}</option>{{/environmentNames}}
+        </select>
+    </label>
+    <label>Tag
+        <select data-filter-attr="tags">
+            <option value="">any</option>
+            {{#tags}}<option value="{{.}}">{{.}}</option>{{/tags}}
+        </select>
+    </label>
+    {{#shouldShowSshColumn}}
+    <label>SSH readiness
+        <select data-filter-attr="ssh">
+            <option value="">any</option>
+            <option value="ready">trusted</option>
+            <option value="attention">setup needed</option>
+        </select>
+    </label>
+    {{/shouldShowSshColumn}}
+</div>
+
+<div class="table-wrap">
+<table id="targets-table">
+    <thead>
+        <tr>
+            <th>Target</th>
+            <th>Type</th>
+            {{#shouldShowSshColumn}}<th>SSH</th>{{/shouldShowSshColumn}}
+            <th>Environments</th>
+            <th>Tags</th>
+            <th>Work directory</th>
+            <th>Defined in</th>
+        </tr>
+    </thead>
+    <tbody>
+    {{#targets}}
+    <tr data-kind="{{kind}}" data-envs="{{environmentNamesText}}" data-tags="{{tagsText}}" data-ssh="{{#isSshReady}}ready{{/isSshReady}}{{#isSshSetupNeeded}}attention{{/isSshSetupNeeded}}">
+        <td>
+            <a class="row-title" href="/targets/{{id}}">{{name}}</a>
+            <div class="muted mono-small">{{type}}</div>
+        </td>
+        <td><span class="badge kind-{{kind}}">{{kind}}</span></td>
+        {{#shouldShowSshColumn}}
+        <td>
+            {{#isSshReady}}<span class="badge success">{{sshStatus}}</span>{{/isSshReady}}
+            {{#isSshSetupNeeded}}<a href="/targets/{{id}}"><span class="badge running">{{sshStatus}}</span></a>{{/isSshSetupNeeded}}
+            {{^sshStatus}}<span class="muted">-</span>{{/sshStatus}}
+        </td>
+        {{/shouldShowSshColumn}}
+        <td>
+            {{#environmentNames}}<span class="badge tag">{{.}}</span>{{/environmentNames}}
+            {{^environmentNames}}<span class="muted">-</span>{{/environmentNames}}
+        </td>
+        <td>
+            {{#tags}}<span class="badge tag">{{.}}</span>{{/tags}}
+            {{^tags}}<span class="muted">-</span>{{/tags}}
+        </td>
+        <td><code>{{workDirectory}}</code></td>
+        <td>{{> origin-cell}}</td>
+    </tr>
+    {{/targets}}
+    {{^targets}}
+    <tr><td colspan="7" class="note">No targets.</td></tr>
+    {{/targets}}
+    </tbody>
+</table>
+</div>
