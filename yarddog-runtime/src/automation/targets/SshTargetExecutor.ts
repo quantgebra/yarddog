@@ -62,9 +62,11 @@ export class SshTargetExecutor implements TargetExecutor<SshTarget> {
         const remoteScriptRelativePath: string = `.yarddog/scripts/${path.basename(localScriptPath)}`;
         const remoteScriptPath: string = `${runDirectory}/${remoteScriptRelativePath}`;
 
+        const prepareScript: string = `rm -f ${quote(remoteScriptPath)} && mkdir -p ${quote(remoteScriptsDirectory)}`;
+
         await runProcess(
             "ssh",
-            [...sshOptions, destination, `mkdir -p ${quote(remoteScriptsDirectory)}`],
+            [...sshOptions, destination, prepareScript],
             undefined,
             output,
         );

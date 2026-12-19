@@ -139,7 +139,8 @@ async function scriptFileIsCopiedAndRun(): Promise<void> {
         const scpOptions: string = optionsFor(sshDirectory, "default", "-P", 22);
 
         assert.deepEqual(recording.calls, [
-            `ssh ${sshOptions} deploy@web.example mkdir -p '/srv/app/deploy-1/.yarddog/scripts'`,
+            `ssh ${sshOptions} deploy@web.example rm -f '/srv/app/deploy-1/.yarddog/scripts/step.sh' `
+                + "&& mkdir -p '/srv/app/deploy-1/.yarddog/scripts'",
             `scp ${scpOptions} /local/steps/hello/step.sh `
                 + "deploy@web.example:/srv/app/deploy-1/.yarddog/scripts/step.sh",
             `ssh ${sshOptions} deploy@web.example bash -s`,
@@ -167,7 +168,11 @@ async function nothingOfTheSshSettingsOfTheMachineIsUsed(): Promise<void> {
         const sshOptions: string = optionsFor(sshDirectory, "default", "-p", 2222);
         const scpOptions: string = optionsFor(sshDirectory, "default", "-P", 2222);
 
-        assert.equal(recording.calls[0], `ssh ${sshOptions} deploy@web.example mkdir -p '/srv/app/r/.yarddog/scripts'`);
+        assert.equal(
+            recording.calls[0],
+            `ssh ${sshOptions} deploy@web.example rm -f '/srv/app/r/.yarddog/scripts/step.sh' `
+                + "&& mkdir -p '/srv/app/r/.yarddog/scripts'",
+        );
         assert.ok(recording.calls[1]?.startsWith(`scp ${scpOptions} /local/step.sh`));
 
         // none of the places that ssh reads its own settings from is used
@@ -197,7 +202,12 @@ async function relativeWorkDirectoryAndRunFolderAreChecked(): Promise<void> {
         const command: Command = new Command("bash", ["/local/step.sh"], {});
         const recording: Recording = await runOn(target, command, sshDirectory, "d1");
 
-        assert.ok(recording.calls[0]?.endsWith("deploy@web mkdir -p 'yarddog-work/web-1/d1/.yarddog/scripts'"));
+        assert.ok(
+            recording.calls[0]?.endsWith(
+                "deploy@web rm -f 'yarddog-work/web-1/d1/.yarddog/scripts/step.sh' "
+                + "&& mkdir -p 'yarddog-work/web-1/d1/.yarddog/scripts'",
+            ),
+        );
 
         for (const runDirectory of ["", ".", "..", "../escape", "a/b", "a\\b"]) {
             await assert.rejects(
@@ -289,7 +299,8 @@ async function uploadsAreSentWithScpBeforeTheScriptRuns(): Promise<void> {
         const scpOptions: string = optionsFor(sshDirectory, "default", "-P", 22);
 
         assert.deepEqual(recording.calls, [
-            `ssh ${sshOptions} deploy@web.example mkdir -p '/srv/app/deploy-1/.yarddog/scripts'`,
+            `ssh ${sshOptions} deploy@web.example rm -f '/srv/app/deploy-1/.yarddog/scripts/step.sh' `
+                + "&& mkdir -p '/srv/app/deploy-1/.yarddog/scripts'",
             `scp ${scpOptions} /local/step.sh deploy@web.example:/srv/app/deploy-1/.yarddog/scripts/step.sh`,
             `ssh ${sshOptions} deploy@web.example rm -rf '/srv/app/deploy-1/local-artifact/app' `
                 + "&& mkdir -p '/srv/app/deploy-1/local-artifact'",
