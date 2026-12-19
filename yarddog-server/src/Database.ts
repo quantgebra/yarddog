@@ -5,6 +5,7 @@ import type { EntityManager, EntitySchema, MikroORM } from "@mikro-orm/core";
 import { MikroORM as PostgreSqlMikroORM } from "@mikro-orm/postgresql";
 import { MikroORM as SqliteMikroORM } from "@mikro-orm/sqlite";
 import * as authSchemasModule from "@quantgebra/barnowl-auth/AuthSchemas.js";
+import { AuthMigrations } from "@quantgebra/barnowl-auth/migrations/AuthMigrations.js";
 import * as rbacSchemasModule from "@quantgebra/barnowl-rbac/RbacSchemas.js";
 import * as runtimeSchemasModule from "@quantgebra/yarddog-runtime/RuntimeSchemas.ts";
 import { GrantRuleRecordSchema } from "@quantgebra/yarddog-server/permissions/GrantRuleRecord.ts";
@@ -105,12 +106,14 @@ export class Database {
         try {
             if (targetSchema !== null) {
                 await orm.em.getConnection().execute(`CREATE SCHEMA IF NOT EXISTS "${targetSchema}"`);
+                await AuthMigrations.run(orm.em.getConnection(), "postgresql", targetSchema);
                 await orm.schema.update({
                     schema: targetSchema,
                     safe: true,
                 });
             }
             else {
+                await AuthMigrations.run(orm.em.getConnection(), "postgresql");
                 await orm.schema.update({ safe: true });
             }
         }
@@ -143,6 +146,7 @@ export class Database {
                 await orm.em.getConnection().execute("PRAGMA journal_mode = WAL");
             }
 
+            await AuthMigrations.run(orm.em.getConnection(), "sqlite");
             await orm.schema.update({ safe: true });
 
             if (isFileBacked) {

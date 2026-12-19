@@ -4,7 +4,9 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import type { EntityManager } from "@mikro-orm/core";
+import { LoginSessionRecord } from "@quantgebra/barnowl-auth/LoginSessionRecord.js";
 import { UserRecord } from "@quantgebra/barnowl-auth/UserRecord.js";
 import { ConfigBlobRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigBlobRecord.ts";
 import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
@@ -128,6 +130,11 @@ test("Database persists blobs, releases, window queries, and users on SQLite and
     }
 });
 
+test(
+    "opening a SQLite database with pre-0.1.0 app_login_session rows upgrades cleanly and preserves existing users",
+    upgradesLegacyAppLoginSessionTableWithoutFailingOnMissingId,
+);
+
 // =====================================================================================================================
 // exercises binary ConfigBlobRecord bytea/blob storage, ReleaseRecord/DeploymentRecord window SQL, and UserRecord
 async function verifyBlobAndRecordRoundTrip(rootEm: EntityManager): Promise<void> {
@@ -233,4 +240,109 @@ async function verifyBlobAndRecordRoundTrip(rootEm: EntityManager): Promise<void
     );
     assert.ok(loadedUser !== null);
     assert.equal(loadedUser.displayName, "Alice Example");
+}
+
+// =====================================================================================================================
+async function upgradesLegacyAppLoginSessionTableWithoutFailingOnMissingId(): Promise<void> {
+    const tempDirectory: string = await fs.mkdtemp(path.join(os.tmpdir(), "yarddog-db-upgrade-"));
+    const sqlitePath: string = path.join(tempDirectory, "yarddog.sqlite");
+
+    try {
+        // seed a SQLite file with the pre-0.1.0 app_login_session primary-key layout (token_hash PK, no id column),
+        // an existing session row, a leftover __temp_alter table, and an existing app_user row that must survive
+        const seedDb: DatabaseSync = new DatabaseSync(sqlitePath);
+
+        seedDb.exec(`
+            CREATE TABLE app_user (
+                id TEXT NOT NULL PRIMARY KEY,
+                issuer TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                username TEXT NOT NULL,
+                display_name TEXT NOT NULL,
+                email TEXT NULL,
+                is_disabled INTEGER NOT NULL DEFAULT 0,
+                created_at DATETIME NOT NULL,
+                last_login_at DATETIME NULL,
+                provider TEXT NULL,
+                groups TEXT NULL
+            );
+            INSERT INTO app_user (id, issuer, subject, username, display_name, is_disabled, created_at)
+            VALUES ('u-1', 'local', 'u-1', 'admin', 'Administrator', 0, '2026-12-15T00:00:00.000Z');
+
+            CREATE TABLE app_login_session (
+                token_hash TEXT NOT NULL PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                provider TEXT NOT NULL,
+                groups TEXT NOT NULL,
+                csrf_token TEXT NOT NULL,
+                created_at DATETIME NOT NULL,
+                expires_at DATETIME NOT NULL
+            );
+            INSERT INTO app_login_session (token_hash, user_id, provider, groups, csrf_token, created_at, expires_at)
+            VALUES ('legacy-hash', 'u-1', 'local', '[]', 'csrf-1', '2026-12-18T00:00:00.000Z', '2026-12-19T00:00:00.000Z');
+
+            CREATE TABLE app_login_session__temp_alter (
+                id TEXT NOT NULL PRIMARY KEY
+            );
+        `);
+        seedDb.close();
+
+        const database: Database = await Database.open(sqlitePath);
+
+        try {
+            const rootEntityManager: EntityManager = database.entityManager();
+            const preservedUser: UserRecord | null = await rootEntityManager.transactional(
+                (entityManager: EntityManager) => UserRecord.findById(entityManager, "u-1"),
+            );
+
+            assert.notEqual(preservedUser, null);
+            assert.equal(preservedUser?.username, "admin");
+
+            // creating a new 0.1.0 login session with its generated UUID id succeeds on the upgraded table
+            const createdSession: LoginSessionRecord = await rootEntityManager.transactional(
+                (entityManager: EntityManager) => LoginSessionRecord.create(
+                    entityManager,
+                    {
+                        token: "fresh-session-secret-token",
+                        userId: "u-1",
+                        providerId: "local",
+                        providerGroupNames: [],
+                        csrfToken: "fresh-csrf",
+                        createdAt: new Date("2026-12-18T12:00:00.000Z"),
+                        expiresAt: new Date("2026-12-18T20:00:00.000Z"),
+                    },
+                ),
+            );
+
+            assert.match(createdSession.id, /^[0-9a-f-]{36}$/);
+
+            // re-opening the already-upgraded database preserves the new 0.1.0 login session
+        }
+        finally {
+            await database.close();
+        }
+
+        const reopenedDatabase: Database = await Database.open(sqlitePath);
+
+        try {
+            const sessions: LoginSessionRecord[] = await reopenedDatabase.entityManager().transactional(
+                (entityManager: EntityManager) => LoginSessionRecord.listNewestFirst(entityManager),
+            );
+
+            assert.equal(sessions.length, 1);
+            assert.equal(sessions[0]?.userId, "u-1");
+        }
+        finally {
+            await reopenedDatabase.close();
+        }
+    }
+    finally {
+        await fs.rm(
+            tempDirectory,
+            {
+                recursive: true,
+                force: true,
+            },
+        );
+    }
 }
