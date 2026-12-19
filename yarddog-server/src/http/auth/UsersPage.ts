@@ -221,13 +221,13 @@ export class UsersPage extends PageResource {
             "/:userId/enable",
             this.createRequestHandler((request, response) => this.act(
                 response,
-                async (entityManager) => {
+                async (entityManager, userLoginSessionAndActor) => {
                     const user: UserRecord = await UserRecord.findByIdOrRefuse(
                         entityManager,
                         String(request.params.userId),
                     );
 
-                    user.enable();
+                    user.enable(entityManager, userLoginSessionAndActor.user);
 
                     return {
                         notice: `Enabled account "${user.username}".`,

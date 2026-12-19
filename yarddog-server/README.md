@@ -526,6 +526,7 @@ environment, or from `yarddog-server/.env` (see `yarddog-server/.env.example`):
 | `YARDDOG_HOST` | `127.0.0.1` | address to listen on; the default is reachable from this machine only |
 | `YARDDOG_PORT` | `8420` | port to listen on; `0` lets the system choose and the chosen port is printed |
 | `YARDDOG_TRUST_PROXY` | `false` | how Express trusts `X-Forwarded-*` headers from a reverse proxy (`1` for one proxy hop, `loopback`, a subnet CIDR, or `true`) |
+| `YARDDOG_ALLOW_INSECURE_HTTP` | `false` | omit the `Secure` attribute on login session cookies for local plain-HTTP development without HTTPS |
 | `YARDDOG_DATA` | `yarddog-data` | the folder that holds the SQLite database (when PostgreSQL is not configured), the snapshots and the logs of steps |
 | `DATABASE_URL` / `YARDDOG_DATABASE_URL` | *(unset -> SQLite)* | optional `postgres://` or `postgresql://` URL to keep the records database in PostgreSQL (`YARDDOG_DATABASE_URL` takes precedence when both are set) |
 | `YARDDOG_DATABASE` | `<data>/yarddog.sqlite` | override the SQLite database path (or supply a `postgres://` URL) |

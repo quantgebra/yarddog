@@ -85,6 +85,7 @@ export class DeployServerConfig {
             DeployServerConfig.httpHostFrom(environment),
             DeployServerConfig.httpPortFrom(environment),
             DeployServerConfig.trustProxyFrom(environment),
+            DeployServerConfig.isInsecureHttpAllowedFrom(environment),
         );
     }
 
@@ -184,6 +185,29 @@ export class DeployServerConfig {
         return result;
     }
 
+    // -----------------------------------------------------------------------------------------------------------------
+    // whether session cookies may omit the Secure attribute for local plain-HTTP use: YARDDOG_ALLOW_INSECURE_HTTP,
+    // false by default so production deployments require HTTPS
+    private static isInsecureHttpAllowedFrom(environment: NodeJS.ProcessEnv): boolean {
+        let result: boolean;
+        const text: string = (environment.YARDDOG_ALLOW_INSECURE_HTTP ?? "").trim().toLowerCase();
+
+        if (text === "" || text === "false" || text === "0") {
+            result = false;
+        }
+        else if (text === "true" || text === "1") {
+            result = true;
+        }
+        else {
+            throw new Error(
+                `Invalid http server settings: YARDDOG_ALLOW_INSECURE_HTTP: must be "true" or "false", `
+                + `not "${environment.YARDDOG_ALLOW_INSECURE_HTTP}".`,
+            );
+        }
+
+        return result;
+    }
+
     // =================================================================================================================
     // INSTANCE
     // =================================================================================================================
@@ -220,6 +244,8 @@ export class DeployServerConfig {
     public readonly httpPort: number;
     // how Express trusts X-Forwarded-* headers from reverse proxies in front of the server
     public readonly trustProxy: TrustProxySetting;
+    // whether session cookies may omit the Secure attribute for local plain-HTTP development
+    public readonly isInsecureHttpAllowed: boolean;
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(
@@ -236,6 +262,7 @@ export class DeployServerConfig {
         httpHost: string = "127.0.0.1",
         httpPort: number = 8420,
         trustProxy: TrustProxySetting = false,
+        isInsecureHttpAllowed: boolean = false,
     ) {
         this.pluginsDirectory = pluginsDirectory;
         this.configRepositories = configRepositories;
@@ -250,5 +277,6 @@ export class DeployServerConfig {
         this.httpHost = httpHost;
         this.httpPort = httpPort;
         this.trustProxy = trustProxy;
+        this.isInsecureHttpAllowed = isInsecureHttpAllowed;
     }
 }

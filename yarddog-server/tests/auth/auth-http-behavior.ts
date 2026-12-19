@@ -1,5 +1,6 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
+import { RoleRecord } from "@quantgebra/barnowl-rbac/RoleRecord.js";
 import * as authServersModule from "../support/AuthServers.ts";
 import type { AuthenticatedServer } from "../support/AuthServers.ts";
 import type { Answer } from "../support/TestBrowser.ts";
@@ -107,7 +108,7 @@ async function loggingInSetsACookieThatCannotBeReadByScripts(server: Authenticat
     assert.match(cookie, /HttpOnly/);
     assert.match(cookie, /SameSite=Lax/);
     assert.match(cookie, /Max-Age=28800/);
-    assert.doesNotMatch(cookie, /Secure/);
+    assert.match(cookie, /Secure/);
 
     const browser: TestBrowser = new TestBrowser(server.baseUrl);
 
@@ -393,15 +394,17 @@ async function onlyPathsOfTheServerAreWhereLoginLeads(server: AuthenticatedServe
 }
 
 // =====================================================================================================================
-async function behindAProxyTheAddressThatItGivesIsTheOneThatCounts(server: AuthenticatedServer): Promise<void> {
-    console.log("9. behind a proxy, the address that it says the server was reached at makes links, forms and cookies");
+async function behindAProxyTheAddressThatItGivesIsTheOneThatCounts(untrustedServer: AuthenticatedServer): Promise<void> {
+    console.log("9. behind a trusted proxy, forwarded host/proto make links and origin checks; untrusted proxies cannot");
 
     const proxiedHeaders: Record<string, string> = {
         origin: "https://deploy.example.test",
         "x-forwarded-proto": "https",
         "x-forwarded-host": "deploy.example.test",
     };
-    const loggedIn: Response = await fetch(`${server.baseUrl}/login`, {
+
+    // when trustProxy is false, spoofed X-Forwarded-Host / X-Forwarded-Proto headers are ignored
+    const spoofedOnUntrusted: Response = await fetch(`${untrustedServer.baseUrl}/login`, {
         method: "POST",
         redirect: "manual",
         headers: {
@@ -414,29 +417,98 @@ async function behindAProxyTheAddressThatItGivesIsTheOneThatCounts(server: Authe
         }),
     });
 
-    // a login over https has a cookie that is only sent over https
-    assert.equal(loggedIn.status, 303);
-    assert.match(loggedIn.headers.get("set-cookie") ?? "", /Secure/);
+    assert.equal(spoofedOnUntrusted.status, 403);
 
-    // an invitation is a link at the address that the administrator reached the server at
-    const admin: TestBrowser = new TestBrowser(server.baseUrl);
+    const proxiedServer: AuthenticatedServer = await authServersModule.startAuthenticatedServer({
+        trustProxy: 1,
+    });
 
-    await admin.login("root", PASSWORD);
+    try {
+        await authServersModule.createLocalUser(
+            proxiedServer,
+            "root",
+            [RoleRecord.ADMINISTRATORS],
+            PASSWORD,
+        );
 
-    const token: string = await admin.csrfToken("/admin/users");
-    const invitedAnswer: Answer = await admin.post("/admin/users/invite", inviteForm(token, "proxied"), proxiedHeaders);
+        const loggedIn: Response = await fetch(`${proxiedServer.baseUrl}/login`, {
+            method: "POST",
+            redirect: "manual",
+            headers: {
+                ...proxiedHeaders,
+                "content-type": "application/x-www-form-urlencoded",
+            },
+            body: new URLSearchParams({
+                username: "root",
+                password: PASSWORD,
+            }),
+        });
 
-    assert.equal(invitedAnswer.status, 200);
-    assert.match(invitedAnswer.text, /https:\/\/deploy\.example\.test\/invite\/[A-Za-z0-9_-]{43}/);
+        // a login carries a Secure cookie
+        assert.equal(loggedIn.status, 303);
+        assert.match(loggedIn.headers.get("set-cookie") ?? "", /Secure/);
 
-    // without the proxy's word for it, a form from that address comes from another site, and is refused
-    const forgedAnswer: Answer = await admin.post(
-        "/admin/users/invite",
-        inviteForm(token, "forged"),
-        { origin: "https://deploy.example.test" },
-    );
+        // an invitation is a link at the address that the administrator reached the server at through the trusted proxy
+        const admin: TestBrowser = new TestBrowser(proxiedServer.baseUrl);
 
-    assert.equal(forgedAnswer.status, 403);
+        await admin.login("root", PASSWORD);
+
+        const token: string = await admin.csrfToken("/admin/users");
+        const invitedAnswer: Answer = await admin.post(
+            "/admin/users/invite",
+            inviteForm(token, "proxied"),
+            proxiedHeaders,
+        );
+
+        assert.equal(invitedAnswer.status, 200);
+        assert.match(invitedAnswer.text, /https:\/\/deploy\.example\.test\/invite\/[A-Za-z0-9_-]{43}/);
+
+        // without the proxy's word for it, a form from that address comes from another site, and is refused
+        const forgedAnswer: Answer = await admin.post(
+            "/admin/users/invite",
+            inviteForm(token, "forged"),
+            { origin: "https://deploy.example.test" },
+        );
+
+        assert.equal(forgedAnswer.status, 403);
+    }
+    finally {
+        await proxiedServer.stop();
+    }
+
+    // when isInsecureHttpAllowed is explicitly enabled for local plain-HTTP development, Secure is omitted
+    const localHttpServer: AuthenticatedServer = await authServersModule.startAuthenticatedServer({
+        isInsecureHttpAllowed: true,
+    });
+
+    try {
+        await authServersModule.createLocalUser(
+            localHttpServer,
+            "root",
+            [RoleRecord.ADMINISTRATORS],
+            PASSWORD,
+        );
+
+        const localLogin: Response = await fetch(`${localHttpServer.baseUrl}/login`, {
+            method: "POST",
+            redirect: "manual",
+            headers: {
+                origin: localHttpServer.baseUrl,
+                "content-type": "application/x-www-form-urlencoded",
+            },
+            body: new URLSearchParams({
+                username: "root",
+                password: PASSWORD,
+            }),
+        });
+
+        assert.equal(localLogin.status, 303);
+        assert.doesNotMatch(localLogin.headers.get("set-cookie") ?? "", /Secure/);
+    }
+    finally {
+        await localHttpServer.stop();
+    }
+
     console.log("PASS\n");
 }
 

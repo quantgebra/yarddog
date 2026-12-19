@@ -171,4 +171,12 @@ function trustProxyIsParsedFromEnvironment(): void {
         () => DeployServerConfig.fromEnvironment({ YARDDOG_TRUST_PROXY: "1\nbad" }),
         /Invalid http server settings: YARDDOG_TRUST_PROXY:/,
     );
+    assert.equal(DeployServerConfig.fromEnvironment({}).isInsecureHttpAllowed, false);
+    assert.equal(DeployServerConfig.fromEnvironment({ YARDDOG_ALLOW_INSECURE_HTTP: "false" }).isInsecureHttpAllowed, false);
+    assert.equal(DeployServerConfig.fromEnvironment({ YARDDOG_ALLOW_INSECURE_HTTP: "true" }).isInsecureHttpAllowed, true);
+    assert.equal(DeployServerConfig.fromEnvironment({ YARDDOG_ALLOW_INSECURE_HTTP: "1" }).isInsecureHttpAllowed, true);
+    assert.throws(
+        () => DeployServerConfig.fromEnvironment({ YARDDOG_ALLOW_INSECURE_HTTP: "maybe" }),
+        /Invalid http server settings: YARDDOG_ALLOW_INSECURE_HTTP:/,
+    );
 }

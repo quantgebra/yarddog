@@ -67,6 +67,8 @@ export class HttpServerConfig {
     public readonly trustProxy: TrustProxySetting;
     // per-IP rate limits for public webhooks, invitation links, and failed API-key authentication attempts
     public readonly throttleSettings: HttpThrottleSettings;
+    // whether session cookies may omit the Secure attribute for local plain-HTTP development
+    public readonly isInsecureHttpAllowed: boolean;
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(
@@ -77,6 +79,7 @@ export class HttpServerConfig {
         serverVersion: ServerVersion = ServerVersion.load(),
         trustProxy: TrustProxySetting = false,
         throttleSettings: HttpThrottleSettings = HttpServerConfig.DEFAULT_THROTTLE_SETTINGS,
+        isInsecureHttpAllowed: boolean = false,
     ) {
         this.host = host;
         this.port = port;
@@ -85,5 +88,6 @@ export class HttpServerConfig {
         this.serverVersion = serverVersion;
         this.trustProxy = trustProxy;
         this.throttleSettings = throttleSettings;
+        this.isInsecureHttpAllowed = isInsecureHttpAllowed;
     }
 }

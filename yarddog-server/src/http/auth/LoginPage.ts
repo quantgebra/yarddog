@@ -1,9 +1,10 @@
 import type * as express from "express";
 import type { EntityManager } from "@mikro-orm/core";
 import { OidcProviderRecord } from "@quantgebra/barnowl-auth/oidc/OidcProviderRecord.js";
-import * as yardDogSessionCookieModule from "@quantgebra/yarddog-server/http/auth/YardDogSessionCookie.ts";
-import { AuthError } from "@quantgebra/barnowl-auth/AuthError.js";
-import type { LoginSessionRecord } from "@quantgebra/barnowl-auth/LoginSessionRecord.js";
+import type { LocalLoginOutcome } from "@quantgebra/barnowl-auth/local/LocalAuthentication.js";
+import type { SessionCookie } from "@quantgebra/barnowl-http/SessionCookie.js";
+import type { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
+import type { PageRenderer } from "@quantgebra/yarddog-server/http/pages/PageRenderer.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
 import * as userLoginSessionAndActorsModule from "@quantgebra/barnowl-http/UserLoginSessionAndActors.js";
 import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
@@ -34,6 +35,14 @@ export class LoginPage extends PageResource {
     // =================================================================================================================
     // where the pages are mounted
     public readonly path: string = "/login";
+    // the session cookie helper configured for this HTTP server
+    private readonly sessionCookie: SessionCookie;
+
+    // -----------------------------------------------------------------------------------------------------------------
+    constructor(deployServer: DeployServer, renderer: PageRenderer, sessionCookie: SessionCookie) {
+        super(deployServer, renderer);
+        this.sessionCookie = sessionCookie;
+    }
 
     // -----------------------------------------------------------------------------------------------------------------
     protected routes(router: express.Router): void {
@@ -109,37 +118,31 @@ export class LoginPage extends PageResource {
     // POST /: logs in with the user name and password, and sends the person where they were going
     private async submit(request: express.Request, response: express.Response): Promise<void> {
         const nextPath: string = this.safeNext(request.body?.next);
+        const username: string = String(request.body?.username ?? "");
+        const password: string = String(request.body?.password ?? "");
+        const address: string = request.ip ?? "unknown";
+        const userAgent: string | null = request.get("user-agent") ?? null;
+        const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);
+        const outcome: LocalLoginOutcome = await requestEntityManager.transactional(
+            (entityManager: EntityManager) => this.localAuthentication.login(
+                entityManager,
+                username,
+                password,
+                address,
+                userAgent,
+            ),
+        );
 
-        try {
-            const username: string = String(request.body?.username ?? "");
-            const password: string = String(request.body?.password ?? "");
-            const address: string = request.ip ?? "unknown";
-            const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);
-            const loginSession: LoginSessionRecord = await requestEntityManager.transactional(
-                (entityManager: EntityManager) => this.localAuthentication.login(
-                    entityManager,
-                    username,
-                    password,
-                    address,
-                ),
-            );
-
-            yardDogSessionCookieModule.YARDDOG_SESSION_COOKIE.set(request, response, loginSession);
+        if (outcome.kind === "logged-in") {
+            this.sessionCookie.set(response, outcome.loginSession);
             response.redirect(303, nextPath);
         }
-        catch (error) {
-            if (error instanceof AuthError) {
-                let status: number = 401;
-
-                if (error.reason === "throttled") {
-                    status = 429;
-                }
-
-                await this.show(response, nextPath, error.message, status);
-            }
-            else {
-                throw error;
-            }
+        else if (outcome.kind === "throttled") {
+            response.setHeader("Retry-After", String(outcome.retryAfterSeconds));
+            await this.show(response, nextPath, outcome.message, 429);
+        }
+        else {
+            await this.show(response, nextPath, outcome.message, 401);
         }
     }
 }

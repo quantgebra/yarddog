@@ -1,7 +1,7 @@
 import type * as express from "express";
 import type { EntityManager } from "@mikro-orm/core";
-import * as yardDogSessionCookieModule from "@quantgebra/yarddog-server/http/auth/YardDogSessionCookie.ts";
 import * as requestOriginModule from "@quantgebra/barnowl-http/RequestOrigin.js";
+import type { SessionCookie } from "@quantgebra/barnowl-http/SessionCookie.js";
 import type { OidcProvider } from "@quantgebra/barnowl-auth/oidc/OidcProvider.js";
 import type { OidcProviders } from "@quantgebra/barnowl-auth/oidc/OidcProviders.js";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
@@ -26,11 +26,19 @@ export class LogoutPage extends PageResource {
     public readonly path: string = "/logout";
     // the providers, for ending their login too
     private readonly providers: OidcProviders;
+    // the session cookie helper configured for this HTTP server
+    private readonly sessionCookie: SessionCookie;
 
     // -----------------------------------------------------------------------------------------------------------------
-    constructor(deployServer: DeployServer, renderer: PageRenderer, providers: OidcProviders) {
+    constructor(
+        deployServer: DeployServer,
+        renderer: PageRenderer,
+        providers: OidcProviders,
+        sessionCookie: SessionCookie,
+    ) {
         super(deployServer, renderer);
         this.providers = providers;
+        this.sessionCookie = sessionCookie;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -41,7 +49,7 @@ export class LogoutPage extends PageResource {
     // -----------------------------------------------------------------------------------------------------------------
     // POST /: ends the login of the cookie
     private async submit(request: express.Request, response: express.Response): Promise<void> {
-        const token: string | undefined = yardDogSessionCookieModule.YARDDOG_SESSION_COOKIE.tokenOf(request);
+        const token: string | undefined = this.sessionCookie.tokenOf(request);
         const providerId: string | undefined =
             userLoginSessionAndActorsModule.userLoginSessionAndActorOf(response)?.loginSession.providerId;
         const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);
@@ -53,7 +61,7 @@ export class LogoutPage extends PageResource {
             );
         }
 
-        yardDogSessionCookieModule.YARDDOG_SESSION_COOKIE.clear(request, response);
+        this.sessionCookie.clear(response);
 
         if (providerId !== undefined) {
             const foundProvider: OidcProvider | undefined = await requestEntityManager.transactional(

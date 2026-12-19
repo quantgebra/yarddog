@@ -27,6 +27,7 @@ import { AccountPage } from "@quantgebra/yarddog-server/http/auth/AccountPage.ts
 import { ApiKeysPage } from "@quantgebra/yarddog-server/http/auth/apikey/ApiKeysPage.ts";
 import { ApiKeyGate } from "@quantgebra/barnowl-http/ApiKeyGate.js";
 import { LoginSessionGate } from "@quantgebra/barnowl-http/LoginSessionGate.js";
+import type { SessionCookie } from "@quantgebra/barnowl-http/SessionCookie.js";
 import type { ApiKeyAuthentication } from "@quantgebra/barnowl-auth/apikey/ApiKeyAuthentication.js";
 import type { ApiKeyRecord } from "@quantgebra/barnowl-auth/apikey/ApiKeyRecord.js";
 import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
@@ -273,6 +274,9 @@ export class HttpServer {
         // with authentication, API keys are verified before body parsing so unauthenticated /api and /mcp requests are
         // rejected without parsing JSON payloads, while login sessions run after form parsing so _csrf can be read
         const permissions: Permissions | null = this.deployServer.permissions;
+        const sessionCookie: SessionCookie = yardDogSessionCookieModule.createYardDogSessionCookie(
+            this.config.isInsecureHttpAllowed,
+        );
         let loginSessionGate: LoginSessionGate<Actor> | null = null;
         let loginSessionRequestHandler: express.RequestHandler | null = null;
 
@@ -287,6 +291,7 @@ export class HttpServer {
                 authService,
                 permissions,
                 renderer,
+                sessionCookie,
             );
             loginSessionRequestHandler = loginSessionGate.createRequestHandler();
 
@@ -375,7 +380,7 @@ export class HttpServer {
             }
 
             if (this.deployServer.authService !== null) {
-                for (const pages of this.createAuthPages(renderer, skillsArchive)) {
+                for (const pages of this.createAuthPages(renderer, skillsArchive, sessionCookie)) {
                     result.use(pages.path, pages.createRouter());
                 }
             }
@@ -430,6 +435,7 @@ export class HttpServer {
         authService: AuthService,
         permissions: Permissions,
         renderer: PageRenderer | null,
+        sessionCookie: SessionCookie,
     ): LoginSessionGate<Actor> {
         let renderRefusal: ((status: number, error: string) => string) | null = null;
 
@@ -439,7 +445,7 @@ export class HttpServer {
 
         const result: LoginSessionGate<Actor> = new LoginSessionGate<Actor>(
             authService,
-            yardDogSessionCookieModule.YARDDOG_SESSION_COOKIE,
+            sessionCookie,
             {
                 publicPrefixes: ["/login", "/auth/oidc/", "/invite/"],
                 loginPath: "/login",
@@ -556,11 +562,15 @@ export class HttpServer {
     // -----------------------------------------------------------------------------------------------------------------
     // the pages for logging in and out, the invitations, the account and the users, which there are only when there is
     // authentication
-    private createAuthPages(renderer: PageRenderer, skillsArchive: SkillsArchive): PageResource[] {
+    private createAuthPages(
+        renderer: PageRenderer,
+        skillsArchive: SkillsArchive,
+        sessionCookie: SessionCookie,
+    ): PageResource[] {
         const providers: OidcProviders = new OidcProviders();
         const result: PageResource[] = [
-            new LoginPage(this.deployServer, renderer),
-            new LogoutPage(this.deployServer, renderer, providers),
+            new LoginPage(this.deployServer, renderer, sessionCookie),
+            new LogoutPage(this.deployServer, renderer, providers, sessionCookie),
         ];
         const oidcAuthentication: OidcAuthentication | null = this.deployServer.oidcAuthentication;
 
@@ -568,7 +578,7 @@ export class HttpServer {
             const oidcLoginFlow: OidcLoginFlow = new OidcLoginFlow(
                 providers,
                 oidcAuthentication,
-                yardDogSessionCookieModule.YARDDOG_SESSION_COOKIE,
+                sessionCookie,
                 OidcRedirects.PATH,
             );
 
@@ -576,7 +586,7 @@ export class HttpServer {
         }
 
         result.push(
-            new InvitePage(this.deployServer, renderer),
+            new InvitePage(this.deployServer, renderer, sessionCookie),
             new ApiKeysPage(this.deployServer, renderer, skillsArchive),
             new AccountPage(this.deployServer, renderer),
             new UsersPage(this.deployServer, renderer),

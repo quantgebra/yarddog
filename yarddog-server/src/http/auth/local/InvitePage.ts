@@ -1,9 +1,11 @@
 import type * as express from "express";
 import type { EntityManager } from "@mikro-orm/core";
-import * as yardDogSessionCookieModule from "@quantgebra/yarddog-server/http/auth/YardDogSessionCookie.ts";
 import { AuthError } from "@quantgebra/barnowl-auth/AuthError.js";
 import type { LoginSessionRecord } from "@quantgebra/barnowl-auth/LoginSessionRecord.js";
 import type { InviteInfo } from "@quantgebra/barnowl-auth/local/LocalAuthentication.js";
+import type { SessionCookie } from "@quantgebra/barnowl-http/SessionCookie.js";
+import type { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
+import type { PageRenderer } from "@quantgebra/yarddog-server/http/pages/PageRenderer.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
 import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
 
@@ -32,6 +34,14 @@ export class InvitePage extends PageResource {
     // =================================================================================================================
     // where the pages are mounted
     public readonly path: string = "/invite";
+    // the session cookie helper configured for this HTTP server
+    private readonly sessionCookie: SessionCookie;
+
+    // -----------------------------------------------------------------------------------------------------------------
+    constructor(deployServer: DeployServer, renderer: PageRenderer, sessionCookie: SessionCookie) {
+        super(deployServer, renderer);
+        this.sessionCookie = sessionCookie;
+    }
 
     // -----------------------------------------------------------------------------------------------------------------
     protected routes(router: express.Router): void {
@@ -98,10 +108,14 @@ export class InvitePage extends PageResource {
                         entityManager,
                         token,
                         password,
+                        {
+                            address: request.ip ?? null,
+                            userAgent: request.get("user-agent") ?? null,
+                        },
                     ),
                 );
 
-                yardDogSessionCookieModule.YARDDOG_SESSION_COOKIE.set(request, response, loginSession);
+                this.sessionCookie.set(response, loginSession);
                 response.redirect(303, "/");
             }
             catch (error) {

@@ -68,6 +68,7 @@ export type AuthServerSettings = {
     providers?: unknown;
     trustProxy?: TrustProxySetting;
     throttleSettings?: HttpThrottleSettings;
+    isInsecureHttpAllowed?: boolean;
 };
 
 // =====================================================================================================================
@@ -116,6 +117,7 @@ export async function startAuthenticatedServer(
         ServerVersion.load(),
         settings.trustProxy ?? false,
         settings.throttleSettings ?? HttpServerConfig.DEFAULT_THROTTLE_SETTINGS,
+        settings.isInsecureHttpAllowed ?? false,
     );
     let httpServer: HttpServer = new HttpServer(deployServer, httpServerConfig);
 

@@ -245,7 +245,7 @@ export class DeployServer {
             authService = new AuthService(DeployServer.SESSION_DURATION_MINUTES);
             localAuthentication = new LocalAuthentication(authService);
             oidcAuthentication = new OidcAuthentication(authService);
-            apiKeyAuthentication = new ApiKeyAuthentication();
+            apiKeyAuthentication = new ApiKeyAuthentication("yd_");
             roleService = new RoleService(permissions);
 
             // the permissions and the rules are started in one transaction: a new server keeps the rules that it

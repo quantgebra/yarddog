@@ -58,6 +58,8 @@ export class Main {
                 HttpServerConfig.DEFAULT_SKILLS_DIRECTORY,
                 ServerVersion.load(),
                 deployConfig.trustProxy,
+                HttpServerConfig.DEFAULT_THROTTLE_SETTINGS,
+                deployConfig.isInsecureHttpAllowed,
             );
             const program: Main = await Main.create(httpConfig, deployConfig, true);
 

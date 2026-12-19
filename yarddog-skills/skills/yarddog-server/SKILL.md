@@ -32,7 +32,8 @@ Reads environment variables or `yarddog-server/.env`:
 | :--- | :--- | :--- |
 | `YARDDOG_HOST` | `127.0.0.1` | Bind address (`0.0.0.0` in Docker; put an HTTPS reverse proxy in front before exposing off-host). |
 | `YARDDOG_PORT` | `8420` | HTTP listen port (`0` lets the OS pick an ephemeral port). |
-| `YARDDOG_TRUST_PROXY` | `false` | Reverse-proxy trust for `X-Forwarded-For` client IP resolution in login/request throttling (`1` behind one Nginx/Caddy/Traefik hop, `loopback`, or subnet CIDR). |
+| `YARDDOG_TRUST_PROXY` | `false` | Reverse-proxy trust for `X-Forwarded-*` client IP, host, and scheme resolution (`1` behind one Nginx/Caddy/Traefik hop, `loopback`, or subnet CIDR). |
+| `YARDDOG_ALLOW_INSECURE_HTTP` | `false` | Omit the `Secure` cookie flag on `yarddog_session` for local plain-HTTP development without TLS. |
 | `YARDDOG_DATA` | `yarddog-data` | Base directory holding snapshots, step logs, git checkouts, credentials, SSH store, and (when PostgreSQL is not configured) SQLite DB. |
 | `DATABASE_URL` / `YARDDOG_DATABASE_URL` | *(unset -> SQLite)* | Optional `postgres://...` or `postgresql://...` connection URL for PostgreSQL (supports `?schema=<name>`; `YARDDOG_DATABASE_URL` takes precedence if both are set). |
 | `YARDDOG_DATABASE` | `<data>/yarddog.sqlite` | Override SQLite database path (also accepts a `postgres://` URL). |
