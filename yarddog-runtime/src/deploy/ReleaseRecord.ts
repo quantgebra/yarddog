@@ -10,6 +10,7 @@ import type { ReleasePackageInput } from "@quantgebra/yarddog-runtime/deploy/Rel
 export type ReleaseRecordInput = {
     id: string;
     projectId: string;
+    projectName?: string | undefined;
     version: string;
     createdAt: Date;
     createdBy: string;
@@ -93,6 +94,12 @@ export class ReleaseRecord {
         await ReleaseRecord.withPackagesOfAll(entityManager, result);
 
         return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // releases recorded before project names were stored alongside project ids
+    public static async listMissingProjectNames(entityManager: EntityManager): Promise<ReleaseRecord[]> {
+        return entityManager.find(ReleaseRecord, { projectName: "" });
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -201,6 +208,8 @@ export class ReleaseRecord {
     public readonly id: string;
     // id of the project that the release is of
     public readonly projectId: string;
+    // name the project had when the release was made, kept so history stays readable when the project is unloaded
+    public projectName: string;
     // the version of the release, which is a label; unique within the project
     public readonly version: string;
     // when the release was made
@@ -225,6 +234,7 @@ export class ReleaseRecord {
     constructor(input: ReleaseRecordInput) {
         this.id = input.id;
         this.projectId = input.projectId;
+        this.projectName = input.projectName ?? "";
         this.version = input.version;
         this.createdAt = input.createdAt;
         this.createdBy = input.createdBy;
@@ -255,6 +265,10 @@ export const ReleaseRecordSchema: EntitySchema<ReleaseRecord> =
                 primary: true,
             },
             projectId: { type: "string" },
+            projectName: {
+                type: "string",
+                default: "",
+            },
             version: { type: "string" },
             createdAt: { type: "Date" },
             createdBy: {

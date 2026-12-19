@@ -1,14 +1,18 @@
 import type { ConfigurationReloader } from "@quantgebra/yarddog-runtime/configuration/ConfigurationReloader.ts";
 import { Configuration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
 import type {
+    AvailableConfigurationReading,
+    BrokenConfiguration,
     ConfigurationReading,
     ConfigurationReport,
 } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
 import type { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
+import type { BrokenEnvironment } from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
 import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
 import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
 import type { PipelineRegistry } from "@quantgebra/yarddog-config/deploy/config/PipelineRegistry.ts";
 import type { ProcessRegistry } from "@quantgebra/yarddog-config/automation/config/ProcessRegistry.ts";
+import type { BrokenProject } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
 import type { ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
 import type { ConfigOrigin } from "@quantgebra/yarddog-runtime/deploy/ConfigOrigin.ts";
 import type { CredentialSource } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
@@ -36,6 +40,8 @@ export class LiveConfiguration implements ConfigurationReloader {
     private readonly credentials: CredentialSource | null;
     // the configuration in use
     private configuration: Configuration<Release>;
+    // whether a completely valid configuration has been put in use since startup
+    private hasValidConfiguration: boolean = false;
     // how many configurations there have been, starting at 1, which tells whether the configuration has changed
     public generation: number = 1;
     // when the configuration in use was read
@@ -43,6 +49,10 @@ export class LiveConfiguration implements ConfigurationReloader {
     // what was wrong with the configuration that was read last, which is not in use when there is something; empty when
     // it was valid
     public problems: string[] = [];
+    // broken definitions from a degraded cold-start load, empty once a completely valid configuration is in use
+    public broken: BrokenConfiguration = Configuration.emptyBroken();
+    // whether the configuration currently in use is a partial load alongside disabled broken definitions
+    public isPartial: boolean = false;
     // where the configuration in use was read from: each config repository, and the commit of a git one
     public origins: ConfigOrigin[] = [];
     // what is told when a configuration has been put in use, such as the groups that are made for what it holds
@@ -71,20 +81,57 @@ export class LiveConfiguration implements ConfigurationReloader {
         this.problems = configurationReading.report.problems;
 
         if (configurationReading.configuration !== null) {
-            this.useCredentialsIn(configurationReading.configuration);
-            this.configuration = configurationReading.configuration;
-            this.origins = origins;
-            this.generation += 1;
-            this.loadedAt = new Date();
-
-            for (const listener of this.listeners) {
-                await listener().catch((error: unknown) => {
-                    console.error("Something that follows a configuration failed:", error);
-                });
-            }
+            await this.installValid(configurationReading.configuration, origins);
         }
 
         return configurationReading.report;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // reads the configuration on startup or sync: installs a completely valid configuration when there are no problems,
+    // or installs all valid definitions alongside disabled broken definitions when no valid configuration is loaded yet
+    public async loadAvailable(
+        repositories: ConfigRepositories,
+        origins: ConfigOrigin[] = [],
+    ): Promise<ConfigurationReport> {
+        const configurationReading: ConfigurationReading<Release> =
+            await Configuration.tryLoad<Release>(this.pluginsDirectory, repositories);
+
+        this.problems = configurationReading.report.problems;
+
+        if (configurationReading.configuration !== null) {
+            await this.installValid(configurationReading.configuration, origins);
+        }
+        else if (!this.hasValidConfiguration) {
+            const availableReading: AvailableConfigurationReading<Release> =
+                await Configuration.loadAvailable<Release>(this.pluginsDirectory, repositories);
+
+            this.useCredentialsIn(availableReading.configuration);
+            this.configuration = availableReading.configuration;
+            this.broken = availableReading.broken;
+            this.isPartial = true;
+            this.origins = origins;
+            this.loadedAt = new Date();
+            await this.notifyListeners();
+        }
+
+        return configurationReading.report;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // finds a broken project by id when one was read with a valid UUID header
+    public brokenProjectById(projectId: string): BrokenProject | null {
+        const found: BrokenProject | undefined = this.broken.projects.find((item) => item.id === projectId);
+
+        return found ?? null;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // finds a broken environment by id when one was read with a valid UUID header
+    public brokenEnvironmentById(environmentId: string): BrokenEnvironment | null {
+        const found: BrokenEnvironment | undefined = this.broken.environments.find((item) => item.id === environmentId);
+
+        return found ?? null;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -139,6 +186,30 @@ export class LiveConfiguration implements ConfigurationReloader {
     // the projects
     public get projects(): ProjectRegistry<Release> {
         return this.configuration.projects;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // installs a completely valid configuration and notifies listeners
+    private async installValid(configuration: Configuration<Release>, origins: ConfigOrigin[]): Promise<void> {
+        this.useCredentialsIn(configuration);
+        this.configuration = configuration;
+        this.broken = Configuration.emptyBroken();
+        this.isPartial = false;
+        this.hasValidConfiguration = true;
+        this.origins = origins;
+        this.generation += 1;
+        this.loadedAt = new Date();
+        await this.notifyListeners();
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // notifies every registered reload listener without letting one failure block the rest
+    private async notifyListeners(): Promise<void> {
+        for (const listener of this.listeners) {
+            await listener().catch((error: unknown) => {
+                console.error("Something that follows a configuration failed:", error);
+            });
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------

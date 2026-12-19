@@ -44,24 +44,34 @@
 </div>
 
 {{#projects}}
-<section class="panel board-project">
+<section class="panel board-project{{#isBroken}} is-disabled-config{{/isBroken}}">
     <div class="panel-header">
         <div>
             <div class="board-project-title">
-                <a href="/projects/{{id}}">{{name}}</a>
-                <span class="badge tag">{{pipelineName}}</span>
+                {{^isBroken}}<a href="/projects/{{id}}">{{name}}</a>{{/isBroken}}
+                {{#isBroken}}<span>{{name}}</span><span class="badge failure">config error</span>{{/isBroken}}
+                {{#pipelineName}}<span class="badge tag">{{.}}</span>{{/pipelineName}}
             </div>
             <div class="muted mono-small">
                 {{packagesSummary}}{{#latestReleaseVersion}} &middot; latest release <a href="/releases/{{latestReleaseId}}">{{latestReleaseVersion}}</a>{{/latestReleaseVersion}}
             </div>
         </div>
         <div class="panel-actions">
+            {{#isBroken}}
+            <a class="button small" href="/config">Inspect config</a>
+            {{/isBroken}}
+            {{^isBroken}}
             {{#canMakeReleases}}
             <a class="button small" href="/releases/new?projectId={{id}}">Make a release</a>
             {{/canMakeReleases}}
             <a class="button small" href="/projects/{{id}}">Project details</a>
+            {{/isBroken}}
         </div>
     </div>
+    {{#problem}}
+    <div class="error board-project-error mono-small">{{.}}</div>
+    {{/problem}}
+    {{#stages.length}}
     <div class="board-stages">
         {{#stages}}
         <div class="board-stage-slot">
@@ -88,6 +98,10 @@
                     {{/hasDeployment}}
                 </div>
                 <div class="board-stage-footer">
+                    {{#isBroken}}
+                    <span class="muted mono-small">Disabled</span>
+                    {{/isBroken}}
+                    {{^isBroken}}
                     {{#promoteReleaseId}}
                     {{#canPromote}}
                     <a class="button small primary" href="/releases/{{promoteReleaseId}}/deploy?environmentId={{environmentId}}">
@@ -101,6 +115,7 @@
                     {{^promoteReleaseId}}
                     <a class="button small" href="/releases/new?projectId={{id}}">Make a release</a>
                     {{/promoteReleaseId}}
+                    {{/isBroken}}
                     {{#deploymentId}}
                     <a class="button small" href="/deployments/{{deploymentId}}">Logs</a>
                     {{/deploymentId}}
@@ -110,6 +125,7 @@
         </div>
         {{/stages}}
     </div>
+    {{/stages.length}}
 </section>
 {{/projects}}
 {{^projects}}

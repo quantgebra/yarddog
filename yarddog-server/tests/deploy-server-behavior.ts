@@ -64,7 +64,7 @@ async function deployServerOwnsItsDatabaseAndAutomationServer(): Promise<void> {
 
 // =====================================================================================================================
 async function environmentListingAnUnknownTargetFailsTheStart(): Promise<void> {
-    console.log("2. a configuration that is not valid does not stop the server: it starts empty, and says why");
+    console.log("2. a configuration with a broken file loads valid objects and marks broken ones without stopping");
 
     const server: DeployServer = await DeployServer.create(configFor("config-unknown-target", ":memory:"));
 
@@ -74,8 +74,10 @@ async function environmentListingAnUnknownTargetFailsTheStart(): Promise<void> {
                 (item) => /environment "Dev" lists unknown target "lost"/.test(item),
             ),
         );
+        assert.equal(server.liveConfiguration.isPartial, true);
         assert.deepEqual(server.projects.all(), []);
-        assert.deepEqual(server.automationServer.targets.all(), []);
+        assert.deepEqual(server.automationServer.targets.all().map((target) => target.name), ["web-1"]);
+        assert.deepEqual(server.liveConfiguration.broken.environments.map((env) => env.name), ["Dev"]);
         assert.equal(server.liveConfiguration.generation, 1);
 
         // the config repository is there to be put right, and the server reads it again when it is

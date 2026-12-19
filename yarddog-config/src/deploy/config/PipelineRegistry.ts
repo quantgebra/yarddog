@@ -1,8 +1,32 @@
 import { ConfigSources } from "@quantgebra/yarddog-config/utils/ConfigSources.ts";
 import * as checkIdentitiesModule from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
-import type { IdentifiedEntry } from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
+import type {
+    IdentifiedEntry,
+    IdentifiedItem,
+    IdentityPartition,
+} from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
 import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
+import * as inspectBrokenFileModule from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
+import type { BrokenFileSummary } from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
 import { Pipeline } from "@quantgebra/yarddog-config/deploy/config/Pipeline.ts";
+
+// =====================================================================================================================
+// a pipeline file that failed validation or conflicted with another, kept so the UI can show it as disabled
+export type BrokenPipeline = {
+    id: string | null;
+    name: string;
+    file: string;
+    stageCount: number;
+    problem: string;
+};
+
+// =====================================================================================================================
+// the valid pipelines alongside any broken pipeline definitions and their error messages
+export type PipelineRegistryReading = {
+    registry: PipelineRegistry;
+    broken: BrokenPipeline[];
+    problems: string[];
+};
 
 // =====================================================================================================================
 // the pipelines, held in name order and looked up by name or by id
@@ -32,6 +56,75 @@ export class PipelineRegistry {
         checkIdentitiesModule.checkIdentities("Pipeline", entries);
 
         return new PipelineRegistry(pipelines, new ConfigSources(entries));
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // reads every valid pipeline file and isolates broken or colliding pipeline files
+    public static async readAvailable(files: string[]): Promise<PipelineRegistryReading> {
+        const candidates: IdentifiedItem<Pipeline>[] = [];
+        const broken: BrokenPipeline[] = [];
+        const problems: string[] = [];
+
+        for (const file of files) {
+            try {
+                const pipeline: Pipeline = await Pipeline.read(file);
+
+                candidates.push({
+                    item: pipeline,
+                    entry: {
+                        id: pipeline.id,
+                        name: pipeline.name,
+                        source: file,
+                    },
+                });
+            }
+            catch (error) {
+                const rawProblem: string = error instanceof Error ? error.message : String(error);
+                const summary: BrokenFileSummary = await inspectBrokenFileModule.inspectBrokenFile(file, "pipeline");
+
+                problems.push(`pipelines: ${rawProblem}`);
+                broken.push({
+                    id: summary.id,
+                    name: summary.name,
+                    file,
+                    stageCount: summary.stageCount,
+                    problem: inspectBrokenFileModule.describeEntityProblem(file, error),
+                });
+            }
+        }
+
+        const partition: IdentityPartition<Pipeline> = checkIdentitiesModule.partitionIdentities(
+            "Pipeline",
+            candidates,
+        );
+
+        for (const conflictProblem of partition.problems) {
+            problems.push(`pipelines: ${conflictProblem}`);
+        }
+
+        for (const conflict of partition.conflicts) {
+            broken.push({
+                id: conflict.item.id,
+                name: conflict.item.name,
+                file: conflict.entry.source,
+                stageCount: conflict.item.stages.length,
+                problem: conflict.problem,
+            });
+        }
+
+        broken.sort((left, right) => left.name.localeCompare(right.name));
+
+        const registry: PipelineRegistry = new PipelineRegistry(
+            partition.valid.map((validItem) => validItem.item),
+            new ConfigSources(partition.valid.map((validItem) => validItem.entry)),
+        );
+        const result: PipelineRegistryReading = {
+            registry,
+            broken,
+            problems,
+        };
+
+        return result;
     }
 
     // =================================================================================================================

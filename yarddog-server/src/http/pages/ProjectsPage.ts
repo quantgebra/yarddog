@@ -9,6 +9,7 @@ import * as pageFormatModule from "@quantgebra/yarddog-server/http/pages/PageFor
 import type { TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
 import type { PipelineStage } from "@quantgebra/yarddog-config/deploy/config/Pipeline.ts";
+import type { BrokenProject } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
 import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import * as releaseProgressModule from "@quantgebra/yarddog-server/http/pages/ReleaseProgress.ts";
@@ -24,10 +25,12 @@ const LISTED_DEPLOYMENT_COUNT: number = 10;
 // =====================================================================================================================
 // one row of the list of projects
 type ProjectRowView = {
-    id: string;
+    id: string | null;
     name: string;
+    isBroken: boolean;
+    problem: string | null;
     packageDescriptions: string[];
-    pipelineName: string;
+    pipelineName: string | null;
     environmentNames: string[];
     origin: ConfigSource | null;
 };
@@ -127,6 +130,8 @@ export class ProjectsPage extends PageResource {
         const rows: ProjectRowView[] = this.deployServer.projects.all().map((project) => ({
             id: project.id,
             name: project.name,
+            isBroken: false,
+            problem: null,
             packageDescriptions: [...project.packages.values()].map(
                 (item) => `${item.name} (${item.packageRepository.name})`,
             ),
@@ -134,6 +139,10 @@ export class ProjectsPage extends PageResource {
             environmentNames: project.environments().map((environment) => environment.name),
             origin: this.originOf(project),
         }));
+
+        for (const brokenProject of this.deployServer.liveConfiguration.broken.projects) {
+            rows.push(this.brokenRowOf(brokenProject));
+        }
 
         this.send(
             response,
@@ -145,6 +154,21 @@ export class ProjectsPage extends PageResource {
             },
             { projects: rows },
         );
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // builds a disabled row for a project whose configuration or dependency failed validation
+    private brokenRowOf(brokenProject: BrokenProject): ProjectRowView {
+        return {
+            id: brokenProject.id,
+            name: brokenProject.name,
+            isBroken: true,
+            problem: brokenProject.problem,
+            packageDescriptions: brokenProject.packageDescriptions,
+            pipelineName: brokenProject.pipelineName,
+            environmentNames: brokenProject.stages.map((item) => item.environmentName),
+            origin: this.deployServer.originOf(brokenProject.file),
+        };
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -285,14 +309,13 @@ export class ProjectsPage extends PageResource {
         releaseRecord: ReleaseRecord | null,
     ): ProjectDeploymentView {
         let version: string = deployment.id;
-        let environmentName: string = deployment.environmentId;
+        const environmentName: string = this.deployServer.environmentNameOf(
+            deployment.environmentId,
+            deployment.environmentName,
+        ) ?? deployment.environmentId;
 
         if (releaseRecord !== null) {
             version = releaseRecord.version;
-        }
-
-        if (this.deployServer.environments.hasById(deployment.environmentId)) {
-            environmentName = this.deployServer.environments.getById(deployment.environmentId).name;
         }
 
         return {

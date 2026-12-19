@@ -55,6 +55,7 @@ type ReleaseRowView = {
     version: string;
     projectName: string | null;
     projectId: string;
+    isProjectConfigured: boolean;
     packages: {
         alias: string;
         name: string;
@@ -284,8 +285,9 @@ export class ReleasesPage extends PageResource {
             return {
                 id: releaseRecord.id,
                 version: releaseRecord.version,
-                projectName: this.projectName(releaseRecord.projectId),
+                projectName: this.deployServer.projectNameOf(releaseRecord.projectId, releaseRecord.projectName),
                 projectId: releaseRecord.projectId,
+                isProjectConfigured: this.deployServer.projects.has(releaseRecord.projectId),
                 packages: releaseRecord.packages.map((item) => ({
                     alias: item.alias,
                     name: item.packageName,
@@ -298,18 +300,6 @@ export class ReleasesPage extends PageResource {
                 createdByName: releaseRecord.createdByName,
             };
         });
-
-        return result;
-    }
-
-    // -----------------------------------------------------------------------------------------------------------------
-    // the name that the project with the id has in the configuration now, null when there is none
-    private projectName(projectId: string): string | null {
-        let result: string | null = null;
-
-        if (this.deployServer.projects.has(projectId)) {
-            result = this.deployServer.projects.get(projectId).name;
-        }
 
         return result;
     }
@@ -628,7 +618,7 @@ export class ReleasesPage extends PageResource {
             id: releaseRecord.id,
             version: releaseRecord.version,
             projectId: releaseRecord.projectId,
-            projectName: this.projectName(releaseRecord.projectId),
+            projectName: this.deployServer.projectNameOf(releaseRecord.projectId, releaseRecord.projectName),
             created: pageFormatModule.formatTime(releaseRecord.createdAt),
             createdByName: releaseRecord.createdByName,
             note: releaseRecord.note,
@@ -642,7 +632,7 @@ export class ReleasesPage extends PageResource {
             deployments: reads.deployments.map((deployment) => ({
                 id: deployment.id,
                 status: deployment.status,
-                environmentName: this.environmentName(deployment.environmentId),
+                environmentName: this.environmentName(deployment.environmentId, deployment.environmentName),
                 stage: deployment.stage,
                 requested: pageFormatModule.formatTime(deployment.requestedAt),
                 requestedByName: deployment.requestedByName,
@@ -722,15 +712,9 @@ export class ReleasesPage extends PageResource {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the name that the environment with the id has in the configuration now, or the id when there is none
-    private environmentName(environmentId: string): string {
-        let result: string = environmentId;
-
-        if (this.deployServer.environments.hasById(environmentId)) {
-            result = this.deployServer.environments.getById(environmentId).name;
-        }
-
-        return result;
+    // the name that the environment with the id has in configuration or stored history, or the id when there is none
+    private environmentName(environmentId: string, storedName: string = ""): string {
+        return this.deployServer.environmentNameOf(environmentId, storedName) ?? environmentId;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -782,7 +766,7 @@ export class ReleasesPage extends PageResource {
             id: releaseRecord.id,
             version: releaseRecord.version,
             projectId: releaseRecord.projectId,
-            projectName: this.projectName(releaseRecord.projectId),
+            projectName: this.deployServer.projectNameOf(releaseRecord.projectId, releaseRecord.projectName),
             progress: reads.progress,
             environments: reads.environments,
             canDeploy: reads.environments.some((item) => item.isAllowed),

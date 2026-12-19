@@ -40,6 +40,8 @@ type GraphEdgeView = {
 // a pipeline as the page shows it, including its computed svg dag nodes and connector edges
 type PipelineView = {
     name: string;
+    isBroken: boolean;
+    problem: string | null;
     stageCount: number;
     isBranching: boolean;
     origin: ConfigSource | null;
@@ -156,6 +158,23 @@ export class PipelinesPage extends PageResource {
         const pipelines: PipelineView[] = this.deployServer.pipelines.all().map(
             (pipeline: Pipeline) => this.describePipeline(pipeline),
         );
+
+        for (const brokenPipeline of this.deployServer.liveConfiguration.broken.pipelines) {
+            pipelines.push({
+                name: brokenPipeline.name,
+                isBroken: true,
+                problem: brokenPipeline.problem,
+                stageCount: brokenPipeline.stageCount,
+                isBranching: false,
+                origin: this.deployServer.originOf(brokenPipeline.file),
+                svgWidth: 0,
+                svgHeight: 0,
+                nodes: [],
+                edges: [],
+            });
+        }
+
+        pipelines.sort((left, right) => left.name.localeCompare(right.name));
 
         this.send(
             response,
@@ -331,6 +350,8 @@ export class PipelinesPage extends PageResource {
 
         return {
             name: pipeline.name,
+            isBroken: false,
+            problem: null,
             stageCount: pipeline.stages.length,
             isBranching: maxRows > 1,
             origin: this.deployServer.originOf(this.deployServer.pipelines.sources.fileOf(pipeline.id)),

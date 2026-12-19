@@ -50,7 +50,12 @@
 {{/hasChanges}}
 {{#hasProblems}}
 <div class="error">
+    {{#isPartialConfiguration}}
+    <p>The configuration has validation errors — valid definitions are loaded, and broken ones are disabled:</p>
+    {{/isPartialConfiguration}}
+    {{^isPartialConfiguration}}
     <p>The configuration that was read last is not valid, so it is not in use:</p>
+    {{/isPartialConfiguration}}
     {{#problems}}<div class="mono-small">{{.}}</div>{{/problems}}
 </div>
 {{/hasProblems}}

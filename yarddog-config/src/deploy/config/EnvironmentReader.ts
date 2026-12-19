@@ -1,13 +1,38 @@
 import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
 import { ConfigSources } from "@quantgebra/yarddog-config/utils/ConfigSources.ts";
 import * as checkIdentitiesModule from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
-import type { IdentifiedEntry } from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
+import type {
+    IdentifiedEntry,
+    IdentifiedItem,
+    IdentityPartition,
+} from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
 import { Environment, EnvironmentJsonSchema } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import type { EnvironmentJsonType } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
+import * as inspectBrokenFileModule from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
+import type { BrokenFileSummary } from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
 import * as readJsonFileModule from "@quantgebra/yarddog-config/utils/readJsonFile.ts";
 import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
 import type { TargetRegistry } from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
+
+// =====================================================================================================================
+// an environment file that failed validation or referenced an invalid/missing target, kept so the UI can show it
+export type BrokenEnvironment = {
+    id: string | null;
+    repositoryId: string | null;
+    name: string;
+    file: string;
+    targetNames: string[];
+    problem: string;
+};
+
+// =====================================================================================================================
+// the valid environments alongside any broken environment definitions and their error messages
+export type EnvironmentReading = {
+    registry: EnvironmentRegistry;
+    broken: BrokenEnvironment[];
+    problems: string[];
+};
 
 // =====================================================================================================================
 // reads environment files into a registry. No two environments may share an id or a name, because that would leave
@@ -47,6 +72,101 @@ export class EnvironmentReader {
         checkIdentitiesModule.checkIdentities("Environment", entries);
 
         return new EnvironmentRegistry(environments, new ConfigSources(entries));
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // reads every valid environment file and isolates any that fail validation, reference broken/missing targets, or
+    // collide in id or name
+    public async readAvailableFiles(
+        files: string[],
+        targets: TargetRegistry,
+        brokenTargetNames: ReadonlySet<string> = new Set(),
+    ): Promise<EnvironmentReading> {
+        const candidates: IdentifiedItem<Environment>[] = [];
+        const broken: BrokenEnvironment[] = [];
+        const problems: string[] = [];
+
+        for (const file of files) {
+            try {
+                const json: EnvironmentJsonType = await readJsonFileModule.readJsonFile(
+                    file,
+                    EnvironmentJsonSchema,
+                );
+                const brokenReferencedTarget: string | undefined = json.targets.find(
+                    (targetName) => !targets.hasByName(targetName) && brokenTargetNames.has(targetName),
+                );
+
+                if (brokenReferencedTarget !== undefined) {
+                    throw new ConfigError(
+                        "invalid",
+                        `${file}: environment "${json.name}" lists target "${brokenReferencedTarget}", `
+                        + "which failed validation.",
+                    );
+                }
+
+                const environment: Environment = this.readEnvironment(json, file, targets);
+
+                candidates.push({
+                    item: environment,
+                    entry: {
+                        id: json.id,
+                        name: json.name,
+                        source: file,
+                    },
+                });
+            }
+            catch (error) {
+                const rawProblem: string = error instanceof Error ? error.message : String(error);
+                const summary: BrokenFileSummary = await inspectBrokenFileModule.inspectBrokenFile(
+                    file,
+                    "environment",
+                );
+
+                problems.push(`environments: ${rawProblem}`);
+                broken.push({
+                    id: summary.id,
+                    repositoryId: null,
+                    name: summary.name,
+                    file,
+                    targetNames: summary.targetNames,
+                    problem: inspectBrokenFileModule.describeEntityProblem(file, error),
+                });
+            }
+        }
+
+        const partition: IdentityPartition<Environment> = checkIdentitiesModule.partitionIdentities(
+            "Environment",
+            candidates,
+        );
+
+        for (const conflictProblem of partition.problems) {
+            problems.push(`environments: ${conflictProblem}`);
+        }
+
+        for (const conflict of partition.conflicts) {
+            broken.push({
+                id: conflict.item.id,
+                repositoryId: null,
+                name: conflict.item.name,
+                file: conflict.entry.source,
+                targetNames: conflict.item.targets.map((target) => target.name),
+                problem: conflict.problem,
+            });
+        }
+
+        broken.sort((left, right) => left.name.localeCompare(right.name));
+
+        const registry: EnvironmentRegistry = new EnvironmentRegistry(
+            partition.valid.map((validItem) => validItem.item),
+            new ConfigSources(partition.valid.map((validItem) => validItem.entry)),
+        );
+        const result: EnvironmentReading = {
+            registry,
+            broken,
+            problems,
+        };
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

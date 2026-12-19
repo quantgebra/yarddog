@@ -270,11 +270,11 @@ export class DeploymentsResource extends ApiResource {
             status: deployment.status,
             project: {
                 id: deployment.projectId,
-                name: this.projectName(deployment.projectId),
+                name: this.deployServer.projectNameOf(deployment.projectId, deployment.projectName),
             },
             environment: {
                 id: deployment.environmentId,
-                name: this.environmentName(deployment.environmentId),
+                name: this.deployServer.environmentNameOf(deployment.environmentId, deployment.environmentName),
             },
             stage: deployment.stage,
             release: releaseResponse,
@@ -297,30 +297,6 @@ export class DeploymentsResource extends ApiResource {
             errorMessage: deployment.errorMessage,
             processRunId: deployment.processRunId,
         };
-    }
-
-    // -----------------------------------------------------------------------------------------------------------------
-    // the name that the project with the id has in the configuration now, null when there is none
-    private projectName(projectId: string): string | null {
-        let result: string | null = null;
-
-        if (this.deployServer.projects.has(projectId)) {
-            result = this.deployServer.projects.get(projectId).name;
-        }
-
-        return result;
-    }
-
-    // -----------------------------------------------------------------------------------------------------------------
-    // the name that the environment with the id has in the configuration now, null when there is none
-    private environmentName(environmentId: string): string | null {
-        let result: string | null = null;
-
-        if (this.deployServer.environments.hasById(environmentId)) {
-            result = this.deployServer.environments.getById(environmentId).name;
-        }
-
-        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

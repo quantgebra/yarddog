@@ -8,8 +8,6 @@ import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Envir
 import * as pageFormatModule from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import type { TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
-import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
-import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
 import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
 import { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
@@ -26,8 +24,10 @@ const TARGET_STEP_LIMIT: number = 250;
 // a target as the list page shows it: nothing about how to reach the machine, such as the host and user of an ssh
 // target, so non-administrators never see connection endpoints on the list
 type TargetRowView = {
-    id: string;
+    id: string | null;
     name: string;
+    isBroken: boolean;
+    problem: string | null;
     kind: string;
     isSsh: boolean;
     type: string;
@@ -200,6 +200,8 @@ export class TargetsPage extends PageResource {
             return {
                 id: target.id,
                 name: target.name,
+                isBroken: false,
+                problem: null,
                 kind: isSsh ? "ssh" : target.type,
                 isSsh,
                 type: target.type,
@@ -216,6 +218,36 @@ export class TargetsPage extends PageResource {
                 isSshSetupNeeded,
             };
         });
+
+        for (const brokenTarget of this.deployServer.liveConfiguration.broken.targets) {
+            const brokenKind: string = brokenTarget.type ?? "invalid";
+            const brokenTags: string[] = [...brokenTarget.tags];
+
+            for (const tag of brokenTags) {
+                tagSet.add(tag);
+            }
+
+            targets.push({
+                id: brokenTarget.id,
+                name: brokenTarget.name,
+                isBroken: true,
+                problem: brokenTarget.problem,
+                kind: brokenKind,
+                isSsh: brokenKind === "ssh",
+                type: brokenKind,
+                environmentNames: [],
+                environmentNamesText: "",
+                tags: brokenTags,
+                tagsText: brokenTags.join(" "),
+                workDirectory: brokenTarget.workDirectory ?? "-",
+                origin: this.deployServer.originOf(brokenTarget.file),
+                sshStatus: null,
+                isSshReady: false,
+                isSshSetupNeeded: false,
+            });
+        }
+
+        targets.sort((left, right) => left.name.localeCompare(right.name));
 
         const model: TargetListModel = {
             targets,
@@ -376,20 +408,16 @@ export class TargetsPage extends PageResource {
         stepsOnTarget: number,
         releaseRecord: ReleaseRecord | null,
     ): TargetDeploymentView {
-        let projectName: string = deployment.projectId;
-        let projectId: string | null = null;
-        let environmentName: string = deployment.environmentId;
-
-        if (this.deployServer.projects.has(deployment.projectId)) {
-            const project: Project<Release> = this.deployServer.projects.get(deployment.projectId);
-
-            projectName = project.name;
-            projectId = project.id;
-        }
-
-        if (this.deployServer.environments.hasById(deployment.environmentId)) {
-            environmentName = this.deployServer.environments.getById(deployment.environmentId).name;
-        }
+        const fallbackProjectName: string = deployment.projectName || (releaseRecord?.projectName ?? "");
+        const projectName: string = this.deployServer.projectNameOf(deployment.projectId, fallbackProjectName)
+            ?? deployment.projectId;
+        const projectId: string | null = this.deployServer.projects.has(deployment.projectId)
+            ? deployment.projectId
+            : null;
+        const environmentName: string = this.deployServer.environmentNameOf(
+            deployment.environmentId,
+            deployment.environmentName,
+        ) ?? deployment.environmentId;
 
         const packagesSummary: string = releaseRecord === null
             ? ""

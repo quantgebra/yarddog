@@ -51,7 +51,7 @@
             <div class="meta-value">
                 <div>
                     {{#project.projectId}}<a href="/projects/{{.}}">{{project.name}}</a>{{/project.projectId}}
-                    {{^project.projectId}}{{project.id}} <span class="muted">(no longer configured)</span>{{/project.projectId}}
+                    {{^project.projectId}}{{#project.name}}{{.}}{{/project.name}}{{^project.name}}{{project.id}}{{/project.name}} <span class="muted">(no longer configured)</span>{{/project.projectId}}
                 </div>
                 <div class="muted">
                     {{#environment.name}}{{.}}{{/environment.name}}

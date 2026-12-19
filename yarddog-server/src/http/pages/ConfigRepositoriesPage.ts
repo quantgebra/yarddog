@@ -144,6 +144,7 @@ type ConfigModel = {
     canManage: boolean;
     hasNoRepositories: boolean;
     hasProblems: boolean;
+    isPartialConfiguration: boolean;
     problems: string[];
     loadedAt: TimeView | null;
     notice: string | null;
@@ -300,6 +301,7 @@ export class ConfigRepositoriesPage extends PageResource {
             canManage: actor !== null && actor.can("admin"),
             hasNoRepositories: records.length === 0,
             hasProblems: this.deployServer.liveConfiguration.problems.length > 0,
+            isPartialConfiguration: this.deployServer.liveConfiguration.isPartial,
             problems: this.deployServer.liveConfiguration.problems,
             loadedAt: pageFormatModule.formatTime(this.deployServer.liveConfiguration.loadedAt),
             notice,
@@ -381,6 +383,60 @@ export class ConfigRepositoriesPage extends PageResource {
                 name: project.name,
                 file: server.projects.sources.fileOf(project.id),
                 href: `/projects/${project.id}`,
+            });
+        }
+
+        for (const brokenTarget of server.liveConfiguration.broken.targets) {
+            result.push({
+                kind: "target",
+                name: `${brokenTarget.name} (error)`,
+                file: brokenTarget.file,
+                href: "/targets",
+            });
+        }
+
+        for (const brokenRepo of server.liveConfiguration.broken.packageRepositories) {
+            result.push({
+                kind: "package repository",
+                name: `${brokenRepo.name} (error)`,
+                file: brokenRepo.file,
+                href: "/package-repositories",
+            });
+        }
+
+        for (const brokenEnv of server.liveConfiguration.broken.environments) {
+            result.push({
+                kind: "environment",
+                name: `${brokenEnv.name} (error)`,
+                file: brokenEnv.file,
+                href: "/environments",
+            });
+        }
+
+        for (const brokenPipeline of server.liveConfiguration.broken.pipelines) {
+            result.push({
+                kind: "pipeline",
+                name: `${brokenPipeline.name} (error)`,
+                file: brokenPipeline.file,
+                href: "/pipelines",
+            });
+        }
+
+        for (const brokenProcess of server.liveConfiguration.broken.processes) {
+            result.push({
+                kind: "process",
+                name: `${brokenProcess.name} (error)`,
+                file: brokenProcess.file,
+                href: "/processes",
+            });
+        }
+
+        for (const brokenProject of server.liveConfiguration.broken.projects) {
+            result.push({
+                kind: "project",
+                name: `${brokenProject.name} (error)`,
+                file: brokenProject.file,
+                href: "/projects",
             });
         }
 

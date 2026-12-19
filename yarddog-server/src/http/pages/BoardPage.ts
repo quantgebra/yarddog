@@ -7,11 +7,13 @@ import type { ProviderGroupView } from "@quantgebra/barnowl-rbac/RoleService.js"
 import type { CredentialService, CredentialsView } from "@quantgebra/yarddog-server/credentials/CredentialService.ts";
 import * as actorsModule from "@quantgebra/yarddog-server/http/auth/Actors.ts";
 import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
+import type { BrokenEnvironment } from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
 import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import * as pageFormatModule from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import type { TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
 import type { PipelineStage } from "@quantgebra/yarddog-config/deploy/config/Pipeline.ts";
+import type { BrokenProject } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
 import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
@@ -38,7 +40,7 @@ type BoardReadinessTileView = {
 // one stage cell in a project's promotion row on the release board
 type BoardStageView = {
     stage: string;
-    environmentId: string;
+    environmentId: string | null;
     environmentName: string;
     hasDeployment: boolean;
     deploymentId: string | null;
@@ -46,6 +48,7 @@ type BoardStageView = {
     version: string | null;
     requested: TimeView | null;
     took: string;
+    isBroken: boolean;
     canPromote: boolean;
     promoteReleaseId: string | null;
     promoteVersion: string | null;
@@ -55,12 +58,14 @@ type BoardStageView = {
 // =====================================================================================================================
 // one project row on the release board: its pipeline, latest release, and each environment stage
 type BoardProjectView = {
-    id: string;
+    id: string | null;
     name: string;
-    pipelineName: string;
+    pipelineName: string | null;
     packagesSummary: string;
     latestReleaseId: string | null;
     latestReleaseVersion: string | null;
+    isBroken: boolean;
+    problem: string | null;
     canMakeReleases: boolean;
     stages: BoardStageView[];
 };
@@ -156,8 +161,10 @@ export class BoardPage extends PageResource {
         const model: BoardModel = {
             deploymentCount: recentViews.length,
             projectCount: projectViews.length,
-            targetCount: this.deployServer.automationServer.targets.all().length,
-            packageRepoCount: this.deployServer.packageRepositories.all().length,
+            targetCount: this.deployServer.automationServer.targets.all().length
+                + this.deployServer.liveConfiguration.broken.targets.length,
+            packageRepoCount: this.deployServer.packageRepositories.all().length
+                + this.deployServer.liveConfiguration.broken.packageRepositories.length,
             configRepoCount,
             sshAlertCount,
             hasSshAlerts: sshAlertCount > 0,
@@ -184,7 +191,14 @@ export class BoardPage extends PageResource {
     // of the request
     private async activityOf(entityManager: EntityManager, actor: Actor | null): Promise<BoardActivity> {
         const projects: Project<Release>[] = this.deployServer.projects.all();
-        const projectIds: string[] = projects.map((project) => project.id);
+        const brokenProjects: BrokenProject[] = this.deployServer.liveConfiguration.broken.projects;
+        const brokenProjectIds: string[] = brokenProjects
+            .map((item) => item.id)
+            .filter((item): item is string => item !== null);
+        const projectIds: string[] = [
+            ...projects.map((project) => project.id),
+            ...brokenProjectIds,
+        ];
         const latestReleases: Map<string, ReleaseRecord> = await ReleaseRecord.listLatestByProjects(
             entityManager,
             projectIds,
@@ -228,23 +242,38 @@ export class BoardPage extends PageResource {
             }
         }
 
+        for (const brokenProject of brokenProjects) {
+            const latestRelease: ReleaseRecord | null = brokenProject.id === null
+                ? null
+                : (latestReleases.get(brokenProject.id) ?? null);
+            const builtBroken: { view: BoardProjectView; isLive: boolean } = this.describeBrokenProject(
+                brokenProject,
+                latestRelease,
+                latestByStage,
+                deployedReleases,
+            );
+
+            projectViews.push(builtBroken.view);
+
+            if (builtBroken.isLive) {
+                isLive = true;
+            }
+        }
+
         const recentViews: BoardRecentDeploymentView[] = [];
 
         for (const deployment of recentDeploymentRecords) {
-            let projectName: string = deployment.projectId;
-            let projectId: string | null = null;
-            let environmentName: string = deployment.environmentId;
-
-            if (this.deployServer.projects.has(deployment.projectId)) {
-                const project: Project<Release> = this.deployServer.projects.get(deployment.projectId);
-
-                projectName = project.name;
-                projectId = project.id;
-            }
-
-            if (this.deployServer.environments.hasById(deployment.environmentId)) {
-                environmentName = this.deployServer.environments.getById(deployment.environmentId).name;
-            }
+            const releaseForDeployment: ReleaseRecord | undefined = deployedReleases.get(deployment.releaseId);
+            const fallbackProjectName: string = deployment.projectName || (releaseForDeployment?.projectName ?? "");
+            const projectName: string = this.deployServer.projectNameOf(deployment.projectId, fallbackProjectName)
+                ?? deployment.projectId;
+            const projectId: string | null = this.deployServer.projects.has(deployment.projectId)
+                ? deployment.projectId
+                : null;
+            const environmentName: string = this.deployServer.environmentNameOf(
+                deployment.environmentId,
+                deployment.environmentName,
+            ) ?? deployment.environmentId;
 
             if (deployment.status === "queued" || deployment.status === "running") {
                 isLive = true;
@@ -255,7 +284,7 @@ export class BoardPage extends PageResource {
                 status: deployment.status,
                 projectName,
                 projectId,
-                version: deployedReleases.get(deployment.releaseId)?.version ?? null,
+                version: releaseForDeployment?.version ?? null,
                 environmentName,
                 stage: deployment.stage,
                 requested: pageFormatModule.formatTime(deployment.requestedAt),
@@ -331,6 +360,14 @@ export class BoardPage extends PageResource {
             const isDifferentVersion: boolean = latestDeployment === null || version !== latestRelease?.version;
             const canPromote: boolean = hasLatestRelease && isDifferentVersion;
 
+            let requestedTime: TimeView | null = null;
+            let tookText: string = "";
+
+            if (latestDeployment !== null) {
+                requestedTime = pageFormatModule.formatTime(latestDeployment.requestedAt);
+                tookText = pageFormatModule.formatDuration(latestDeployment.startedAt, latestDeployment.endedAt);
+            }
+
             stages.push({
                 stage: stage.name,
                 environmentId: environment.id,
@@ -339,10 +376,9 @@ export class BoardPage extends PageResource {
                 deploymentId: latestDeployment === null ? null : latestDeployment.id,
                 status: latestDeployment === null ? null : latestDeployment.status,
                 version,
-                requested: latestDeployment === null ? null : pageFormatModule.formatTime(latestDeployment.requestedAt),
-                took: latestDeployment === null
-                    ? ""
-                    : pageFormatModule.formatDuration(latestDeployment.startedAt, latestDeployment.endedAt),
+                requested: requestedTime,
+                took: tookText,
+                isBroken: false,
                 canPromote,
                 promoteReleaseId: latestRelease === null ? null : latestRelease.id,
                 promoteVersion: latestRelease === null ? null : latestRelease.version,
@@ -363,11 +399,109 @@ export class BoardPage extends PageResource {
                 packagesSummary,
                 latestReleaseId: latestRelease === null ? null : latestRelease.id,
                 latestReleaseVersion: latestRelease === null ? null : latestRelease.version,
+                isBroken: false,
+                problem: null,
                 canMakeReleases,
                 stages,
             },
             isLive,
         };
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // builds a disabled release-board card for a project whose configuration or dependency failed validation
+    private describeBrokenProject(
+        brokenProject: BrokenProject,
+        latestRelease: ReleaseRecord | null,
+        latestByStage: Map<string, DeploymentRecord>,
+        deployedReleases: Map<string, ReleaseRecord>,
+    ): { view: BoardProjectView; isLive: boolean } {
+        const stages: BoardStageView[] = [];
+        let isLive: boolean = false;
+
+        for (let index: number = 0; index < brokenProject.stages.length; index++) {
+            const stageItem: BrokenProject["stages"][number] | undefined = brokenProject.stages[index];
+
+            if (stageItem === undefined) {
+                continue;
+            }
+
+            const environmentId: string | null = this.findEnvironmentIdByName(stageItem.environmentName);
+            let latestDeployment: DeploymentRecord | null = null;
+
+            if (brokenProject.id !== null && environmentId !== null) {
+                latestDeployment = latestByStage.get(`${brokenProject.id}::${environmentId}`) ?? null;
+            }
+
+            let version: string | null = null;
+            let requestedTime: TimeView | null = null;
+            let tookText: string = "";
+
+            if (latestDeployment !== null) {
+                version = deployedReleases.get(latestDeployment.releaseId)?.version ?? null;
+                requestedTime = pageFormatModule.formatTime(latestDeployment.requestedAt);
+                tookText = pageFormatModule.formatDuration(latestDeployment.startedAt, latestDeployment.endedAt);
+
+                if (latestDeployment.status === "queued" || latestDeployment.status === "running") {
+                    isLive = true;
+                }
+            }
+
+            stages.push({
+                stage: stageItem.stage,
+                environmentId,
+                environmentName: stageItem.environmentName,
+                hasDeployment: latestDeployment !== null,
+                deploymentId: latestDeployment === null ? null : latestDeployment.id,
+                status: latestDeployment === null ? null : latestDeployment.status,
+                version,
+                requested: requestedTime,
+                took: tookText,
+                isBroken: true,
+                canPromote: false,
+                promoteReleaseId: null,
+                promoteVersion: null,
+                shouldShowArrow: index < brokenProject.stages.length - 1,
+            });
+        }
+
+        const packagesSummary: string = brokenProject.packageDescriptions.join(", ");
+
+        return {
+            view: {
+                id: brokenProject.id,
+                name: brokenProject.name,
+                pipelineName: brokenProject.pipelineName,
+                packagesSummary,
+                latestReleaseId: latestRelease === null ? null : latestRelease.id,
+                latestReleaseVersion: latestRelease === null ? null : latestRelease.version,
+                isBroken: true,
+                problem: brokenProject.problem,
+                canMakeReleases: false,
+                stages,
+            },
+            isLive,
+        };
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // finds an environment's UUID by name across loaded and broken environment definitions
+    private findEnvironmentIdByName(environmentName: string): string | null {
+        let result: string | null = null;
+
+        if (this.deployServer.environments.hasByName(environmentName)) {
+            result = this.deployServer.environments.getByName(environmentName).id;
+        }
+        else {
+            const brokenMatch: BrokenEnvironment | undefined = this.deployServer.liveConfiguration.broken.environments
+                .find((item) => item.name === environmentName);
+
+            if (brokenMatch !== undefined) {
+                result = brokenMatch.id;
+            }
+        }
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

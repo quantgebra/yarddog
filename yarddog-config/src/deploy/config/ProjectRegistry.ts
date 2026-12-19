@@ -1,12 +1,44 @@
+import * as path from "node:path";
 import { ConfigSources } from "@quantgebra/yarddog-config/utils/ConfigSources.ts";
 import type { ProcessRegistry } from "@quantgebra/yarddog-config/automation/config/ProcessRegistry.ts";
 import * as checkIdentitiesModule from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
-import type { IdentifiedEntry } from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
+import type {
+    IdentifiedEntry,
+    IdentifiedItem,
+    IdentityPartition,
+} from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
 import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
+import * as inspectBrokenFileModule from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
+import type {
+    BrokenFileSummary,
+    BrokenStageSummary,
+} from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
 import { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
 import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
+import type { Pipeline } from "@quantgebra/yarddog-config/deploy/config/Pipeline.ts";
 import type { PipelineRegistry } from "@quantgebra/yarddog-config/deploy/config/PipelineRegistry.ts";
+
+// =====================================================================================================================
+// a project file that failed validation or referenced an invalid/missing dependency, kept so the UI can show it
+export type BrokenProject = {
+    id: string | null;
+    repositoryId: string | null;
+    name: string;
+    file: string;
+    pipelineName: string | null;
+    packageDescriptions: string[];
+    stages: BrokenStageSummary[];
+    problem: string;
+};
+
+// =====================================================================================================================
+// the valid projects alongside any broken project definitions and their error messages
+export type ProjectRegistryReading<TSubject> = {
+    registry: ProjectRegistry<TSubject>;
+    broken: BrokenProject[];
+    problems: string[];
+};
 
 // =====================================================================================================================
 // the projects, held in the order of their files and looked up by id
@@ -45,6 +77,142 @@ export class ProjectRegistry<TSubject> {
         checkIdentitiesModule.checkIdentities("Project", entries);
 
         return new ProjectRegistry(projects, new ConfigSources(entries));
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // reads every valid project file and isolates any project that fails validation, references a broken dependency, or
+    // collides in id or name
+    public static async readAvailable<TSubject>(
+        processes: ProcessRegistry<TSubject>,
+        packageRepositories: PackageRepositoryRegistry,
+        environments: EnvironmentRegistry,
+        pipelines: PipelineRegistry,
+        files: string[],
+    ): Promise<ProjectRegistryReading<TSubject>> {
+        const candidates: IdentifiedItem<Project<TSubject>>[] = [];
+        const broken: BrokenProject[] = [];
+        const problems: string[] = [];
+
+        for (const projectPathValue of files) {
+            const resolvedPath: string = path.resolve(projectPathValue);
+
+            try {
+                const project: Project<TSubject> = await Project.read(
+                    processes,
+                    packageRepositories,
+                    environments,
+                    pipelines,
+                    resolvedPath,
+                );
+
+                candidates.push({
+                    item: project,
+                    entry: {
+                        id: project.id,
+                        name: project.name,
+                        source: resolvedPath,
+                    },
+                });
+            }
+            catch (error) {
+                const rawProblem: string = error instanceof Error ? error.message : String(error);
+                const summary: BrokenFileSummary = await inspectBrokenFileModule.inspectBrokenFile(
+                    resolvedPath,
+                    "project",
+                );
+
+                problems.push(`projects: ${rawProblem}`);
+                broken.push({
+                    id: summary.id,
+                    repositoryId: null,
+                    name: summary.name,
+                    file: resolvedPath,
+                    pipelineName: summary.pipelineName,
+                    packageDescriptions: summary.packageDescriptions,
+                    stages: ProjectRegistry.orderBrokenStages(summary, pipelines),
+                    problem: inspectBrokenFileModule.describeEntityProblem(resolvedPath, error),
+                });
+            }
+        }
+
+        const partition: IdentityPartition<Project<TSubject>> = checkIdentitiesModule.partitionIdentities(
+            "Project",
+            candidates,
+        );
+
+        for (const conflictProblem of partition.problems) {
+            problems.push(`projects: ${conflictProblem}`);
+        }
+
+        for (const conflict of partition.conflicts) {
+            broken.push({
+                id: conflict.item.id,
+                repositoryId: null,
+                name: conflict.item.name,
+                file: conflict.entry.source,
+                pipelineName: conflict.item.pipeline.name,
+                packageDescriptions: [...conflict.item.packages.values()].map(
+                    (pkg) => `${pkg.name} (${pkg.packageRepository.name})`,
+                ),
+                stages: conflict.item.pipeline.stageNames().map((stageName) => ({
+                    stage: stageName,
+                    environmentName: conflict.item.environmentOf(stageName).name,
+                })),
+                problem: conflict.problem,
+            });
+        }
+
+        const registry: ProjectRegistry<TSubject> = new ProjectRegistry(
+            partition.valid.map((validItem) => validItem.item),
+            new ConfigSources(partition.valid.map((validItem) => validItem.entry)),
+        );
+        const result: ProjectRegistryReading<TSubject> = {
+            registry,
+            broken,
+            problems,
+        };
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // orders a broken project's stages according to its pipeline when that pipeline loaded cleanly
+    private static orderBrokenStages(
+        summary: BrokenFileSummary,
+        pipelines: PipelineRegistry,
+    ): BrokenStageSummary[] {
+        let result: BrokenStageSummary[] = summary.projectStages;
+
+        if (summary.pipelineName !== null && pipelines.hasByName(summary.pipelineName)) {
+            const pipeline: Pipeline = pipelines.getByName(summary.pipelineName);
+            const byStage: Map<string, string> = new Map(
+                summary.projectStages.map((item) => [item.stage, item.environmentName]),
+            );
+            const ordered: BrokenStageSummary[] = [];
+
+            for (const stageName of pipeline.stageNames()) {
+                const environmentName: string | undefined = byStage.get(stageName);
+
+                if (environmentName !== undefined) {
+                    ordered.push({
+                        stage: stageName,
+                        environmentName,
+                    });
+                    byStage.delete(stageName);
+                }
+            }
+
+            for (const [extraStage, extraEnv] of byStage.entries()) {
+                ordered.push({
+                    stage: extraStage,
+                    environmentName: extraEnv,
+                });
+            }
+
+            result = ordered;
+        }
+
+        return result;
     }
 
     // =================================================================================================================

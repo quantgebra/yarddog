@@ -107,6 +107,25 @@ export class ConfigRepositorySync {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
+    // reads the configuration on startup or sync: puts a valid configuration in use, or when no valid configuration has
+    // been loaded yet, puts all valid objects in use alongside disabled broken descriptors
+    public async loadAvailableFrom(records: ConfigRepositoryState[]): Promise<ConfigurationReport> {
+        let result: ConfigurationReport;
+
+        if (this.reloader.loadAvailable !== undefined) {
+            result = await this.reloader.loadAvailable(
+                this.repositoriesOf(records),
+                this.originsOf(records),
+            );
+        }
+        else {
+            result = await this.reloadFrom(records);
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
     // makes the config repositories of a list that was written by hand, which a server that has none yet starts with,
     // the ones that it has, in the caller's transaction. Only when it has none: a server that has them is not changed
     // by the list.
@@ -154,7 +173,7 @@ export class ConfigRepositorySync {
         record.syncMessage = "";
 
         if (record.type === "directory") {
-            result = await this.reloadFrom(records);
+            result = await this.loadAvailableFrom(records);
         }
         else {
             result = await this.readGit(record, records);
@@ -202,7 +221,7 @@ export class ConfigRepositorySync {
 
                 candidate.commit = checkout.commit;
                 candidate.checkoutPath = checkout.checkoutPath;
-                result = await this.reloadFrom(records.map((item) => (item.id === record.id ? candidate : item)));
+                result = await this.loadAvailableFrom(records.map((item) => (item.id === record.id ? candidate : item)));
 
                 if (result.problems.length === 0) {
                     record.commit = checkout.commit;

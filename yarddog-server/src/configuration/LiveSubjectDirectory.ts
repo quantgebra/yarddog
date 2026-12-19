@@ -26,10 +26,36 @@ export class LiveSubjectDirectory implements SubjectDirectory {
         let subjects: { id: string; name: string }[] = [];
 
         if (kind === "project") {
-            subjects = this.liveConfiguration.projects.all();
+            const loadedProjects: { id: string; name: string }[] = [...this.liveConfiguration.projects.all()];
+            const seenProjectIds: Set<string> = new Set(loadedProjects.map((item) => item.id));
+
+            for (const brokenProject of this.liveConfiguration.broken.projects) {
+                if (brokenProject.id !== null && !seenProjectIds.has(brokenProject.id)) {
+                    seenProjectIds.add(brokenProject.id);
+                    loadedProjects.push({
+                        id: brokenProject.id,
+                        name: brokenProject.name,
+                    });
+                }
+            }
+
+            subjects = loadedProjects;
         }
         else if (kind === "environment") {
-            subjects = this.liveConfiguration.environments.all();
+            const loadedEnvironments: { id: string; name: string }[] = [...this.liveConfiguration.environments.all()];
+            const seenEnvironmentIds: Set<string> = new Set(loadedEnvironments.map((item) => item.id));
+
+            for (const brokenEnvironment of this.liveConfiguration.broken.environments) {
+                if (brokenEnvironment.id !== null && !seenEnvironmentIds.has(brokenEnvironment.id)) {
+                    seenEnvironmentIds.add(brokenEnvironment.id);
+                    loadedEnvironments.push({
+                        id: brokenEnvironment.id,
+                        name: brokenEnvironment.name,
+                    });
+                }
+            }
+
+            subjects = loadedEnvironments;
         }
         else {
             subjects = this.liveConfiguration.repositories.all().map((repository) => ({

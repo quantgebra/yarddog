@@ -53,9 +53,14 @@
     </thead>
     <tbody>
     {{#targets}}
-    <tr data-kind="{{kind}}" data-envs="{{environmentNamesText}}" data-tags="{{tagsText}}" data-ssh="{{#isSshReady}}ready{{/isSshReady}}{{#isSshSetupNeeded}}attention{{/isSshSetupNeeded}}">
+    <tr{{#isBroken}} class="row-broken"{{/isBroken}} data-kind="{{kind}}" data-envs="{{environmentNamesText}}" data-tags="{{tagsText}}" data-ssh="{{#isSshReady}}ready{{/isSshReady}}{{#isSshSetupNeeded}}attention{{/isSshSetupNeeded}}">
         <td>
-            <a class="row-title" href="/targets/{{id}}">{{name}}</a>
+            {{^isBroken}}<a class="row-title" href="/targets/{{id}}">{{name}}</a>{{/isBroken}}
+            {{#isBroken}}
+            <span class="row-title">{{name}}</span>
+            <span class="badge failure">config error</span>
+            {{#problem}}<div class="error-inline mono-small">{{.}}</div>{{/problem}}
+            {{/isBroken}}
             <div class="muted mono-small">{{type}}</div>
         </td>
         <td><span class="badge kind-{{kind}}">{{kind}}</span></td>

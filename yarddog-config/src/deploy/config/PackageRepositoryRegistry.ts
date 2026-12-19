@@ -1,7 +1,13 @@
 import { ConfigSources } from "@quantgebra/yarddog-config/utils/ConfigSources.ts";
 import * as checkIdentitiesModule from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
-import type { IdentifiedEntry } from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
+import type {
+    IdentifiedEntry,
+    IdentifiedItem,
+    IdentityPartition,
+} from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
 import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
+import * as inspectBrokenFileModule from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
+import type { BrokenFileSummary } from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
 import {
     PackageRepository,
     PackageRepositoryJsonSchema,
@@ -12,6 +18,24 @@ import type {
     PackageRepositoryPluginRegistry,
 } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
 import * as readJsonFileModule from "@quantgebra/yarddog-config/utils/readJsonFile.ts";
+
+// =====================================================================================================================
+// a package repository file that failed validation or conflicted with another, kept so the UI can show it as disabled
+export type BrokenPackageRepository = {
+    id: string | null;
+    name: string;
+    file: string;
+    plugin: string | null;
+    problem: string;
+};
+
+// =====================================================================================================================
+// the valid package repositories alongside any broken definitions and their error messages
+export type PackageRepositoryRegistryReading = {
+    registry: PackageRepositoryRegistry;
+    broken: BrokenPackageRepository[];
+    problems: string[];
+};
 
 // =====================================================================================================================
 // the package repositories that projects take their packages from, held in name order and looked up by name or by id
@@ -45,6 +69,82 @@ export class PackageRepositoryRegistry {
         checkIdentitiesModule.checkIdentities("Package repository", entries);
 
         return new PackageRepositoryRegistry(packageRepositories, new ConfigSources(entries));
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // reads every valid package repository file and isolates broken or colliding files
+    public static async readAvailable(
+        packageRepositoryPlugins: PackageRepositoryPluginRegistry,
+        files: string[],
+    ): Promise<PackageRepositoryRegistryReading> {
+        const candidates: IdentifiedItem<PackageRepository>[] = [];
+        const broken: BrokenPackageRepository[] = [];
+        const problems: string[] = [];
+
+        for (const file of files) {
+            try {
+                const packageRepository: PackageRepository =
+                    await PackageRepositoryRegistry.readPackageRepository(packageRepositoryPlugins, file);
+
+                candidates.push({
+                    item: packageRepository,
+                    entry: {
+                        id: packageRepository.id,
+                        name: packageRepository.name,
+                        source: file,
+                    },
+                });
+            }
+            catch (error) {
+                const rawProblem: string = error instanceof Error ? error.message : String(error);
+                const summary: BrokenFileSummary = await inspectBrokenFileModule.inspectBrokenFile(
+                    file,
+                    "package-repository",
+                );
+
+                problems.push(`package repositories: ${rawProblem}`);
+                broken.push({
+                    id: summary.id,
+                    name: summary.name,
+                    file,
+                    plugin: summary.plugin,
+                    problem: inspectBrokenFileModule.describeEntityProblem(file, error),
+                });
+            }
+        }
+
+        const partition: IdentityPartition<PackageRepository> = checkIdentitiesModule.partitionIdentities(
+            "Package repository",
+            candidates,
+        );
+
+        for (const conflictProblem of partition.problems) {
+            problems.push(`package repositories: ${conflictProblem}`);
+        }
+
+        for (const conflict of partition.conflicts) {
+            broken.push({
+                id: conflict.item.id,
+                name: conflict.item.name,
+                file: conflict.entry.source,
+                plugin: null,
+                problem: conflict.problem,
+            });
+        }
+
+        broken.sort((left, right) => left.name.localeCompare(right.name));
+
+        const registry: PackageRepositoryRegistry = new PackageRepositoryRegistry(
+            partition.valid.map((validItem) => validItem.item),
+            new ConfigSources(partition.valid.map((validItem) => validItem.entry)),
+        );
+        const result: PackageRepositoryRegistryReading = {
+            registry,
+            broken,
+            problems,
+        };
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

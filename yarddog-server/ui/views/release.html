@@ -1,6 +1,7 @@
 <div class="breadcrumb">
     <a href="/releases">Releases</a> &rsaquo;
-    {{#projectName}}<a href="/projects/{{projectId}}">{{.}}</a> &rsaquo; {{/projectName}}
+    {{#isProjectConfigured}}{{#projectName}}<a href="/projects/{{projectId}}">{{.}}</a> &rsaquo; {{/projectName}}{{/isProjectConfigured}}
+    {{^isProjectConfigured}}{{#projectName}}<span>{{.}}</span> &rsaquo; {{/projectName}}{{/isProjectConfigured}}
     <span>{{version}}</span>
 </div>
 
@@ -10,8 +11,11 @@
             <h1>Release {{version}}</h1>
             <div class="subtitle">
                 A release of
-                {{#projectName}}<a href="/projects/{{projectId}}">{{.}}</a>{{/projectName}}
+                {{#isProjectConfigured}}{{#projectName}}<a href="/projects/{{projectId}}">{{.}}</a>{{/projectName}}{{/isProjectConfigured}}
+                {{^isProjectConfigured}}
+                {{#projectName}}{{.}} <span class="muted">(not active)</span>{{/projectName}}
                 {{^projectName}}{{projectId}} <span class="muted">(no longer configured)</span>{{/projectName}}
+                {{/isProjectConfigured}}
                 &middot; made {{#created}}{{> time}}{{/created}} by {{createdByName}}
             </div>
             {{#note}}<p class="hero-note">{{.}}</p>{{/note}}

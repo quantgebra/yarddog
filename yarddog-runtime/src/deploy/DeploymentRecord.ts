@@ -20,7 +20,9 @@ export type DeploymentRecordInput = {
     releaseId: string;
     processRunId: string;
     projectId: string;
+    projectName?: string | undefined;
     environmentId: string;
+    environmentName?: string | undefined;
     stage: string;
     source: string;
     requestedBy: string;
@@ -104,6 +106,20 @@ export class DeploymentRecord {
             DeploymentRecord,
             { releaseId },
             { orderBy: { requestedAt: "desc" } },
+        );
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // deployments recorded before project and environment names were stored alongside their ids
+    public static async listMissingNames(entityManager: EntityManager): Promise<DeploymentRecord[]> {
+        return entityManager.find(
+            DeploymentRecord,
+            {
+                $or: [
+                    { projectName: "" },
+                    { environmentName: "" },
+                ],
+            },
         );
     }
 
@@ -217,8 +233,12 @@ export class DeploymentRecord {
     public readonly processRunId: string;
     // id of the project the release belongs to
     public readonly projectId: string;
+    // name the project had when the deployment was requested, kept so history stays readable when unloaded
+    public projectName: string;
     // id of the environment that was deployed to
     public readonly environmentId: string;
+    // name the environment had when the deployment was requested, kept so history stays readable when unloaded
+    public environmentName: string;
     // the stage of the project's pipeline that the environment was when the deployment was requested, kept here so that
     // a later change of the project's stages does not change what this deployment counted for
     public readonly stage: string;
@@ -263,7 +283,9 @@ export class DeploymentRecord {
         this.releaseId = input.releaseId;
         this.processRunId = input.processRunId;
         this.projectId = input.projectId;
+        this.projectName = input.projectName ?? "";
         this.environmentId = input.environmentId;
+        this.environmentName = input.environmentName ?? "";
         this.stage = input.stage;
         this.source = input.source;
         this.requestedBy = input.requestedBy;
@@ -327,7 +349,15 @@ export const DeploymentRecordSchema: EntitySchema<DeploymentRecord> =
                 index: true,
             },
             projectId: { type: "string" },
+            projectName: {
+                type: "string",
+                default: "",
+            },
             environmentId: { type: "string" },
+            environmentName: {
+                type: "string",
+                default: "",
+            },
             stage: {
                 type: "string",
                 default: "",

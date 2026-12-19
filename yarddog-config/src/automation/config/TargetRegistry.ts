@@ -2,11 +2,37 @@ import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
 import { ConfigSources } from "@quantgebra/yarddog-config/utils/ConfigSources.ts";
 import type { AutomationContext } from "@quantgebra/yarddog-config/automation/config/AutomationContext.ts";
 import * as checkIdentitiesModule from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
-import type { IdentifiedEntry } from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
+import type {
+    IdentifiedEntry,
+    IdentifiedItem,
+    IdentityPartition,
+} from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
+import * as inspectBrokenFileModule from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
+import type { BrokenFileSummary } from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
 import * as readJsonFileModule from "@quantgebra/yarddog-config/utils/readJsonFile.ts";
 import { Target, TargetJsonSchema } from "@quantgebra/yarddog-config/automation/config/Target.ts";
 import type { TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
 import type { TargetType } from "@quantgebra/yarddog-config/automation/config/TargetType.ts";
+
+// =====================================================================================================================
+// a target file that failed validation or conflicted with another target, kept so the UI can show it as disabled
+export type BrokenTarget = {
+    id: string | null;
+    name: string;
+    file: string;
+    type: string | null;
+    workDirectory: string | null;
+    tags: string[];
+    problem: string;
+};
+
+// =====================================================================================================================
+// the valid targets that could be loaded alongside any broken target definitions and their error messages
+export type TargetRegistryReading = {
+    registry: TargetRegistry;
+    broken: BrokenTarget[];
+    problems: string[];
+};
 
 // =====================================================================================================================
 // the global targets, held in name order and looked up by name or by id
@@ -39,6 +65,79 @@ export class TargetRegistry {
         checkIdentitiesModule.checkIdentities("Target", entries);
 
         return new TargetRegistry(targets, new ConfigSources(entries));
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // reads every valid target file and isolates broken or colliding target files instead of aborting the whole set
+    public static async readAvailable<TSubject>(
+        context: AutomationContext<TSubject>,
+        files: string[],
+    ): Promise<TargetRegistryReading> {
+        const candidates: IdentifiedItem<Target>[] = [];
+        const broken: BrokenTarget[] = [];
+        const problems: string[] = [];
+
+        for (const file of files) {
+            try {
+                const target: Target = await TargetRegistry.readTarget(context, file);
+
+                candidates.push({
+                    item: target,
+                    entry: {
+                        id: target.id,
+                        name: target.name,
+                        source: file,
+                    },
+                });
+            }
+            catch (error) {
+                const rawProblem: string = error instanceof Error ? error.message : String(error);
+                const summary: BrokenFileSummary = await inspectBrokenFileModule.inspectBrokenFile(file, "target");
+
+                problems.push(`targets: ${rawProblem}`);
+                broken.push({
+                    id: summary.id,
+                    name: summary.name,
+                    file,
+                    type: summary.type,
+                    workDirectory: summary.workDirectory,
+                    tags: Target.normalizeTags(summary.tags),
+                    problem: inspectBrokenFileModule.describeEntityProblem(file, error),
+                });
+            }
+        }
+
+        const partition: IdentityPartition<Target> = checkIdentitiesModule.partitionIdentities("Target", candidates);
+
+        for (const conflictProblem of partition.problems) {
+            problems.push(`targets: ${conflictProblem}`);
+        }
+
+        for (const conflict of partition.conflicts) {
+            broken.push({
+                id: conflict.item.id,
+                name: conflict.item.name,
+                file: conflict.entry.source,
+                type: conflict.item.type,
+                workDirectory: conflict.item.workDirectory,
+                tags: [...conflict.item.tags],
+                problem: conflict.problem,
+            });
+        }
+
+        broken.sort((left, right) => left.name.localeCompare(right.name));
+
+        const registry: TargetRegistry = new TargetRegistry(
+            partition.valid.map((validItem) => validItem.item),
+            new ConfigSources(partition.valid.map((validItem) => validItem.entry)),
+        );
+        const result: TargetRegistryReading = {
+            registry,
+            broken,
+            problems,
+        };
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

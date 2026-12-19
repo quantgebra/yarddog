@@ -181,6 +181,7 @@ export class ReleaseService {
             {
                 id: crypto.randomUUID(),
                 projectId: project.id,
+                projectName: project.name,
                 version: label,
                 createdAt: new Date(),
                 createdBy: actor.userId,

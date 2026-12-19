@@ -2678,3 +2678,26 @@ dl.facts dd {
     align-items: center;
     gap: 5px;
 }
+
+/* Disabled configuration state for broken entities */
+.panel.is-disabled-config {
+    border-color: var(--failure-border);
+}
+
+.panel.is-disabled-config .board-stages {
+    opacity: 0.78;
+}
+
+.board-project-error {
+    margin: 0 18px 14px;
+}
+
+tr.row-broken {
+    background: var(--failure-bg);
+}
+
+.error-inline {
+    color: var(--failure);
+    margin-top: 4px;
+    line-height: 1.4;
+}

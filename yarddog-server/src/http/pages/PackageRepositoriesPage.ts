@@ -11,8 +11,10 @@ import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource
 // =====================================================================================================================
 // one row of the list of package repositories
 type RepositoryRowView = {
-    id: string;
+    id: string | null;
     name: string;
+    isBroken: boolean;
+    problem: string | null;
     packageCount: number;
     projectCount: number;
     origin: ConfigSource | null;
@@ -89,11 +91,27 @@ export class PackageRepositoriesPage extends PageResource {
             return {
                 id: repository.id,
                 name: repository.name,
+                isBroken: false,
+                problem: null,
                 packageCount: packages.length,
                 projectCount: projects.size,
                 origin: this.originOf(repository),
             };
         });
+
+        for (const brokenRepo of this.deployServer.liveConfiguration.broken.packageRepositories) {
+            rows.push({
+                id: brokenRepo.id,
+                name: brokenRepo.name,
+                isBroken: true,
+                problem: brokenRepo.problem,
+                packageCount: 0,
+                projectCount: 0,
+                origin: this.deployServer.originOf(brokenRepo.file),
+            });
+        }
+
+        rows.sort((left, right) => left.name.localeCompare(right.name));
 
         this.send(
             response,

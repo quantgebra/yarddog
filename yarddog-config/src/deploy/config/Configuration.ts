@@ -4,18 +4,42 @@ import { ConfigDirectory, ConfigFiles } from "@quantgebra/yarddog-config/deploy/
 import type { ConfigSources } from "@quantgebra/yarddog-config/utils/ConfigSources.ts";
 import type { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import { EnvironmentReader } from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
-import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
+import type {
+    BrokenEnvironment,
+    EnvironmentReading,
+} from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
+import { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
 import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
 import type {
     PackageRepositoryPluginRegistry,
 } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
 import { PluginRegistry } from "@quantgebra/yarddog-config/plugins/PluginRegistry.ts";
 import { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
+import type {
+    BrokenPackageRepository,
+    PackageRepositoryRegistryReading,
+} from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
 import { PipelineRegistry } from "@quantgebra/yarddog-config/deploy/config/PipelineRegistry.ts";
+import type {
+    BrokenPipeline,
+    PipelineRegistryReading,
+} from "@quantgebra/yarddog-config/deploy/config/PipelineRegistry.ts";
 import { ProcessRegistry } from "@quantgebra/yarddog-config/automation/config/ProcessRegistry.ts";
+import type {
+    BrokenProcess,
+    ProcessRegistryReading,
+} from "@quantgebra/yarddog-config/automation/config/ProcessRegistry.ts";
 import { ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
-import type { StepPluginRegistry } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
+import type {
+    BrokenProject,
+    ProjectRegistryReading,
+} from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
+import type { StepPlugin, StepPluginRegistry } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
 import { TargetRegistry } from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
+import type {
+    BrokenTarget,
+    TargetRegistryReading,
+} from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
 
 // =====================================================================================================================
 // what checking a configuration found: how many of each thing it read, and every problem, each starting with the kind
@@ -35,6 +59,25 @@ export type ConfigurationReport = {
 export type ConfigurationReading<TSubject> = {
     report: ConfigurationReport;
     configuration: Configuration<TSubject> | null;
+};
+
+// =====================================================================================================================
+// definitions that failed validation or depended on broken definitions, grouped by kind for disabled UI display
+export type BrokenConfiguration = {
+    targets: BrokenTarget[];
+    packageRepositories: BrokenPackageRepository[];
+    processes: BrokenProcess[];
+    environments: BrokenEnvironment[];
+    pipelines: BrokenPipeline[];
+    projects: BrokenProject[];
+};
+
+// =====================================================================================================================
+// the valid subset of a configuration alongside any broken definitions and every problem found
+export type AvailableConfigurationReading<TSubject> = {
+    report: ConfigurationReport;
+    configuration: Configuration<TSubject>;
+    broken: BrokenConfiguration;
 };
 
 // =====================================================================================================================
@@ -89,6 +132,170 @@ export class Configuration<TSubject> {
             await Configuration.read<unknown>(pluginsDirectory, repositories);
 
         return configurationReading.report;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // an empty collection of broken configuration definitions
+    public static emptyBroken(): BrokenConfiguration {
+        return {
+            targets: [],
+            packageRepositories: [],
+            processes: [],
+            environments: [],
+            pipelines: [],
+            projects: [],
+        };
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // reads every valid entity across all kinds while isolating broken files and broken dependents instead of dropping
+    // the entire configuration
+    public static async loadAvailable<TSubject>(
+        pluginsDirectory: string,
+        repositories: ConfigRepositories,
+    ): Promise<AvailableConfigurationReading<TSubject>> {
+        const report: ConfigurationReport = {
+            targetCount: 0,
+            packageRepositoryCount: 0,
+            processCount: 0,
+            environmentCount: 0,
+            pipelineCount: 0,
+            projectCount: 0,
+            problems: [],
+        };
+        const broken: BrokenConfiguration = Configuration.emptyBroken();
+        let context: AutomationContext<TSubject> | null = null;
+        let packageRepositoryPlugins: PackageRepositoryPluginRegistry | null = null;
+        let targets: TargetRegistry = new TargetRegistry([]);
+        let packageRepositories: PackageRepositoryRegistry = new PackageRepositoryRegistry([]);
+        let processes: ProcessRegistry<TSubject> = new ProcessRegistry([]);
+        let environments: EnvironmentRegistry = new EnvironmentRegistry([]);
+        let pipelines: PipelineRegistry = new PipelineRegistry([]);
+        let projects: ProjectRegistry<TSubject> = new ProjectRegistry([]);
+        let files: ConfigFiles | null = null;
+
+        try {
+            files = await repositories.scan();
+        }
+        catch (error) {
+            report.problems.push(`files: ${Configuration.describe(error)}`);
+        }
+
+        if (files !== null) {
+            for (const unrecognized of files.unrecognizedFiles) {
+                report.problems.push(
+                    `files: ${unrecognized.file}: "${unrecognized.word}" is not a kind of configuration file `
+                    + `(the kinds are ${ConfigDirectory.KINDS.join(", ")}).`,
+                );
+            }
+        }
+
+        try {
+            context = await AutomationContext.load<TSubject>(pluginsDirectory);
+            packageRepositoryPlugins = await Configuration.loadPackageRepositoryPlugins(pluginsDirectory);
+        }
+        catch (error) {
+            report.problems.push(`plugins: ${Configuration.describe(error)}`);
+        }
+
+        if (files !== null && context !== null && packageRepositoryPlugins !== null) {
+            const targetReading: TargetRegistryReading = await TargetRegistry.readAvailable(
+                context,
+                files.files("target"),
+            );
+            targets = targetReading.registry;
+            broken.targets = targetReading.broken;
+            report.targetCount = targets.all().length;
+            report.problems.push(...targetReading.problems);
+
+            const packageRepositoryReading: PackageRepositoryRegistryReading =
+                await PackageRepositoryRegistry.readAvailable(
+                    packageRepositoryPlugins,
+                    files.files("package-repository"),
+                );
+            packageRepositories = packageRepositoryReading.registry;
+            broken.packageRepositories = packageRepositoryReading.broken;
+            report.packageRepositoryCount = packageRepositories.all().length;
+            report.problems.push(...packageRepositoryReading.problems);
+
+            const processReading: ProcessRegistryReading<TSubject> = await ProcessRegistry.readAvailable(
+                context,
+                files.files("process"),
+                (file: string) => repositories.rootOf(file),
+            );
+            processes = processReading.registry;
+            broken.processes = processReading.broken;
+            report.processCount = processes.all().length;
+            report.problems.push(...processReading.problems);
+
+            const brokenTargetNames: Set<string> = new Set(broken.targets.map((item) => item.name));
+            const environmentReading: EnvironmentReading = await new EnvironmentReader().readAvailableFiles(
+                files.files("environment"),
+                targets,
+                brokenTargetNames,
+            );
+            environments = environmentReading.registry;
+            broken.environments = environmentReading.broken;
+            report.environmentCount = environments.all().length;
+            report.problems.push(...environmentReading.problems);
+
+            const pipelineReading: PipelineRegistryReading = await PipelineRegistry.readAvailable(
+                files.files("pipeline"),
+            );
+            pipelines = pipelineReading.registry;
+            broken.pipelines = pipelineReading.broken;
+            report.pipelineCount = pipelines.all().length;
+            report.problems.push(...pipelineReading.problems);
+
+            const projectReading: ProjectRegistryReading<TSubject> = await ProjectRegistry.readAvailable(
+                processes,
+                packageRepositories,
+                environments,
+                pipelines,
+                files.files("project"),
+            );
+            projects = projectReading.registry;
+            broken.projects = projectReading.broken;
+            report.projectCount = projects.all().length;
+            report.problems.push(...projectReading.problems);
+        }
+
+        Configuration.recordRepositories(repositories, environments, projects);
+
+        for (const brokenEnv of broken.environments) {
+            brokenEnv.repositoryId = repositories.repositoryIdOf(brokenEnv.file);
+        }
+
+        for (const brokenProj of broken.projects) {
+            brokenProj.repositoryId = repositories.repositoryIdOf(brokenProj.file);
+        }
+
+        let stepPlugins: StepPluginRegistry<TSubject>;
+
+        if (context === null) {
+            stepPlugins = new PluginRegistry<StepPlugin<TSubject, unknown>>("step");
+        }
+        else {
+            stepPlugins = context.stepPluginRegistry;
+        }
+
+        const configuration: Configuration<TSubject> = new Configuration(
+            repositories,
+            stepPlugins,
+            targets,
+            packageRepositories,
+            processes,
+            environments,
+            pipelines,
+            projects,
+        );
+        const result: AvailableConfigurationReading<TSubject> = {
+            report,
+            configuration,
+            broken,
+        };
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

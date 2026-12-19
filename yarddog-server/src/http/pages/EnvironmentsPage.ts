@@ -1,12 +1,14 @@
 import type * as express from "express";
 import type { ConfigSource } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
+import type { BrokenEnvironment } from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
 import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
+import type { TargetRegistry } from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
 
 // =====================================================================================================================
-// a target of an environment as the page shows it: its id for linking and its name
+// a target of an environment as the page shows it: its id for linking when loaded, and its name
 type EnvironmentTargetView = {
-    id: string;
+    id: string | null;
     name: string;
 };
 
@@ -15,6 +17,8 @@ type EnvironmentTargetView = {
 // secrets
 type EnvironmentView = {
     name: string;
+    isBroken: boolean;
+    problem: string | null;
     targets: EnvironmentTargetView[];
     origin: ConfigSource | null;
 };
@@ -44,6 +48,8 @@ export class EnvironmentsPage extends PageResource {
         const environments: EnvironmentView[] = this.deployServer.environments.all().map(
             (environment: Environment) => ({
                 name: environment.name,
+                isBroken: false,
+                problem: null,
                 targets: environment.targets.map((target) => ({
                     id: target.id,
                     name: target.name,
@@ -51,6 +57,13 @@ export class EnvironmentsPage extends PageResource {
                 origin: this.deployServer.originOf(this.deployServer.environments.sources.fileOf(environment.id)),
             }),
         );
+        const loadedTargets: TargetRegistry = this.deployServer.automationServer.targets;
+
+        for (const brokenEnv of this.deployServer.liveConfiguration.broken.environments) {
+            environments.push(this.brokenViewOf(brokenEnv, loadedTargets));
+        }
+
+        environments.sort((left, right) => left.name.localeCompare(right.name));
 
         this.send(
             response,
@@ -62,5 +75,31 @@ export class EnvironmentsPage extends PageResource {
             },
             { environments },
         );
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    private brokenViewOf(brokenEnv: BrokenEnvironment, loadedTargets: TargetRegistry): EnvironmentView {
+        const targets: EnvironmentTargetView[] = [];
+
+        for (const targetName of brokenEnv.targetNames) {
+            let targetId: string | null = null;
+
+            if (loadedTargets.hasByName(targetName)) {
+                targetId = loadedTargets.getByName(targetName).id;
+            }
+
+            targets.push({
+                id: targetId,
+                name: targetName,
+            });
+        }
+
+        return {
+            name: brokenEnv.name,
+            isBroken: true,
+            problem: brokenEnv.problem,
+            targets,
+            origin: this.deployServer.originOf(brokenEnv.file),
+        };
     }
 }

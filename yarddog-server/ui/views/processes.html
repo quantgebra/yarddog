@@ -1,20 +1,28 @@
 <h1>Processes</h1>
 <div class="subtitle">The steps that are run, and the targets each step runs on.</div>
 {{#processes}}
-<section class="panel process-card">
+<section class="panel process-card{{#isBroken}} is-disabled-config{{/isBroken}}">
     <div class="panel-header">
         <div>
-            <h2>{{name}}</h2>
+            <h2>{{name}}{{#isBroken}} <span class="badge failure">config error</span>{{/isBroken}}</h2>
             <div class="muted mono-small process-meta">
                 <span>{{> origin-cell}}</span>
+                {{^isBroken}}
                 <span class="meta-sep">&middot;</span>
                 <span>
                     {{#users}}used by <a href="/projects/{{id}}">{{name}}</a> <span class="muted">({{role}})</span> {{/users}}{{^users}}not used by any project{{/users}}
                 </span>
+                {{/isBroken}}
             </div>
         </div>
         <span class="badge tag">{{stepCount}} step(s)</span>
     </div>
+    {{#isBroken}}
+    <div class="panel-body">
+        {{#problem}}<div class="error mono-small">{{.}}</div>{{/problem}}
+    </div>
+    {{/isBroken}}
+    {{^isBroken}}
     <div class="panel-table">
     <table>
         <thead>
@@ -38,6 +46,7 @@
         </tbody>
     </table>
     </div>
+    {{/isBroken}}
 </section>
 {{/processes}}
 {{^processes}}

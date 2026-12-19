@@ -11,4 +11,7 @@ export interface ConfigurationReloader {
 
     // -----------------------------------------------------------------------------------------------------------------
     reload(repositories: ConfigRepositories, origins: ConfigOrigin[]): Promise<ConfigurationReport>;
+
+    // -----------------------------------------------------------------------------------------------------------------
+    loadAvailable?(repositories: ConfigRepositories, origins: ConfigOrigin[]): Promise<ConfigurationReport>;
 }

@@ -26,6 +26,8 @@ type UserView = {
 // a process as the page shows it
 type ProcessView = {
     name: string;
+    isBroken: boolean;
+    problem: string | null;
     stepCount: number;
     origin: ConfigSource | null;
     users: UserView[];
@@ -80,6 +82,8 @@ export class ProcessesPage extends PageResource {
         const processes: ProcessView[] = this.deployServer.automationServer.processes.all().map(
             (process: Process<Release>) => ({
                 name: process.name,
+                isBroken: false,
+                problem: null,
                 stepCount: process.steps.length,
                 origin: this.deployServer.originOf(
                     this.deployServer.automationServer.processes.sources.fileOf(process.id),
@@ -92,6 +96,20 @@ export class ProcessesPage extends PageResource {
                 })),
             }),
         );
+
+        for (const brokenProcess of this.deployServer.liveConfiguration.broken.processes) {
+            processes.push({
+                name: brokenProcess.name,
+                isBroken: true,
+                problem: brokenProcess.problem,
+                stepCount: brokenProcess.stepCount,
+                origin: this.deployServer.originOf(brokenProcess.file),
+                users: [],
+                steps: [],
+            });
+        }
+
+        processes.sort((left, right) => left.name.localeCompare(right.name));
 
         this.send(
             response,

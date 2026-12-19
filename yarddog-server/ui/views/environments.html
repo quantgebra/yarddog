@@ -10,10 +10,19 @@
     <thead><tr><th>Environment</th><th>Targets</th><th>Defined in</th></tr></thead>
     <tbody>
     {{#environments}}
-    <tr>
-        <td class="row-title">{{name}}</td>
+    <tr{{#isBroken}} class="row-broken"{{/isBroken}}>
         <td>
-            {{#targets}}<a class="badge tag target-pill" href="/targets/{{id}}">{{name}}</a>{{/targets}}
+            <span class="row-title">{{name}}</span>
+            {{#isBroken}}
+            <span class="badge failure">config error</span>
+            {{#problem}}<div class="error-inline mono-small">{{.}}</div>{{/problem}}
+            {{/isBroken}}
+        </td>
+        <td>
+            {{#targets}}
+            {{#id}}<a class="badge tag target-pill" href="/targets/{{.}}">{{name}}</a>{{/id}}
+            {{^id}}<span class="badge tag">{{name}}</span>{{/id}}
+            {{/targets}}
             {{^targets}}<span class="muted">none</span>{{/targets}}
         </td>
         <td>{{> origin-cell}}</td>

@@ -173,7 +173,7 @@ export class ReleasesResource extends ApiResource {
             version: releaseRecord.version,
             project: {
                 id: releaseRecord.projectId,
-                name: this.projectName(releaseRecord.projectId),
+                name: this.deployServer.projectNameOf(releaseRecord.projectId, releaseRecord.projectName),
             },
             createdAt: releaseRecord.createdAt.toISOString(),
             createdBy: {
@@ -214,18 +214,6 @@ export class ReleasesResource extends ApiResource {
             if (byName !== undefined) {
                 result = byName.id;
             }
-        }
-
-        return result;
-    }
-
-    // -----------------------------------------------------------------------------------------------------------------
-    // the name that the project with the id has in the configuration now, null when there is none
-    private projectName(projectId: string): string | null {
-        let result: string | null = null;
-
-        if (this.deployServer.projects.has(projectId)) {
-            result = this.deployServer.projects.get(projectId).name;
         }
 
         return result;
@@ -277,7 +265,10 @@ export class ReleasesResource extends ApiResource {
                     status: deployment.status,
                     environment: {
                         id: deployment.environmentId,
-                        name: this.environmentName(deployment.environmentId),
+                        name: this.deployServer.environmentNameOf(
+                            deployment.environmentId,
+                            deployment.environmentName,
+                        ),
                     },
                     stage: deployment.stage,
                     requestedAt: deployment.requestedAt.toISOString(),
@@ -302,18 +293,6 @@ export class ReleasesResource extends ApiResource {
             if (currentHash !== null) {
                 result = currentHash !== releaseRecord.configHash;
             }
-        }
-
-        return result;
-    }
-
-    // -----------------------------------------------------------------------------------------------------------------
-    // the name that the environment with the id has in the configuration now, null when there is none
-    private environmentName(environmentId: string): string | null {
-        let result: string | null = null;
-
-        if (this.deployServer.environments.hasById(environmentId)) {
-            result = this.deployServer.environments.getById(environmentId).name;
         }
 
         return result;

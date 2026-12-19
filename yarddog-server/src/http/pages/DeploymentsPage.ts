@@ -2,13 +2,10 @@ import type { EntityManager } from "@mikro-orm/core";
 import type * as express from "express";
 import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
 import type { DeploymentFilter } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
-import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import * as pageFormatModule from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import type { OptionView, OriginView, TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
 import { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
-import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
-import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
 import * as runViewsModule from "@quantgebra/yarddog-server/http/pages/RunViews.ts";
 import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
@@ -185,12 +182,15 @@ export class DeploymentsPage extends PageResource {
         );
 
         for (const deployment of deployments) {
+            const fallbackProjectName: string = deployment.projectName
+                || (releases.get(deployment.releaseId)?.projectName ?? "");
+
             result.push({
                 id: deployment.id,
                 status: deployment.status,
-                project: this.projectOf(deployment.projectId),
+                project: this.projectOf(deployment.projectId, fallbackProjectName),
                 version: releases.get(deployment.releaseId)?.version ?? null,
-                environment: this.environmentOf(deployment.environmentId),
+                environment: this.environmentOf(deployment.environmentId, deployment.environmentName),
                 stage: deployment.stage,
                 isOutOfOrder: deployment.isOutOfOrder,
                 requestedByName: deployment.requestedByName,
@@ -203,17 +203,10 @@ export class DeploymentsPage extends PageResource {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // a project of a deployment: the name it has in the configuration now, when it has one
-    private projectOf(projectId: string): ReferenceView {
-        let name: string | null = null;
-        let linkedId: string | null = null;
-
-        if (this.deployServer.projects.has(projectId)) {
-            const project: Project<Release> = this.deployServer.projects.get(projectId);
-
-            name = project.name;
-            linkedId = project.id;
-        }
+    // a project of a deployment: the name it has in configuration, broken definitions, or stored history
+    private projectOf(projectId: string, storedName: string = ""): ReferenceView {
+        const name: string | null = this.deployServer.projectNameOf(projectId, storedName);
+        const linkedId: string | null = this.deployServer.projects.has(projectId) ? projectId : null;
 
         return {
             id: projectId,
@@ -223,15 +216,9 @@ export class DeploymentsPage extends PageResource {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // an environment of a deployment: the name it has in the configuration now, when it has one
-    private environmentOf(environmentId: string): ReferenceView {
-        let name: string | null = null;
-
-        if (this.deployServer.environments.hasById(environmentId)) {
-            const environment: Environment = this.deployServer.environments.getById(environmentId);
-
-            name = environment.name;
-        }
+    // an environment of a deployment: the name it has in configuration, broken definitions, or stored history
+    private environmentOf(environmentId: string, storedName: string = ""): ReferenceView {
+        const name: string | null = this.deployServer.environmentNameOf(environmentId, storedName);
 
         return {
             id: environmentId,
@@ -266,10 +253,10 @@ export class DeploymentsPage extends PageResource {
             const model: DeploymentModel = {
                 id: deployment.id,
                 status: deployment.status,
-                project: this.projectOf(deployment.projectId),
+                project: this.projectOf(deployment.projectId, deployment.projectName),
                 release: foundDeployment.release,
                 releaseId: deployment.releaseId,
-                environment: this.environmentOf(deployment.environmentId),
+                environment: this.environmentOf(deployment.environmentId, deployment.environmentName),
                 stage: deployment.stage,
                 isOutOfOrder: deployment.isOutOfOrder,
                 configHash: deployment.configHash === "" ? null : deployment.configHash,

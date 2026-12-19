@@ -1,5 +1,10 @@
+import * as z from "zod";
 import { AutomationServer } from "@quantgebra/yarddog-runtime/automation/AutomationServer.ts";
 import type { EntityManager } from "@mikro-orm/core";
+import { ConfigBlobRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigBlobRecord.ts";
+import { ConfigSnapshotRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigSnapshotRecord.ts";
+import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
+import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
 import type { GrantRuleJsonType } from "@quantgebra/yarddog-server/permissions/GrantRule.ts";
 import { GitSupport } from "@quantgebra/yarddog-runtime/configuration/GitSupport.ts";
 import { ConfigRepositorySync } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositorySync.ts";
@@ -45,6 +50,14 @@ import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/conf
 import type { PipelineRegistry } from "@quantgebra/yarddog-config/deploy/config/PipelineRegistry.ts";
 import type { ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
+
+const SnapshotEntityHeaderJsonSchema = z.looseObject({
+    id: z.string().trim().min(1),
+    name: z.string().trim().min(1),
+    stages: z.record(z.string(), z.string()).optional(),
+});
+
+type SnapshotEntityHeaderJsonType = z.infer<typeof SnapshotEntityHeaderJsonSchema>;
 
 // =====================================================================================================================
 // the assembled collaborators that a DeployServer holds once startup checks and migrations have completed
@@ -166,7 +179,13 @@ export class DeployServer {
         );
 
         await configRepositoryService.ensureWebhookSecrets(repositories);
-        await configRepositorySync.reloadFrom(repositories);
+        await configRepositorySync.loadAvailableFrom(repositories);
+
+        const backfillNames: () => Promise<void> = async () => entityManager.transactional(
+            (inner: EntityManager) => DeployServer.backfillRecordedNames(inner, liveConfiguration),
+        );
+        await backfillNames();
+        liveConfiguration.onReloaded(backfillNames);
 
         // ProcessRunRecorder & AutomationServer
         const processRunRecorder: ProcessRunRecorder = new ProcessRunRecorder(entityManager);
@@ -285,6 +304,171 @@ export class DeployServer {
             ruleService,
             database,
         });
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // fills in missing projectName and environmentName columns on pre-upgrade releases and deployments from loaded or
+    // broken definitions and stored config snapshot blobs
+    private static async backfillRecordedNames(
+        entityManager: EntityManager,
+        liveConfiguration: LiveConfiguration,
+    ): Promise<void> {
+        const missingReleases: ReleaseRecord[] = await ReleaseRecord.listMissingProjectNames(entityManager);
+        const missingDeployments: DeploymentRecord[] = await DeploymentRecord.listMissingNames(entityManager);
+
+        if (missingReleases.length > 0 || missingDeployments.length > 0) {
+            const projectNames: Map<string, string> = new Map();
+            const environmentNames: Map<string, string> = new Map();
+
+            for (const project of liveConfiguration.projects.all()) {
+                projectNames.set(project.id, project.name);
+            }
+
+            for (const brokenProject of liveConfiguration.broken.projects) {
+                if (brokenProject.id !== null && !projectNames.has(brokenProject.id)) {
+                    projectNames.set(brokenProject.id, brokenProject.name);
+                }
+            }
+
+            for (const environment of liveConfiguration.environments.all()) {
+                environmentNames.set(environment.id, environment.name);
+            }
+
+            for (const brokenEnvironment of liveConfiguration.broken.environments) {
+                if (brokenEnvironment.id !== null && !environmentNames.has(brokenEnvironment.id)) {
+                    environmentNames.set(brokenEnvironment.id, brokenEnvironment.name);
+                }
+            }
+
+            const unresolvedSnapshotHashes: Set<string> = new Set();
+            const stageEnvironmentNames: Map<string, string> = new Map();
+
+            for (const releaseRecord of missingReleases) {
+                if (!projectNames.has(releaseRecord.projectId) && releaseRecord.configHash !== "") {
+                    unresolvedSnapshotHashes.add(releaseRecord.configHash);
+                }
+            }
+
+            for (const deployment of missingDeployments) {
+                const needsProject: boolean = deployment.projectName === ""
+                    && !projectNames.has(deployment.projectId);
+                const needsEnvironment: boolean = deployment.environmentName === ""
+                    && !environmentNames.has(deployment.environmentId);
+
+                if ((needsProject || needsEnvironment) && deployment.configHash !== "") {
+                    unresolvedSnapshotHashes.add(deployment.configHash);
+                }
+            }
+
+            for (const snapshotHash of unresolvedSnapshotHashes) {
+                await DeployServer.collectNamesFromSnapshot(
+                    entityManager,
+                    snapshotHash,
+                    projectNames,
+                    environmentNames,
+                    stageEnvironmentNames,
+                );
+            }
+
+            for (const releaseRecord of missingReleases) {
+                const resolvedProjectName: string | undefined = projectNames.get(releaseRecord.projectId);
+
+                if (resolvedProjectName !== undefined) {
+                    releaseRecord.projectName = resolvedProjectName;
+                }
+            }
+
+            for (const deployment of missingDeployments) {
+                if (deployment.projectName === "") {
+                    const resolvedProjectName: string | undefined = projectNames.get(deployment.projectId);
+
+                    if (resolvedProjectName !== undefined) {
+                        deployment.projectName = resolvedProjectName;
+                    }
+                }
+
+                if (deployment.environmentName === "") {
+                    const resolvedEnvName: string | undefined = environmentNames.get(deployment.environmentId)
+                        ?? stageEnvironmentNames.get(`${deployment.projectId}::${deployment.stage}`);
+
+                    if (resolvedEnvName !== undefined) {
+                        deployment.environmentName = resolvedEnvName;
+                    }
+                }
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // reads *.project.json and *.environment.json blobs from a stored snapshot to recover historical entity names
+    private static async collectNamesFromSnapshot(
+        entityManager: EntityManager,
+        snapshotHash: string,
+        projectNames: Map<string, string>,
+        environmentNames: Map<string, string>,
+        stageEnvironmentNames: Map<string, string>,
+    ): Promise<void> {
+        const snapshot: ConfigSnapshotRecord | null = await ConfigSnapshotRecord.findByHash(
+            entityManager,
+            snapshotHash,
+        );
+
+        if (snapshot !== null) {
+            for (const entry of snapshot.entries) {
+                const isProjectFile: boolean = entry.path.endsWith(".project.json");
+                const isEnvironmentFile: boolean = entry.path.endsWith(".environment.json");
+
+                if (isProjectFile || isEnvironmentFile) {
+                    const content: Buffer | null = await ConfigBlobRecord.contentOf(entityManager, entry.sha256);
+
+                    if (content !== null) {
+                        const header: SnapshotEntityHeaderJsonType | null = DeployServer.parseSnapshotHeader(content);
+
+                        if (header !== null) {
+                            if (isProjectFile) {
+                                if (!projectNames.has(header.id)) {
+                                    projectNames.set(header.id, header.name);
+                                }
+
+                                if (header.stages !== undefined) {
+                                    for (const [stageName, envName] of Object.entries(header.stages)) {
+                                        const trimmedEnv: string = envName.trim();
+                                        const key: string = `${header.id}::${stageName.trim()}`;
+
+                                        if (trimmedEnv !== "" && !stageEnvironmentNames.has(key)) {
+                                            stageEnvironmentNames.set(key, trimmedEnv);
+                                        }
+                                    }
+                                }
+                            }
+                            else if (!environmentNames.has(header.id)) {
+                                environmentNames.set(header.id, header.name);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    private static parseSnapshotHeader(content: Buffer): SnapshotEntityHeaderJsonType | null {
+        let result: SnapshotEntityHeaderJsonType | null = null;
+
+        try {
+            const parsedJson: unknown = JSON.parse(content.toString("utf8"));
+            const safeHeader: z.ZodSafeParseResult<SnapshotEntityHeaderJsonType> =
+                SnapshotEntityHeaderJsonSchema.safeParse(parsedJson);
+
+            if (safeHeader.success) {
+                result = safeHeader.data;
+            }
+        }
+        catch {
+            result = null;
+        }
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -408,6 +592,51 @@ export class DeployServer {
 
         if (file !== null) {
             result = this.repositories.locate(file);
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // resolves a project's display name from active configuration, broken definitions, or a stored historical name
+    public projectNameOf(projectId: string, storedName: string = ""): string | null {
+        let result: string | null = null;
+
+        if (this.projects.has(projectId)) {
+            result = this.projects.get(projectId).name;
+        }
+        else {
+            const brokenProjectName: string | undefined = this.liveConfiguration.brokenProjectById(projectId)?.name;
+
+            if (brokenProjectName !== undefined) {
+                result = brokenProjectName;
+            }
+            else if (storedName !== "") {
+                result = storedName;
+            }
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // resolves an environment's display name from active configuration, broken definitions, or a stored historical name
+    public environmentNameOf(environmentId: string, storedName: string = ""): string | null {
+        let result: string | null = null;
+
+        if (this.environments.hasById(environmentId)) {
+            result = this.environments.getById(environmentId).name;
+        }
+        else {
+            const brokenEnvName: string | undefined =
+                this.liveConfiguration.brokenEnvironmentById(environmentId)?.name;
+
+            if (brokenEnvName !== undefined) {
+                result = brokenEnvName;
+            }
+            else if (storedName !== "") {
+                result = storedName;
+            }
         }
 
         return result;

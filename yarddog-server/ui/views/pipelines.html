@@ -3,16 +3,24 @@
     The stages that a release goes through. Each project says which of its environments is each stage.
 </div>
 {{#pipelines}}
-<section class="panel pipeline-card">
+<section class="panel pipeline-card{{#isBroken}} is-disabled-config{{/isBroken}}">
     <div class="panel-header">
         <div>
-            <h2>{{name}}</h2>
+            <h2>{{name}}{{#isBroken}} <span class="badge failure">config error</span>{{/isBroken}}</h2>
             <div class="muted mono-small">{{> origin-cell}}</div>
         </div>
+        {{^isBroken}}
         <span class="badge {{#isBranching}}kind-ssh{{/isBranching}}{{^isBranching}}tag{{/isBranching}}">
             {{#isBranching}}branching DAG{{/isBranching}}{{^isBranching}}linear{{/isBranching}} &middot; {{stageCount}} stages
         </span>
+        {{/isBroken}}
     </div>
+    {{#isBroken}}
+    <div class="panel-body">
+        {{#problem}}<div class="error mono-small">{{.}}</div>{{/problem}}
+    </div>
+    {{/isBroken}}
+    {{^isBroken}}
     <div class="pipeline-graph-wrap">
         <svg class="pipeline-svg" viewBox="0 0 {{svgWidth}} {{svgHeight}}" width="{{svgWidth}}" height="{{svgHeight}}" role="img" aria-label="{{name}} pipeline stages">
             {{#edges}}
@@ -30,6 +38,7 @@
             {{/nodes}}
         </svg>
     </div>
+    {{/isBroken}}
 </section>
 {{/pipelines}}
 {{^pipelines}}

@@ -41,8 +41,11 @@
     <tr>
         <td class="mono-strong"><a href="/releases/{{id}}">{{version}}</a></td>
         <td>
-            {{#projectName}}<a href="/projects/{{projectId}}">{{.}}</a>{{/projectName}}
+            {{#isProjectConfigured}}<a href="/projects/{{projectId}}">{{projectName}}</a>{{/isProjectConfigured}}
+            {{^isProjectConfigured}}
+            {{#projectName}}{{.}} <span class="muted">(not active)</span>{{/projectName}}
             {{^projectName}}{{projectId}} <span class="muted">(no longer configured)</span>{{/projectName}}
+            {{/isProjectConfigured}}
         </td>
         <td>
             {{#progress}}{{> release-progress}}{{/progress}}

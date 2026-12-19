@@ -10,11 +10,18 @@
     <thead><tr><th>Project</th><th>Packages</th><th>Pipeline</th><th>Environments</th><th>Defined in</th></tr></thead>
     <tbody>
     {{#projects}}
-    <tr>
-        <td class="row-title"><a href="/projects/{{id}}">{{name}}</a></td>
-        <td class="mono-small">{{#packageDescriptions}}<div>{{.}}</div>{{/packageDescriptions}}</td>
-        <td><span class="badge tag">{{pipelineName}}</span></td>
-        <td>{{#environmentNames}}<span class="badge tag">{{.}}</span>{{/environmentNames}}</td>
+    <tr{{#isBroken}} class="row-broken"{{/isBroken}}>
+        <td>
+            {{^isBroken}}<a class="row-title" href="/projects/{{id}}">{{name}}</a>{{/isBroken}}
+            {{#isBroken}}
+            <span class="row-title">{{name}}</span>
+            <span class="badge failure">config error</span>
+            {{#problem}}<div class="error-inline mono-small">{{.}}</div>{{/problem}}
+            {{/isBroken}}
+        </td>
+        <td class="mono-small">{{#packageDescriptions}}<div>{{.}}</div>{{/packageDescriptions}}{{^packageDescriptions}}<span class="muted">-</span>{{/packageDescriptions}}</td>
+        <td>{{#pipelineName}}<span class="badge tag">{{.}}</span>{{/pipelineName}}{{^pipelineName}}<span class="muted">-</span>{{/pipelineName}}</td>
+        <td>{{#environmentNames}}<span class="badge tag">{{.}}</span>{{/environmentNames}}{{^environmentNames}}<span class="muted">-</span>{{/environmentNames}}</td>
         <td>{{> origin-cell}}</td>
     </tr>
     {{/projects}}
