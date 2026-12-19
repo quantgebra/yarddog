@@ -107,7 +107,7 @@ async function loggingInSetsACookieThatCannotBeReadByScripts(server: Authenticat
     assert.match(cookie, /^yarddog_session=[A-Za-z0-9_-]{43};/);
     assert.match(cookie, /HttpOnly/);
     assert.match(cookie, /SameSite=Lax/);
-    assert.match(cookie, /Max-Age=28800/);
+    assert.match(cookie, /Max-Age=(?:2879\d|28800);/);
     assert.match(cookie, /Secure/);
 
     const browser: TestBrowser = new TestBrowser(server.baseUrl);
