@@ -1,6 +1,6 @@
 {
   "name": "@quantgebra/yarddog-server",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "type": "module",
   "description": "YardDog deployment automation server: Web UI, REST API, Streamable HTTP MCP server, BarnOwl OIDC/local/API-key auth & RBAC, SSH & credential management, and Git config sync",

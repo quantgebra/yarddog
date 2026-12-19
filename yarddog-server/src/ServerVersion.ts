@@ -105,7 +105,7 @@ export class ServerVersion {
     // =================================================================================================================
     // INSTANCE
     // =================================================================================================================
-    // build version string, such as 1.0.0-142-b7eb5e2 or 1.0.0-dev
+    // build version string, such as 0.1.0-142-b7eb5e2 or 0.1.0-dev
     public readonly version: string;
     // full git commit SHA recorded at build time, or null in unstamped local runs
     public readonly commit: string | null;

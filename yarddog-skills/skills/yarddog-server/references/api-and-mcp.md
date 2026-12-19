@@ -10,7 +10,7 @@
   - Store your workstation key in `~/.config/yarddog/credentials.env` (mode `600`) as `YARDDOG_API_KEY=yd_...` so `curl`, Claude Code CLI setup, and Kimi Code (`bearerTokenEnvVar`) can load it without pasting raw secrets into shell history.
   - Personal keys act with roles directly assigned to your user plus the mapped roles of the OIDC provider groups from your latest login, and can optionally be created with a **read-only (`view`) ceiling** on `/account/keys/new`.
   - For CI, shared automation, or least-privilege LLM/MCP access, have an administrator create a **service account** on `/admin/users/service-accounts/new`, assign least-privilege roles (e.g. `global-viewers` for read-only diagnostics, or `project:<name>` + `environment:dev` for dev deployments), and issue a key for it.
-- `/api/health` requires no authentication (`GET /api/health` -> `{"status":"ok","version":"1.0.0-…","commit":"…","builtAt":"…"}`).
+- `/api/health` requires no authentication (`GET /api/health` -> `{"status":"ok","version":"0.1.0-…","commit":"…","builtAt":"…"}`).
 
 ---
 

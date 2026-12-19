@@ -1,6 +1,6 @@
 {
   "name": "@quantgebra/yarddog-config-tool",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "type": "module",
   "description": "YardDog configuration CLI (yarddog-config): validate deployment config directories, assign and verify UUIDs, and rename entities across references",

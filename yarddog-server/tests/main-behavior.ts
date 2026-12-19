@@ -42,7 +42,7 @@ async function programServesAndShutsDownInOrder(): Promise<void> {
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
         status: "ok",
-        version: "1.0.0-dev",
+        version: "0.1.0-dev",
         commit: null,
         builtAt: null,
     });

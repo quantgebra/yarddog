@@ -1,6 +1,6 @@
 {
   "name": "@quantgebra/yarddog-runtime",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "type": "module",
   "description": "YardDog execution runtime: release snapshots, pipeline stage progression, process runner, masked step logs, and MikroORM persistence (SQLite and PostgreSQL)",

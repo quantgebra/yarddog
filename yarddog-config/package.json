@@ -1,6 +1,6 @@
 {
   "name": "@quantgebra/yarddog-config",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "type": "module",
   "description": "YardDog configuration model: Zod schemas, cross-file readers and validators for targets, package repositories, processes, environments, pipelines, and projects, plus plugin contracts",

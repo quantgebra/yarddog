@@ -114,7 +114,7 @@ async function realProcessStopsCleanlyOnSigterm(root: string): Promise<void> {
 
         assert.deepEqual(await response.json(), {
             status: "ok",
-            version: "1.0.0-dev",
+            version: "0.1.0-dev",
             commit: null,
             builtAt: null,
         });

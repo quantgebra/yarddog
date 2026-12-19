@@ -178,7 +178,7 @@ describe("ServerVersion", () => {
             const loginResponse: Response = await fetch(`${authenticatedServer.baseUrl}/login`);
             const loginHtml: string = await loginResponse.text();
             const expectedDevSubtitle: string =
-                "<span class=\"brand-sub\" title=\"Local development build\">v1.0.0-dev</span>";
+                "<span class=\"brand-sub\" title=\"Local development build\">v0.1.0-dev</span>";
 
             assert.equal(loginResponse.status, 200);
             assert.equal(loginHtml.includes(expectedDevSubtitle), true);

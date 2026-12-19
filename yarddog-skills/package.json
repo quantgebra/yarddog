@@ -1,6 +1,6 @@
 {
   "name": "@quantgebra/yarddog-skills",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "type": "module",
   "description": "Official LLM agent skills for YardDog: yarddog-config (authoring and validating deployment configuration) and yarddog-server (operating, administering, and automating YardDog via REST and MCP)",
