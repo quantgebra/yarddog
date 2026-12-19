@@ -37,7 +37,10 @@ async function responsesCarrySecurityHeadersAndExternalThemeScript(): Promise<vo
             assert.equal(response.headers.get("x-powered-by"), null);
             assert.equal(response.headers.get("x-content-type-options"), "nosniff");
             assert.equal(response.headers.get("x-frame-options"), "DENY");
-            assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+            // must be "same-origin" rather than "no-referrer": under the W3C Fetch Standard, "no-referrer" causes
+            // browsers to serialize Origin: null on same-origin <form method="post"> navigations, breaking CSRF Origin
+            // checks in LoginSessionGate
+            assert.equal(response.headers.get("referrer-policy"), "same-origin");
 
             const csp: string = response.headers.get("content-security-policy") ?? "";
 

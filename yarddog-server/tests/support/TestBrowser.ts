@@ -34,6 +34,8 @@ export class TestBrowser {
     public readonly jar: CookieJar = new CookieJar();
     // the api key to send when the test acts as a script, null for a browser without one
     private bearerToken: string | null = null;
+    // the Referrer-Policy of the last HTML document received, used to serialize Origin on form POST navigations
+    private lastReferrerPolicy: string = "";
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(baseUrl: string) {
@@ -70,15 +72,29 @@ export class TestBrowser {
                 }
             }
 
+            let serializedOrigin: string;
+
+            if (this.lastReferrerPolicy === "no-referrer") {
+                serializedOrigin = "null";
+            }
+            else {
+                serializedOrigin = new URL(this.baseUrl).origin;
+            }
+
             init.body = body;
             init.headers = {
-                origin: new URL(this.baseUrl).origin,
+                origin: serializedOrigin,
                 "content-type": "application/x-www-form-urlencoded",
                 ...(init.headers as Record<string, string>),
             };
         }
 
         const response: Response = await fetch(new URL(path, this.baseUrl), init);
+        const contentType: string = response.headers.get("content-type") ?? "";
+
+        if (contentType.includes("text/html")) {
+            this.lastReferrerPolicy = (response.headers.get("referrer-policy") ?? "").trim().toLowerCase();
+        }
 
         this.jar.remember(response);
 
