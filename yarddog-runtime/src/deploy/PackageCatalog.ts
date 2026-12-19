@@ -1,3 +1,4 @@
+import type { BrokenConfiguration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
 import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import type { ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
@@ -19,6 +20,7 @@ export type PackageUse = {
 // server runs
 export type ProjectsSource = {
     readonly projects: ProjectRegistry<Release>;
+    readonly broken?: BrokenConfiguration | undefined;
 };
 
 // =====================================================================================================================

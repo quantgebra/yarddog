@@ -20,13 +20,15 @@ import type {
     ReleaseConfiguration,
     ResolvedProcess,
 } from "@quantgebra/yarddog-runtime/deploy/ReleaseConfiguration.ts";
+import type { BrokenConfiguration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
+import type { BrokenEnvironment } from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
 import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
 import type { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
 import type { ProcessRunResponse } from "@quantgebra/yarddog-runtime/automation/ProcessRunResponse.ts";
 import type { ProcessRunner } from "@quantgebra/yarddog-runtime/automation/ProcessRunner.ts";
 import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
-import type { ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
+import type { BrokenProject, ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
 import { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
 import type { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
@@ -47,6 +49,7 @@ export type DeploymentRunJsonType = z.infer<typeof DeploymentRunJsonSchema>;
 export type DeploymentSource = {
     readonly projects: ProjectRegistry<Release>;
     readonly environments: EnvironmentRegistry;
+    readonly broken?: BrokenConfiguration | undefined;
 };
 
 // =====================================================================================================================
@@ -154,6 +157,16 @@ export class DeploymentService {
         const environments: EnvironmentRegistry = this.source.environments;
 
         if (!projects.has(record.projectId)) {
+            const brokenProject: BrokenProject | null = this.findBrokenProjectById(record.projectId);
+
+            if (brokenProject !== null) {
+                throw new DeployError(
+                    "refused",
+                    `The project "${brokenProject.name}" cannot be deployed while its configuration has an error: `
+                    + brokenProject.problem,
+                );
+            }
+
             throw new DeployError("refused", "The project of this release is no longer in the configuration.");
         }
 
@@ -355,8 +368,18 @@ export class DeploymentService {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
+    // finds a broken project definition by UUID when partial configuration loading isolated it
+    private findBrokenProjectById(projectId: string): BrokenProject | null {
+        const brokenProjects: BrokenProject[] = this.source.broken?.projects ?? [];
+        const matched: BrokenProject | undefined = brokenProjects.find((candidate) => candidate.id === projectId);
+        const result: BrokenProject | null = matched ?? null;
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
     // resolves an environment reference by UUID first, then by exact environment name, then by pipeline stage name on
-    // the release's project, falling back to getById so unknown references produce a readable ConfigError
+    // the release's project, reporting broken environments before falling back to getById
     private resolveEnvironment(
         project: Project<Release>,
         environments: EnvironmentRegistry,
@@ -375,7 +398,42 @@ export class DeploymentService {
             result = project.environmentOf(trimmed);
         }
         else {
+            const brokenEnvironment: BrokenEnvironment | null = this.findBrokenEnvironment(trimmed);
+
+            if (brokenEnvironment !== null) {
+                throw new DeployError(
+                    "refused",
+                    `The environment "${brokenEnvironment.name}" cannot be deployed to while its configuration has an `
+                    + `error: ${brokenEnvironment.problem}`,
+                );
+            }
+
             result = environments.getById(trimmed);
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // finds a broken environment definition by UUID or exact name when partial configuration loading isolated it
+    private findBrokenEnvironment(lookup: string): BrokenEnvironment | null {
+        let result: BrokenEnvironment | null = null;
+        const brokenEnvironments: BrokenEnvironment[] = this.source.broken?.environments ?? [];
+        const byId: BrokenEnvironment | undefined = brokenEnvironments.find(
+            (candidate) => candidate.id !== null && candidate.id === lookup,
+        );
+
+        if (byId !== undefined) {
+            result = byId;
+        }
+        else {
+            const byName: BrokenEnvironment | undefined = brokenEnvironments.find(
+                (candidate) => candidate.name === lookup,
+            );
+
+            if (byName !== undefined) {
+                result = byName;
+            }
         }
 
         return result;

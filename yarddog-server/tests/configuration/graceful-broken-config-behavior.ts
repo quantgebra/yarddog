@@ -27,6 +27,27 @@ const BROKEN_PROJECT_ID: string = "0271aad4-7645-459a-ac8e-59686fd8d71b";
 const DELETED_PROJECT_ID: string = "77777777-6666-4555-8444-333333333333";
 const DELETED_ENV_ID: string = "88888888-6666-4555-8444-222222222222";
 
+// =====================================================================================================================
+type JsonErrorBody = {
+    error: string;
+    message: string;
+};
+
+// =====================================================================================================================
+type CreatedReleaseBody = {
+    id: string;
+};
+
+// =====================================================================================================================
+type ApiPostPayload = {
+    project?: string;
+    projectId?: string;
+    version?: string;
+    packageVersions?: Record<string, string>;
+    releaseId?: string;
+    environment?: string;
+};
+
 test(
     "startup with broken config files loads valid objects, renders broken ones in disabled error state, and preserves historical names",
     loadsValidObjectsAndShowsBrokenOnesInDisabledStateWithHistoricalNames,
@@ -41,7 +62,7 @@ async function loadsValidObjectsAndShowsBrokenOnesInDisabledStateWithHistoricalN
     try {
         await fs.cp(pathsModule.CONFIG_FIXTURES_DIRECTORY, configDir, { recursive: true });
         await addBrokenEntitiesToConfig(configDir);
-        await seedPreUpgradeHistory(sqlitePath);
+        const brokenReleaseId: string = await seedPreUpgradeHistory(sqlitePath);
 
         const deployServer: DeployServer = await DeployServer.create(
             new DeployServerConfig(
@@ -97,6 +118,7 @@ async function loadsValidObjectsAndShowsBrokenOnesInDisabledStateWithHistoricalN
             try {
                 const baseUrl: string = `http://127.0.0.1:${httpServer.listeningPort()}`;
                 await assertPagesRenderValidBrokenAndHistoricalNames(baseUrl);
+                await assertApiReportsBrokenProjectAndEnvironmentConfigErrors(baseUrl, brokenReleaseId);
             }
             finally {
                 await httpServer.stop();
@@ -214,19 +236,19 @@ async function addBrokenEntitiesToConfig(configDir: string): Promise<void> {
 }
 
 // =====================================================================================================================
-async function seedPreUpgradeHistory(sqlitePath: string): Promise<void> {
+async function seedPreUpgradeHistory(sqlitePath: string): Promise<string> {
+    const result: string = crypto.randomUUID();
     const database: Database = await Database.open(sqlitePath);
 
     try {
         await database.entityManager().fork().transactional(async (em: EntityManager): Promise<void> => {
             // seed pre-upgrade rows (projectName = "", environmentName = "") for the broken project
-            const brokenReleaseId: string = crypto.randomUUID();
             const brokenDeploymentId: string = crypto.randomUUID();
 
             ReleaseRecord.create(
                 em,
                 {
-                    id: brokenReleaseId,
+                    id: result,
                     projectId: BROKEN_PROJECT_ID,
                     version: "0.1.0-150-64ca6a4",
                     createdAt: new Date("2026-12-18T10:00:00.000Z"),
@@ -249,7 +271,7 @@ async function seedPreUpgradeHistory(sqlitePath: string): Promise<void> {
                 em,
                 {
                     id: brokenDeploymentId,
-                    releaseId: brokenReleaseId,
+                    releaseId: result,
                     processRunId: "run-broken-1",
                     projectId: BROKEN_PROJECT_ID,
                     environmentId: BROKEN_ENV_ID,
@@ -334,6 +356,8 @@ async function seedPreUpgradeHistory(sqlitePath: string): Promise<void> {
     finally {
         await database.close();
     }
+
+    return result;
 }
 
 // =====================================================================================================================
@@ -398,6 +422,111 @@ async function fetchText(url: string): Promise<string> {
     const response: Response = await fetch(url);
     assert.equal(response.status, 200, `Expected 200 from ${url}, got ${response.status}`);
     const result: string = await response.text();
+
+    return result;
+}
+
+// =====================================================================================================================
+async function assertApiReportsBrokenProjectAndEnvironmentConfigErrors(
+    baseUrl: string,
+    brokenReleaseId: string,
+): Promise<void> {
+    // creating a release for a broken project by name returns 422 with its configuration error instead of 404
+    const brokenByNameResponse: Response = await postJson(
+        `${baseUrl}/api/releases`,
+        {
+            project: "Yacht Charter Local",
+            packageVersions: { app: "0.1.0-151" },
+        },
+    );
+    assert.equal(brokenByNameResponse.status, 422);
+    const brokenByNameBody: JsonErrorBody = (await brokenByNameResponse.json()) as JsonErrorBody;
+    assert.equal(brokenByNameBody.error, "refused");
+    assert.match(
+        brokenByNameBody.message,
+        /No release of the project "Yacht Charter Local" can be made while its configuration has an error:/,
+    );
+    assert.match(brokenByNameBody.message, /legacy-mobula-repo/);
+
+    // creating a release for a broken project by UUID also returns 422 with its configuration error
+    const brokenByIdResponse: Response = await postJson(
+        `${baseUrl}/api/releases`,
+        {
+            projectId: BROKEN_PROJECT_ID,
+            packageVersions: { app: "0.1.0-151" },
+        },
+    );
+    assert.equal(brokenByIdResponse.status, 422);
+    const brokenByIdBody: JsonErrorBody = (await brokenByIdResponse.json()) as JsonErrorBody;
+    assert.equal(brokenByIdBody.error, "refused");
+    assert.match(brokenByIdBody.message, /Yacht Charter Local/);
+
+    // a genuinely nonexistent project still returns 404
+    const unknownProjectResponse: Response = await postJson(
+        `${baseUrl}/api/releases`,
+        {
+            project: "Completely Nonexistent Project",
+            packageVersions: { app: "1.0.0" },
+        },
+    );
+    assert.equal(unknownProjectResponse.status, 404);
+    const unknownProjectBody: JsonErrorBody = (await unknownProjectResponse.json()) as JsonErrorBody;
+    assert.equal(unknownProjectBody.message, "There is no such project.");
+
+    // deploying an existing release of a broken project explains the broken project configuration
+    const deployBrokenProjectResponse: Response = await postJson(
+        `${baseUrl}/api/deployments`,
+        {
+            releaseId: brokenReleaseId,
+            environment: "Staging",
+        },
+    );
+    assert.equal(deployBrokenProjectResponse.status, 422);
+    const deployBrokenProjectBody: JsonErrorBody = (await deployBrokenProjectResponse.json()) as JsonErrorBody;
+    assert.equal(deployBrokenProjectBody.error, "refused");
+    assert.match(
+        deployBrokenProjectBody.message,
+        /The project "Yacht Charter Local" cannot be deployed while its configuration has an error:/,
+    );
+
+    // creating a release of the valid project succeeds, and deploying it to a broken environment reports 422
+    const validReleaseResponse: Response = await postJson(
+        `${baseUrl}/api/releases`,
+        {
+            project: "Fixture Project",
+            version: "1.0.0-broken-env-check",
+            packageVersions: { app: "1.0.0" },
+        },
+    );
+    assert.equal(validReleaseResponse.status, 201);
+    const createdValidRelease: CreatedReleaseBody = (await validReleaseResponse.json()) as CreatedReleaseBody;
+
+    const deployBrokenEnvResponse: Response = await postJson(
+        `${baseUrl}/api/deployments`,
+        {
+            releaseId: createdValidRelease.id,
+            environment: "local-dev-env",
+        },
+    );
+    assert.equal(deployBrokenEnvResponse.status, 422);
+    const deployBrokenEnvBody: JsonErrorBody = (await deployBrokenEnvResponse.json()) as JsonErrorBody;
+    assert.equal(deployBrokenEnvBody.error, "refused");
+    assert.match(
+        deployBrokenEnvBody.message,
+        /The environment "local-dev-env" cannot be deployed to while its configuration has an error:/,
+    );
+}
+
+// =====================================================================================================================
+async function postJson(url: string, payload: ApiPostPayload): Promise<Response> {
+    const result: Response = await fetch(
+        url,
+        {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        },
+    );
 
     return result;
 }

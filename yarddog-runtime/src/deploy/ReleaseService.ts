@@ -11,7 +11,7 @@ import type {
 } from "@quantgebra/yarddog-runtime/deploy/PackageRepositoryReadiness.ts";
 import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 import type { ProjectsSource } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
-import type { ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
+import type { BrokenProject, ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
 
@@ -214,20 +214,53 @@ export class ReleaseService {
             throw new DeployError("invalid_request", "projectId or project is needed.");
         }
 
-        let matchedProject: Project<Release> | undefined = undefined;
+        let result: Project<Release> | undefined = undefined;
 
         if (projects.has(lookup)) {
-            matchedProject = projects.get(lookup);
+            result = projects.get(lookup);
         }
         else {
-            matchedProject = projects.all().find((candidate) => candidate.name === lookup);
+            result = projects.all().find((candidate) => candidate.name === lookup);
         }
 
-        if (matchedProject === undefined) {
+        if (result === undefined) {
+            const brokenProject: BrokenProject | null = this.findBrokenProject(lookup);
+
+            if (brokenProject !== null) {
+                throw new DeployError(
+                    "refused",
+                    `No release of the project "${brokenProject.name}" can be made while its configuration has an `
+                    + `error: ${brokenProject.problem}`,
+                );
+            }
+
             throw new DeployError("not_found", "There is no such project.");
         }
 
-        return matchedProject;
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // finds a broken project definition by UUID or exact project name when partial configuration loading isolated it
+    private findBrokenProject(lookup: string): BrokenProject | null {
+        let result: BrokenProject | null = null;
+        const brokenProjects: BrokenProject[] = this.source.broken?.projects ?? [];
+        const byId: BrokenProject | undefined = brokenProjects.find(
+            (candidate) => candidate.id !== null && candidate.id === lookup,
+        );
+
+        if (byId !== undefined) {
+            result = byId;
+        }
+        else {
+            const byName: BrokenProject | undefined = brokenProjects.find((candidate) => candidate.name === lookup);
+
+            if (byName !== undefined) {
+                result = byName;
+            }
+        }
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
