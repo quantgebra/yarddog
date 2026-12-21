@@ -16,8 +16,6 @@ import type { TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.
 import type { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
 import type { PageRenderer } from "@quantgebra/yarddog-server/http/pages/PageRenderer.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
-import { SkillsResource } from "@quantgebra/yarddog-server/http/SkillsResource.ts";
-import type { SkillsArchive } from "@quantgebra/yarddog-server/http/skills/SkillsArchive.ts";
 import type { Permissions } from "@quantgebra/yarddog-server/permissions/Permissions.ts";
 import type { UserLoginSessionAndActor } from "@quantgebra/barnowl-http/UserLoginSessionAndActors.js";
 import * as requestOriginModule from "@quantgebra/barnowl-http/RequestOrigin.js";
@@ -110,35 +108,22 @@ export class ApiKeysPage extends PageResource {
     // =================================================================================================================
     // where the pages are mounted
     public readonly path: string = "/account/keys";
-    // the agent skills archive offered for download from this page
-    private readonly skillsArchive: SkillsArchive;
 
     // -----------------------------------------------------------------------------------------------------------------
-    constructor(deployServer: DeployServer, renderer: PageRenderer, skillsArchive: SkillsArchive) {
+    constructor(deployServer: DeployServer, renderer: PageRenderer) {
         super(deployServer, renderer);
-        this.skillsArchive = skillsArchive;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
     protected routes(router: express.Router): void {
         router.get("/", this.createRequestHandler((_request, response) => this.act(response, async () => null)));
         router.get("/new", this.createRequestHandler((request, response) => this.newKeyForm(request, response)));
-        router.get(
-            "/skills.tar.gz",
-            (request: express.Request, response: express.Response) => this.downloadSkills(request, response),
-        );
         router.post("/", this.createRequestHandler((request, response) => this.create(request, response)));
         router.post(
             "/service-accounts",
             this.createRequestHandler((request, response) => this.createServiceAccount(request, response)),
         );
         router.post("/:keyId/revoke", this.createRequestHandler((request, response) => this.revoke(request, response)));
-    }
-
-    // -----------------------------------------------------------------------------------------------------------------
-    // GET /skills.tar.gz: downloads the shipped agent skills archive for a logged-in user
-    private downloadSkills(_request: express.Request, response: express.Response): void {
-        SkillsResource.sendArchive(response, this.skillsArchive);
     }
 
     // -----------------------------------------------------------------------------------------------------------------

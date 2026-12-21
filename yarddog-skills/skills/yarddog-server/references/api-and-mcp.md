@@ -90,19 +90,14 @@ Kimi Code discovers skills in `~/.agents/skills` directly. Use `/mcp` to check t
 
 ## 3. REST API Reference (`/api/*`)
 
-All endpoints return JSON except step `stdout`/`stderr` (`text/plain`) and `skills.tar.gz` (`application/gzip`). List limits (`limit`) accept integers `1..200` (default `50`). Status filters (`status`) accept `queued`, `running`, `success`, or `failure`.
+All `/api/*` endpoints return JSON except step `stdout`/`stderr` (`text/plain`). List limits (`limit`) accept integers `1..200` (default `50`). Status filters (`status`) accept `queued`, `running`, `success`, or `failure`.
 
-### Skills Distribution
-- `GET /api/skills` -> `{"skills":[{"name","description","files":[...]}]}`
-- `GET /api/skills.tar.gz` -> `.tar.gz` archive containing `yarddog-config/` and `yarddog-server/` skill directories, ready to extract into `~/.agents/skills`:
+### Skills Discovery (`/.well-known` & `/api/skills`)
+- `GET /.well-known/agent-skills/index.json` (and `GET /.well-known/skills/index.json`, public): Agent Skills Discovery `0.2.0` index listing `yarddog-config` and `yarddog-server` with `sha256:` digests and per-skill `.tar.gz` bundle URLs (`/.well-known/agent-skills/<skill>.tar.gz`) plus direct file access (`/.well-known/agent-skills/<skill>/<file>`):
   ```bash
-  mkdir -p ~/.agents/skills
-  (
-    . ~/.config/yarddog/credentials.env
-    curl -fsSL -H "Authorization: Bearer ${YARDDOG_API_KEY:?Set YARDDOG_API_KEY in ~/.config/yarddog/credentials.env}" \
-      https://yarddog.example/api/skills.tar.gz
-  ) | tar -xz -C ~/.agents/skills
+  npx skills add https://yarddog.example -g
   ```
+- `GET /api/skills` (authenticated): `{"skills":[{"name","description","files":[...]}]}`
 
 ### Configuration & Catalog
 - `GET /api/config-repositories` -> `{"repositories":[{"name","type"}]}`

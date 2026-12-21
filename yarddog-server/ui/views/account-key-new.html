@@ -137,7 +137,7 @@
                 </div>
                 <div class="perm-line">
                     <span class="badge success">ALLOW</span>
-                    <span>Download version-matched skills (<code>/api/skills.tar.gz</code>) and call read-only MCP tools</span>
+                    <span>Query REST API endpoints (<code>GET /api/*</code>) and call read-only MCP tools (<code>/mcp</code>)</span>
                 </div>
             </div>
 
@@ -145,12 +145,15 @@
             <pre class="log"># ~/.config/yarddog/credentials.env (mode 600)
 YARDDOG_API_KEY=yd_&lt;shown-once-after-creation&gt;
 
-# Download skills matching this server
+# Install version-matched agent skills from this server
+npx skills add {{address}} -g
+
+# Query the REST API with your saved credential
 (
   . ~/.config/yarddog/credentials.env
   curl -fsSL -H "Authorization: Bearer $YARDDOG_API_KEY" \
-    {{address}}/api/skills.tar.gz
-) | tar -xz -C ~/.agents/skills</pre>
+    {{address}}/api/projects
+)</pre>
         </div>
     </section>
 </div>

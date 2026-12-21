@@ -1,6 +1,7 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as childProcess from "node:child_process";
+import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -13,7 +14,11 @@ import { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConf
 import { McpTools } from "@quantgebra/yarddog-server/http/mcp/McpTools.ts";
 import type { McpResources, McpToolDefinition } from "@quantgebra/yarddog-server/http/mcp/McpTools.ts";
 import { SkillsArchive } from "@quantgebra/yarddog-server/http/skills/SkillsArchive.ts";
-import type { SkillSummary } from "@quantgebra/yarddog-server/http/skills/SkillsArchive.ts";
+import type {
+    SkillDiscoveryEntryJsonType,
+    SkillDiscoveryIndexJsonType,
+    SkillSummary,
+} from "@quantgebra/yarddog-server/http/skills/SkillsArchive.ts";
 import * as authServersModule from "@quantgebra/yarddog-server/tests/support/AuthServers.ts";
 import type { AuthenticatedServer } from "@quantgebra/yarddog-server/tests/support/AuthServers.ts";
 import { TestBrowser } from "@quantgebra/yarddog-server/tests/support/TestBrowser.ts";
@@ -39,6 +44,7 @@ test("shipped skills have frontmatter, valid relative links, and stay in sync wi
 
     for (const summary of summaries) {
         assert.ok(summary.description.length > 30, `Skill ${summary.name} needs a clear trigger description.`);
+        assert.ok(summary.description.length <= 1024, `Skill ${summary.name} description exceeds 1024-char v0.2.0 cap.`);
         assert.ok(summary.files.includes("SKILL.md"), `Skill ${summary.name} must include SKILL.md.`);
 
         const skillRoot: string = path.join(skillsDirectory, summary.name);
@@ -95,7 +101,7 @@ test("shipped skills have frontmatter, valid relative links, and stay in sync wi
     }
 });
 
-test("skills and MCP setup are available from the API and the logged-in LLM tools page", async () => {
+test("well-known agent-skills discovery index, per-skill archives, and LLM tools page work end to end", async () => {
     const server: AuthenticatedServer = await authServersModule.startAuthenticatedServer({});
     const tempRoot: string = await fs.mkdtemp(path.join(os.tmpdir(), "yarddog-skills-test-"));
 
@@ -105,72 +111,97 @@ test("skills and MCP setup are available from the API and the logged-in LLM tool
         const unauthenticated: TestBrowser = new TestBrowser(server.baseUrl);
         const browser: TestBrowser = new TestBrowser(server.baseUrl);
 
-        // unauthenticated requests are rejected on both the API and the web UI
+        // API and UI pages remain protected, and the old combined skills.tar.gz download endpoints are gone
         assert.equal((await unauthenticated.get("/api/skills")).status, 401);
-        assert.equal((await unauthenticated.get("/api/skills.tar.gz")).status, 401);
         assert.equal((await unauthenticated.get("/llm-tools")).status, 303);
-        assert.equal((await unauthenticated.get("/llm-tools/skills.tar.gz")).status, 303);
-        assert.equal((await unauthenticated.get("/account/keys/skills.tar.gz")).status, 303);
+        assert.equal(
+            (await fetch(`${server.baseUrl}/api/skills.tar.gz`, {
+                headers: { authorization: `Bearer ${apiKey}` },
+            })).status,
+            404,
+        );
 
-        // API key lists the shipped skills
+        // /.well-known/agent-skills/index.json and /.well-known/skills/index.json are publicly discoverable for npx skills
+        for (const wellKnownPrefix of ["/.well-known/agent-skills", "/.well-known/skills"]) {
+            const indexResponse: Response = await fetch(`${server.baseUrl}${wellKnownPrefix}/index.json`);
+            assert.equal(indexResponse.status, 200);
+            const indexJson: SkillDiscoveryIndexJsonType =
+                (await indexResponse.json()) as SkillDiscoveryIndexJsonType;
+            assert.equal(indexJson.$schema, SkillsArchive.DISCOVERY_SCHEMA_URL);
+            assert.deepEqual(
+                indexJson.skills.map((entry: SkillDiscoveryEntryJsonType) => entry.name),
+                ["yarddog-config", "yarddog-server"],
+            );
+
+            for (const entry of indexJson.skills) {
+                assert.equal(entry.type, "archive");
+                assert.equal(entry.url, `${wellKnownPrefix}/${entry.name}.tar.gz`);
+                assert.match(entry.digest, /^sha256:[0-9a-f]{64}$/);
+
+                const bundleResponse: Response = await fetch(`${server.baseUrl}${entry.url}`);
+                assert.equal(bundleResponse.status, 200);
+                assert.match(String(bundleResponse.headers.get("content-type")), /application\/gzip/);
+                const bundleBytes: Buffer = Buffer.from(await bundleResponse.arrayBuffer());
+                const actualDigest: string = `sha256:${crypto.createHash("sha256").update(bundleBytes).digest("hex")}`;
+                assert.equal(actualDigest, entry.digest);
+
+                // each per-skill .tar.gz unpacks with SKILL.md at its archive root, as Agent Skills Discovery v0.2.0 requires
+                const extractDir: string = path.join(tempRoot, `${wellKnownPrefix.replace(/\W+/g, "_")}-${entry.name}`);
+                const archivePath: string = `${extractDir}.tar.gz`;
+                await fs.mkdir(extractDir, { recursive: true });
+                await fs.writeFile(archivePath, bundleBytes);
+                await execFileAsync("tar", ["-xzf", archivePath, "-C", extractDir]);
+
+                const expectedMarkdown: Buffer = await fs.readFile(
+                    path.join(HttpServerConfig.DEFAULT_SKILLS_DIRECTORY, entry.name, "SKILL.md"),
+                );
+                const extractedMarkdown: Buffer = await fs.readFile(path.join(extractDir, "SKILL.md"));
+                assert.deepEqual(extractedMarkdown, expectedMarkdown);
+
+                // direct raw-file fetch under the well-known prefix also serves SKILL.md and references/*.md
+                const rawMarkdownResponse: Response = await fetch(
+                    `${server.baseUrl}${wellKnownPrefix}/${entry.name}/SKILL.md`,
+                );
+                assert.equal(rawMarkdownResponse.status, 200);
+                assert.match(String(rawMarkdownResponse.headers.get("content-type")), /text\/markdown/);
+                assert.deepEqual(Buffer.from(await rawMarkdownResponse.arrayBuffer()), expectedMarkdown);
+            }
+
+            // unknown paths under well-known prefixes return JSON 404 rather than HTML
+            const missingWellKnown: Response = await fetch(`${server.baseUrl}${wellKnownPrefix}/nonexistent.tar.gz`);
+            assert.equal(missingWellKnown.status, 404);
+            assert.deepEqual(await missingWellKnown.json(), { error: "not_found" });
+        }
+
+        // GET /api/skills still lists the shipped skills for API key callers
         const listResponse: Response = await fetch(`${server.baseUrl}/api/skills`, {
             headers: { authorization: `Bearer ${apiKey}` },
         });
         assert.equal(listResponse.status, 200);
-        const listedBody: { skills: SkillSummary[] } = await listResponse.json() as { skills: SkillSummary[] };
-        const listedSkills: SkillSummary[] = listedBody.skills;
+        const listedBody: { skills: SkillSummary[] } = (await listResponse.json()) as { skills: SkillSummary[] };
         assert.deepEqual(
-            listedSkills.map((skill) => skill.name),
+            listedBody.skills.map((skill) => skill.name),
             ["yarddog-config", "yarddog-server"],
         );
 
-        // API key downloads the .tar.gz archive, which extracts cleanly with system tar and matches source files
-        const apiArchiveResponse: Response = await fetch(`${server.baseUrl}/api/skills.tar.gz`, {
-            headers: { authorization: `Bearer ${apiKey}` },
-        });
-        assert.equal(apiArchiveResponse.status, 200);
-        assert.match(String(apiArchiveResponse.headers.get("content-type")), /application\/gzip/);
-        assert.match(
-            String(apiArchiveResponse.headers.get("content-disposition")),
-            /attachment; filename="yarddog-skills\.tar\.gz"/,
-        );
-
-        const apiArchiveBytes: Buffer = Buffer.from(await apiArchiveResponse.arrayBuffer());
-        const archiveFilePath: string = path.join(tempRoot, "skills.tar.gz");
-        const extractDirectory: string = path.join(tempRoot, "extracted");
-        await fs.mkdir(extractDirectory, { recursive: true });
-        await fs.writeFile(archiveFilePath, apiArchiveBytes);
-        await execFileAsync("tar", ["-xzf", archiveFilePath, "-C", extractDirectory]);
-
-        for (const skill of listedSkills) {
-            for (const relativeFile of skill.files) {
-                const expectedBytes: Buffer = await fs.readFile(
-                    path.join(HttpServerConfig.DEFAULT_SKILLS_DIRECTORY, skill.name, relativeFile),
-                );
-                const extractedBytes: Buffer = await fs.readFile(
-                    path.join(extractDirectory, skill.name, relativeFile),
-                );
-                assert.deepEqual(extractedBytes, expectedBytes);
-            }
-        }
-
-        // logged-in user sees the dedicated /llm-tools page in the sidebar, with skills, MCP tools, and downloads
+        // logged-in user sees npx skills instructions and well-known index on /llm-tools, with old tar.gz links removed
         assert.equal((await browser.login("viewer", PASSWORD)).status, 303);
         const llmToolsPage: Answer = await browser.get("/llm-tools");
         assert.equal(llmToolsPage.status, 200);
         assert.match(llmToolsPage.text, /<a href="\/llm-tools" class="current">LLM tools<\/a>/);
         assert.match(llmToolsPage.text, /yarddog-config/);
         assert.match(llmToolsPage.text, /yarddog-server/);
-        assert.match(llmToolsPage.text, /\/llm-tools\/skills\.tar\.gz/);
-        assert.match(llmToolsPage.text, /\/api\/skills\.tar\.gz/);
+        assert.match(llmToolsPage.text, /\/\.well-known\/agent-skills\/index\.json/);
+        assert.match(llmToolsPage.text, /npx skills add /);
         assert.match(llmToolsPage.text, /\/mcp/);
         assert.match(llmToolsPage.text, /~\/\.config\/yarddog\/credentials\.env/);
         assert.match(llmToolsPage.text, /~\/\.kimi-code\/mcp\.json/);
         assert.match(llmToolsPage.text, /bearerTokenEnvVar/);
         assert.match(llmToolsPage.text, /YARDDOG_API_KEY/);
-        assert.doesNotMatch(llmToolsPage.text, /~\/\.kimi\/skills/);
+        assert.doesNotMatch(llmToolsPage.text, /skills\.tar\.gz/);
 
-        const expectedToolDefinitions: McpToolDefinition[] = new McpTools({} as never, {} as McpResources).definitions();
+        const expectedToolDefinitions: McpToolDefinition[] =
+            new McpTools({} as never, {} as McpResources).definitions();
 
         for (const definition of expectedToolDefinitions) {
             assert.ok(
@@ -179,16 +210,13 @@ test("skills and MCP setup are available from the API and the logged-in LLM tool
             );
         }
 
-        const llmToolsDownload: Answer = await browser.get("/llm-tools/skills.tar.gz");
-        assert.equal(llmToolsDownload.status, 200);
+        assert.equal((await browser.get("/llm-tools/skills.tar.gz")).status, 404);
+        assert.equal((await browser.get("/account/keys/skills.tar.gz")).status, 404);
 
         const keysPage: Answer = await browser.get("/account/keys");
         assert.equal(keysPage.status, 200);
         assert.match(keysPage.text, /\/llm-tools/);
-        assert.match(keysPage.text, /\/account\/keys\/skills\.tar\.gz/);
-
-        const browserDownload: Answer = await browser.get("/account/keys/skills.tar.gz");
-        assert.equal(browserDownload.status, 200);
+        assert.doesNotMatch(keysPage.text, /skills\.tar\.gz/);
     }
     finally {
         await server.stop();

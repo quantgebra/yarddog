@@ -7,7 +7,7 @@
     </div>
     <div class="page-actions">
         {{#isAuthenticationEnabled}}<a class="button" href="/account/keys">Manage API keys</a>{{/isAuthenticationEnabled}}
-        <a class="button primary" href="/llm-tools/skills.tar.gz">Download skills (.tar.gz)</a>
+        <a class="button primary" href="/.well-known/agent-skills/index.json">Discovery index (.json)</a>
     </div>
 </div>
 
@@ -33,8 +33,8 @@
             <div class="meta-value mono">{{skillCount}} skill(s)</div>
         </div>
         <div>
-            <div class="meta-label">Skills archive API</div>
-            <div class="meta-value mono-small">{{address}}/api/skills.tar.gz</div>
+            <div class="meta-label">Well-known skills index</div>
+            <div class="meta-value mono-small">{{wellKnownIndexUrl}}</div>
         </div>
         <div>
             <div class="meta-label">MCP endpoint</div>
@@ -114,34 +114,41 @@
 
 <div class="panel">
     <div class="panel-header">
-        <h2>Install and symlink skills globally</h2>
+        <h2>Install skills with npx skills</h2>
         <div class="panel-actions">
-            <a class="button small" href="/llm-tools/skills.tar.gz">Download yarddog-skills.tar.gz</a>
+            <a class="button small" href="/.well-known/agent-skills/index.json">View index.json</a>
         </div>
     </div>
     <div class="panel-body">
         <p class="note">
-            Unpack the skills into <code>~/.agents/skills</code>—either straight from the API or after clicking
-            <strong>Download skills (.tar.gz)</strong> above. Kimi Code reads this directory directly. Link the skills
-            into Claude Code and Antigravity with the commands below:
+            This server publishes an Agent Skills Discovery <code>0.2.0</code> manifest at
+            <code>{{wellKnownIndexUrl}}</code> (and <code>/.well-known/skills/index.json</code>) with SHA-256 digests
+            for each skill bundle. Run <code>npx skills</code> to discover, verify, and link them into your coding
+            agents (Claude Code, Antigravity, Kimi Code, Cursor, Codex, and others):
         </p>
         <div class="log-header">
-            <div class="log-title">Option A — Download and unpack with curl (re-run anytime after server upgrades)</div>
+            <div class="log-title">Install globally (auto-detects your installed coding agents)</div>
             <button type="button" class="button small copy-log" data-copy-next>Copy</button>
         </div>
-        <pre class="log">{{curlInstallSnippet}}</pre>
+        <pre class="log">{{npxGlobalInstallSnippet}}</pre>
 
         <div class="log-header">
-            <div class="log-title">Option B — Unpack the browser download</div>
+            <div class="log-title">Non-interactive global install for Claude Code, Antigravity CLI, and Kimi Code</div>
             <button type="button" class="button small copy-log" data-copy-next>Copy</button>
         </div>
-        <pre class="log">{{tarExtractSnippet}}</pre>
+        <pre class="log">{{npxAgentsInstallSnippet}}</pre>
 
         <div class="log-header">
-            <div class="log-title">Symlink into Claude Code and Antigravity</div>
+            <div class="log-title">Install into the current project (pins SHA-256 digests in skills-lock.json)</div>
             <button type="button" class="button small copy-log" data-copy-next>Copy</button>
         </div>
-        <pre class="log">{{symlinkSnippet}}</pre>
+        <pre class="log">{{npxProjectInstallSnippet}}</pre>
+
+        <div class="log-header">
+            <div class="log-title">Check for and install updates after upgrading YardDog</div>
+            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+        </div>
+        <pre class="log">{{npxUpdateSnippet}}</pre>
     </div>
 </div>
 

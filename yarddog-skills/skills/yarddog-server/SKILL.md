@@ -89,20 +89,16 @@ Reads environment variables or `yarddog-server/.env`:
 
 ---
 
-## 3. Downloading Server-Matched Skills & Connecting MCP
+## 3. Installing Server-Matched Skills & Connecting MCP
 
-Every running YardDog server distributes the exact skills matching its version and serves a Streamable HTTP MCP endpoint (documented interactively in the web UI under **Integrate -> LLM tools** at `/llm-tools`):
+Every running YardDog server publishes an Agent Skills Discovery `0.2.0` index at `/.well-known/agent-skills/index.json` (and `/.well-known/skills/index.json`) alongside its Streamable HTTP MCP endpoint (documented interactively in the web UI under **Integrate -> LLM tools** at `/llm-tools`):
 
 ```bash
-# Store your API key once in ~/.config/yarddog/credentials.env (mode 600):
-#   YARDDOG_API_KEY=yd_...
-# Then install or update both skills (yarddog-config & yarddog-server) into ~/.agents/skills:
-mkdir -p ~/.agents/skills
-(
-  . ~/.config/yarddog/credentials.env
-  curl -fsSL -H "Authorization: Bearer ${YARDDOG_API_KEY:?Set YARDDOG_API_KEY in ~/.config/yarddog/credentials.env}" \
-    https://yarddog.example/api/skills.tar.gz
-) | tar -xz -C ~/.agents/skills
+# Install or update both skills (yarddog-config & yarddog-server) globally via npx skills:
+npx skills add https://yarddog.example -g
+
+# Or non-interactively for Claude Code, Antigravity CLI, and Kimi Code:
+npx skills add https://yarddog.example -g --skill '*' -a claude-code -a antigravity-cli -a kimi-code-cli -y
 ```
 
 - **MCP Endpoint**: `https://yarddog.example/mcp` (Streamable HTTP transport, authenticated with `Authorization: Bearer yd_...`, governed by the key owner's RBAC permissions).

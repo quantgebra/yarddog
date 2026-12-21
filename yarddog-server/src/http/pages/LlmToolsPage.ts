@@ -1,11 +1,11 @@
 import type * as express from "express";
 import * as requestOriginModule from "@quantgebra/barnowl-http/RequestOrigin.js";
 import type { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
-import { SkillsResource } from "@quantgebra/yarddog-server/http/SkillsResource.ts";
 import type { McpToolDefinition, McpTools } from "@quantgebra/yarddog-server/http/mcp/McpTools.ts";
 import type { PageRenderer } from "@quantgebra/yarddog-server/http/pages/PageRenderer.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
 import type { SkillsArchive, SkillSummary } from "@quantgebra/yarddog-server/http/skills/SkillsArchive.ts";
+import { WellKnownSkillsEndpoint } from "@quantgebra/yarddog-server/http/skills/WellKnownSkillsEndpoint.ts";
 
 // =====================================================================================================================
 // one shipped skill as shown on the LLM tools page
@@ -42,19 +42,21 @@ type McpToolRowView = {
 };
 
 // =====================================================================================================================
-// what the LLM tools page renders: the server's external origin, its shipped skills, copy-ready install and client
-// configuration snippets, and the full catalog of MCP tools
+// what the LLM tools page renders: the server's external origin, its well-known skills discovery URL, its shipped
+// skills, copy-ready `npx skills` and MCP client configuration snippets, and the full catalog of MCP tools
 type LlmToolsModel = {
     address: string;
+    wellKnownIndexUrl: string;
     mcpUrl: string;
     isAuthenticationEnabled: boolean;
     skills: SkillView[];
     hasSkills: boolean;
     skillCount: number;
     credentialsFileSnippet: string;
-    curlInstallSnippet: string;
-    tarExtractSnippet: string;
-    symlinkSnippet: string;
+    npxGlobalInstallSnippet: string;
+    npxProjectInstallSnippet: string;
+    npxAgentsInstallSnippet: string;
+    npxUpdateSnippet: string;
     claudeCliSnippet: string;
     claudeJsonSnippet: string;
     kimiEnvSnippet: string;
@@ -65,7 +67,7 @@ type LlmToolsModel = {
 };
 
 // =====================================================================================================================
-// well-known workstation file holding YARDDOG_API_KEY so curl and CLI commands keep secrets out of shell history
+// well-known workstation file holding YARDDOG_API_KEY so CLI commands keep secrets out of shell history
 const CREDENTIALS_ENV_PATH: string = "~/.config/yarddog/credentials.env";
 const REQUIRED_API_KEY_EXPANSION: string =
     "${YARDDOG_API_KEY:?Set YARDDOG_API_KEY in ~/.config/yarddog/credentials.env}";
@@ -79,9 +81,9 @@ const PERMISSION_BY_TOOL_NAME: Readonly<Record<string, string>> = {
 };
 
 // =====================================================================================================================
-// dedicated guide and download page at /llm-tools: explains how YardDog's shipped Agent Skills and built-in Streamable
-// HTTP MCP server complement each other, offers the version-matched skills archive for download, and gives copy-ready
-// setup snippets for Claude Code, Antigravity, and Kimi Code
+// dedicated guide page at /llm-tools: explains how YardDog's shipped Agent Skills (published at
+// /.well-known/agent-skills/index.json for `npx skills`) and built-in Streamable HTTP MCP server complement each
+// other, and gives copy-ready setup snippets for Claude Code, Antigravity, and Kimi Code
 export class LlmToolsPage extends PageResource {
 
     // =================================================================================================================
@@ -100,51 +102,27 @@ export class LlmToolsPage extends PageResource {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // builds the curl command that downloads and extracts this server's skills into ~/.agents/skills
-    private static buildCurlInstallSnippet(address: string, isAuthenticationEnabled: boolean): string {
-        let result: string;
-
-        if (isAuthenticationEnabled) {
-            result = [
-                "mkdir -p ~/.agents/skills",
-                "(",
-                `  . ${CREDENTIALS_ENV_PATH}`,
-                `  curl -fsSL -H "Authorization: Bearer ${REQUIRED_API_KEY_EXPANSION}" ${address}/api/skills.tar.gz`,
-                ") | tar -xz -C ~/.agents/skills",
-            ].join("\n");
-        }
-        else {
-            result = [
-                "mkdir -p ~/.agents/skills",
-                `curl -fsSL ${address}/api/skills.tar.gz | tar -xz -C ~/.agents/skills`,
-            ].join("\n");
-        }
-
-        return result;
+    // builds the interactive global `npx skills` command (auto-detects installed coding agents)
+    private static buildNpxGlobalInstallSnippet(address: string): string {
+        return `npx skills add ${address} -g`;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // builds the command for unpacking a browser-downloaded yarddog-skills.tar.gz archive
-    private static buildTarExtractSnippet(): string {
-        return [
-            "mkdir -p ~/.agents/skills",
-            `tar -xzf ~/Downloads/${SkillsResource.ARCHIVE_FILE_NAME} -C ~/.agents/skills`,
-        ].join("\n");
+    // builds the project-scoped `npx skills` command (records digests in skills-lock.json)
+    private static buildNpxProjectInstallSnippet(address: string): string {
+        return `npx skills add ${address}`;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // builds the symlink commands linking every shipped skill from ~/.agents/skills into Claude Code and Antigravity
-    private static buildSymlinkSnippet(skills: SkillSummary[]): string {
-        const lines: string[] = [
-            "mkdir -p ~/.claude/skills ~/.gemini/config/skills",
-        ];
+    // builds the non-interactive global command targeting Claude Code, Antigravity CLI, and Kimi Code
+    private static buildNpxAgentsInstallSnippet(address: string): string {
+        return `npx skills add ${address} -g --skill '*' -a claude-code -a antigravity-cli -a kimi-code-cli -y`;
+    }
 
-        for (const skill of skills) {
-            lines.push(`ln -sfn ~/.agents/skills/${skill.name} ~/.claude/skills/${skill.name}`);
-            lines.push(`ln -sfn ~/.agents/skills/${skill.name} ~/.gemini/config/skills/${skill.name}`);
-        }
-
-        return lines.join("\n");
+    // -----------------------------------------------------------------------------------------------------------------
+    // builds the command to check and update installed skills after upgrading the YardDog server
+    private static buildNpxUpdateSnippet(): string {
+        return "npx skills update -g";
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -251,9 +229,9 @@ export class LlmToolsPage extends PageResource {
     // =================================================================================================================
     // INSTANCE
     // =================================================================================================================
-    // where the page and its archive download route are mounted
+    // where the page is mounted
     public readonly path: string = "/llm-tools";
-    // the pre-built archive of skills shipped with this server
+    // the pre-built catalog of skills shipped with this server
     private readonly skillsArchive: SkillsArchive;
     // the MCP tool registry advertised by this server
     private readonly mcpTools: McpTools;
@@ -273,16 +251,13 @@ export class LlmToolsPage extends PageResource {
     // -----------------------------------------------------------------------------------------------------------------
     protected routes(router: express.Router): void {
         router.get("/", (request: express.Request, response: express.Response) => this.view(request, response));
-        router.get(
-            "/skills.tar.gz",
-            (request: express.Request, response: express.Response) => this.downloadSkills(request, response),
-        );
     }
 
     // -----------------------------------------------------------------------------------------------------------------
     // GET /: renders the LLM tools guide with URLs matching the incoming request's origin
     private view(request: express.Request, response: express.Response): void {
         const address: string = requestOriginModule.originOf(request);
+        const wellKnownIndexUrl: string = `${address}${WellKnownSkillsEndpoint.AGENT_SKILLS_PATH}/index.json`;
         const mcpUrl: string = `${address}/mcp`;
         const isAuthenticationEnabled: boolean = this.deployServer.authService !== null;
         const summaries: SkillSummary[] = this.skillsArchive.summaries();
@@ -296,15 +271,17 @@ export class LlmToolsPage extends PageResource {
         const toolRows: McpToolRowView[] = toolDefinitions.map((definition) => LlmToolsPage.toolRowOf(definition));
         const model: LlmToolsModel = {
             address,
+            wellKnownIndexUrl,
             mcpUrl,
             isAuthenticationEnabled,
             skills: skillViews,
             hasSkills: skillViews.length > 0,
             skillCount: skillViews.length,
             credentialsFileSnippet: LlmToolsPage.buildCredentialsFileSnippet(),
-            curlInstallSnippet: LlmToolsPage.buildCurlInstallSnippet(address, isAuthenticationEnabled),
-            tarExtractSnippet: LlmToolsPage.buildTarExtractSnippet(),
-            symlinkSnippet: LlmToolsPage.buildSymlinkSnippet(summaries),
+            npxGlobalInstallSnippet: LlmToolsPage.buildNpxGlobalInstallSnippet(address),
+            npxProjectInstallSnippet: LlmToolsPage.buildNpxProjectInstallSnippet(address),
+            npxAgentsInstallSnippet: LlmToolsPage.buildNpxAgentsInstallSnippet(address),
+            npxUpdateSnippet: LlmToolsPage.buildNpxUpdateSnippet(),
             claudeCliSnippet: LlmToolsPage.buildClaudeCliSnippet(mcpUrl, isAuthenticationEnabled),
             claudeJsonSnippet: LlmToolsPage.buildClaudeJsonSnippet(mcpUrl, isAuthenticationEnabled),
             kimiEnvSnippet: LlmToolsPage.buildKimiEnvSnippet(),
@@ -327,11 +304,5 @@ export class LlmToolsPage extends PageResource {
             },
             model,
         );
-    }
-
-    // -----------------------------------------------------------------------------------------------------------------
-    // GET /skills.tar.gz: downloads the shipped agent skills archive directly in the browser
-    private downloadSkills(_request: express.Request, response: express.Response): void {
-        SkillsResource.sendArchive(response, this.skillsArchive);
     }
 }

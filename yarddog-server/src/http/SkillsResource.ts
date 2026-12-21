@@ -10,32 +10,20 @@ type SkillListResponse = {
 };
 
 // =====================================================================================================================
-// the agent skills under /api/skills and /api/skills.tar.gz: GET /skills lists the skills shipped with this version of
-// the server, and GET /skills.tar.gz downloads them as a gzipped tar archive ready to unpack into ~/.agents/skills
+// the agent skills catalog under /api/skills: GET / lists the skills shipped with this version of the server (install
+// and downloads are served publicly through /.well-known/agent-skills/index.json for `npx skills`)
 export class SkillsResource extends ApiResource {
 
     // =================================================================================================================
     // CLASS
     // =================================================================================================================
-    // filename suggested when downloading the skills archive
-    public static readonly ARCHIVE_FILE_NAME: string = "yarddog-skills.tar.gz";
-
-    // -----------------------------------------------------------------------------------------------------------------
-    // sends the gzipped tar archive of the server's skills on an HTTP response
-    public static sendArchive(response: express.Response, skillsArchive: SkillsArchive): void {
-        response
-            .status(200)
-            .type("application/gzip")
-            .setHeader("Content-Disposition", `attachment; filename="${SkillsResource.ARCHIVE_FILE_NAME}"`)
-            .send(skillsArchive.archiveBytes());
-    }
 
     // =================================================================================================================
     // INSTANCE
     // =================================================================================================================
-    // mounted at /api so both /api/skills and /api/skills.tar.gz belong to one resource
-    public readonly path: string = "/api";
-    // the pre-loaded skills archive served to callers
+    // where the resource is mounted
+    public readonly path: string = "/api/skills";
+    // the pre-loaded skills catalog served to callers
     private readonly skillsArchive: SkillsArchive;
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -46,11 +34,7 @@ export class SkillsResource extends ApiResource {
 
     // -----------------------------------------------------------------------------------------------------------------
     protected routes(router: express.Router): void {
-        router.get("/skills", (request: express.Request, response: express.Response) => this.list(request, response));
-        router.get(
-            "/skills.tar.gz",
-            (request: express.Request, response: express.Response) => this.downloadArchive(request, response),
-        );
+        router.get("/", (request: express.Request, response: express.Response) => this.list(request, response));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -61,11 +45,5 @@ export class SkillsResource extends ApiResource {
         };
 
         response.json(body);
-    }
-
-    // -----------------------------------------------------------------------------------------------------------------
-    // GET /api/skills.tar.gz: downloads the shipped skills as a .tar.gz archive
-    private downloadArchive(_request: express.Request, response: express.Response): void {
-        SkillsResource.sendArchive(response, this.skillsArchive);
     }
 }

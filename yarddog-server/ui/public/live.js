@@ -525,7 +525,7 @@ function wireApiKeyWorkbench(root) {
                 {
                     status: "ALLOW",
                     cls: "success",
-                    text: "Download version-matched agent skills (/api/skills.tar.gz) and call read-only MCP tools (/mcp)",
+                    text: "Query REST API endpoints (GET /api/*) and call read-only MCP tools (/mcp)",
                 },
             ];
 

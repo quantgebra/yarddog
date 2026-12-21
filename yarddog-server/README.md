@@ -540,8 +540,8 @@ environment, or from `yarddog-server/.env` (see `yarddog-server/.env.example`):
 | request | answer |
 |---|---|
 | `GET /api/health` | `{"status":"ok"}` |
+| `GET /.well-known/agent-skills/index.json` | Agent Skills Discovery `0.2.0` index (`$schema`, `skills` with `sha256:` digests; public, also at `/.well-known/skills/index.json`) |
 | `GET /api/skills` | `{"skills":[{"name","description","files":[...]}, ...]}`, the LLM skills shipped with this server |
-| `GET /api/skills.tar.gz` | `.tar.gz` archive of `yarddog-config` and `yarddog-server` skills (`application/gzip`) |
 | `GET /api/package-repositories` | `{"packageRepositories":[{"id","name","origin","packages":[...]}, ...]}` |
 | `GET /api/package-repositories/{id}` | one package repository as above, or `404 {"error":"not_found"}` |
 | `GET /api/package-repositories/{id}/packages/{name}/versions` | `{"package","versions","latest"}`, or `404`/`502` |
@@ -606,21 +606,15 @@ cross the network in the clear.
 
 The server distributes the two Agent Skills from [`yarddog-skills/`](../yarddog-skills/README.md) (`yarddog-config` for
 authoring configuration files and running `config-tool`, and `yarddog-server` for deploying, administering and
-troubleshooting the server), so that the skills always match the version of the server that is running. Install or
-update them into `~/.agents/skills` (or install directly from npm via `npx @quantgebra/yarddog-skills install`):
+troubleshooting the server) via an Agent Skills Discovery `0.2.0` index at `/.well-known/agent-skills/index.json` (and
+`/.well-known/skills/index.json`), so that the skills always match the version of the server that is running:
 
 ```bash
-# ~/.config/yarddog/credentials.env (mode 600): YARDDOG_API_KEY=yd_…
-mkdir -p ~/.agents/skills
-(
-  . ~/.config/yarddog/credentials.env
-  curl -fsSL -H "Authorization: Bearer ${YARDDOG_API_KEY:?Set YARDDOG_API_KEY in ~/.config/yarddog/credentials.env}" \
-    https://yarddog.example/api/skills.tar.gz
-) | tar -xz -C ~/.agents/skills
+npx skills add https://yarddog.example -g
 ```
 
-Logged-in users can open **LLM tools** (`/llm-tools`) from the sidebar for installation instructions, MCP client
-configuration snippets, the full MCP tools catalog, and a direct browser download (`/llm-tools/skills.tar.gz`).
+Logged-in users can open **LLM tools** (`/llm-tools`) from the sidebar for `npx skills` installation commands, MCP
+client configuration snippets, and the full MCP tools catalog.
 
 The server also exposes a stateless **Streamable HTTP** Model Context Protocol endpoint at `POST /mcp` (and
 `POST /api/mcp`), gated by the same `Authorization: Bearer yd_…` api keys and RBAC permissions as `/api/*`. Connect

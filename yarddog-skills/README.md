@@ -11,7 +11,16 @@ Official LLM Agent Skills for [YardDog](https://github.com/quantgebra/yarddog):
 
 ## Installing the Skills
 
-### Option 1: From `npmjs.org` (`npx`)
+### Option 1: From a Running YardDog Server (`npx skills`)
+
+Every running `yarddog-server` embeds the exact version of `@quantgebra/yarddog-skills` it was built with and publishes
+an Agent Skills Discovery `0.2.0` index at `/.well-known/agent-skills/index.json` (and `/.well-known/skills/index.json`):
+
+```bash
+npx skills add https://yarddog.example.com -g
+```
+
+### Option 2: From `npmjs.org` (`@quantgebra/yarddog-skills`)
 
 Install both skills directly into `~/.agents/skills` (or pass a custom destination folder):
 
@@ -19,20 +28,6 @@ Install both skills directly into `~/.agents/skills` (or pass a custom destinati
 npx @quantgebra/yarddog-skills install
 # or into a custom skills folder:
 npx @quantgebra/yarddog-skills install ~/.claude/skills
-```
-
-### Option 2: From a Running YardDog Server
-
-Every running `yarddog-server` embeds the exact version of `@quantgebra/yarddog-skills` it was built with, downloadable
-from the **LLM tools** (`/llm-tools`) page in the Web UI or via the API:
-
-```bash
-mkdir -p ~/.agents/skills
-(
-  . ~/.config/yarddog/credentials.env
-  curl -fsSL -H "Authorization: Bearer ${YARDDOG_API_KEY:?Set YARDDOG_API_KEY}" \
-    https://yarddog.example.com/api/skills.tar.gz
-) | tar -xz -C ~/.agents/skills
 ```
 
 ## License

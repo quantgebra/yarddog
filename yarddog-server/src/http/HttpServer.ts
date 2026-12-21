@@ -23,6 +23,7 @@ import { McpEndpoint } from "@quantgebra/yarddog-server/http/mcp/McpEndpoint.ts"
 import { McpTools } from "@quantgebra/yarddog-server/http/mcp/McpTools.ts";
 import type { McpResources } from "@quantgebra/yarddog-server/http/mcp/McpTools.ts";
 import { SkillsArchive } from "@quantgebra/yarddog-server/http/skills/SkillsArchive.ts";
+import { WellKnownSkillsEndpoint } from "@quantgebra/yarddog-server/http/skills/WellKnownSkillsEndpoint.ts";
 import { AccountPage } from "@quantgebra/yarddog-server/http/auth/AccountPage.ts";
 import { ApiKeysPage } from "@quantgebra/yarddog-server/http/auth/apikey/ApiKeysPage.ts";
 import { ApiKeyGate } from "@quantgebra/barnowl-http/ApiKeyGate.js";
@@ -344,7 +345,9 @@ export class HttpServer {
                     request.path,
                     ConfigRepositoryWebhooksResource.PATH,
                 );
+                const isWellKnownSkills: boolean = WellKnownSkillsEndpoint.isWellKnownPath(request.path);
                 const isHandledOutsideLoginGate: boolean = isPublicWebhook
+                    || isWellKnownSkills
                     || HttpServer.isApiKeyProtectedPath(request.path);
 
                 if (isHandledOutsideLoginGate) {
@@ -365,6 +368,16 @@ export class HttpServer {
             result.use(resource.path, resource.createRouter());
         }
 
+        const wellKnownSkillsEndpoint: WellKnownSkillsEndpoint = new WellKnownSkillsEndpoint(skillsArchive);
+        result.use(
+            WellKnownSkillsEndpoint.AGENT_SKILLS_PATH,
+            wellKnownSkillsEndpoint.createRouter(WellKnownSkillsEndpoint.AGENT_SKILLS_PATH),
+        );
+        result.use(
+            WellKnownSkillsEndpoint.LEGACY_SKILLS_PATH,
+            wellKnownSkillsEndpoint.createRouter(WellKnownSkillsEndpoint.LEGACY_SKILLS_PATH),
+        );
+
         const mcpEndpoint: McpEndpoint = new McpEndpoint(this.deployServer, mcpTools, this.config.serverVersion);
         const mcpRouter: express.Router = mcpEndpoint.createRouter();
         result.use("/mcp", mcpRouter);
@@ -380,17 +393,18 @@ export class HttpServer {
             }
 
             if (this.deployServer.authService !== null) {
-                for (const pages of this.createAuthPages(renderer, skillsArchive, sessionCookie)) {
+                for (const pages of this.createAuthPages(renderer, sessionCookie)) {
                     result.use(pages.path, pages.createRouter());
                 }
             }
         }
 
-        // anything else is not found: a page for a path that is not under /api or /mcp when there is a user interface,
-        // and a json answer otherwise
+        // anything else is not found: a page for a path that is not under /api, /mcp, or /.well-known skills when there
+        // is a user interface, and a json answer otherwise
         result.use((request: express.Request, response: express.Response) => {
             const isJsonEndpoint: boolean = HttpServer.hasPathSegmentPrefix(request.path, "/api")
-                || McpEndpoint.isMcpPath(request.path);
+                || McpEndpoint.isMcpPath(request.path)
+                || WellKnownSkillsEndpoint.isWellKnownPath(request.path);
 
             if (renderer !== null && !isJsonEndpoint) {
                 response.status(404).type("html").send(renderer.renderNotFound("page"));
@@ -564,7 +578,6 @@ export class HttpServer {
     // authentication
     private createAuthPages(
         renderer: PageRenderer,
-        skillsArchive: SkillsArchive,
         sessionCookie: SessionCookie,
     ): PageResource[] {
         const providers: OidcProviders = new OidcProviders();
@@ -587,7 +600,7 @@ export class HttpServer {
 
         result.push(
             new InvitePage(this.deployServer, renderer, sessionCookie),
-            new ApiKeysPage(this.deployServer, renderer, skillsArchive),
+            new ApiKeysPage(this.deployServer, renderer),
             new AccountPage(this.deployServer, renderer),
             new UsersPage(this.deployServer, renderer),
             new RolesPage(this.deployServer, renderer),
