@@ -177,11 +177,14 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
         const references: Reference[] = this.references();
         const storedCredentials: StoredCredential[] = await this.credentialStore.list();
 
-        return {
+        const result: CredentialsView = {
             credentials: storedCredentials.map((credential) => ({
                 ...credential,
                 usedBy: references
-                    .filter((reference) => reference.credentialName === credential.name)
+                    .filter(
+                        (reference) => reference.credentialName === credential.name
+                            && reference.kind === credential.kind,
+                    )
                     .map((reference) => reference.owner),
             })),
             needs: references.map((reference) => {
@@ -194,13 +197,15 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
                 };
             }),
         };
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
     // adds a credential, or changes the one with the name: a login's user name is changed, and its password too when
-    // one is given, and a value is replaced when a new one is given. The kind of a credential never changes: delete it
-    // and add it again. Credentials are named with lower case letters, digits and dashes, which is how the
-    // configuration names the one that it needs.
+    // one is given, and a value is replaced when a new one is given. Its kind may also be changed unless something in
+    // the configuration currently uses it as its existing kind. Credentials are named with lower case letters, digits
+    // and dashes, which is how the configuration names the one that it needs.
     public async save(input: CredentialInput, isAdding: boolean): Promise<void> {
         const name: string = input.name.trim();
         const existingKind: CredentialKind | null = this.credentialStore.kindOf(name);
@@ -221,11 +226,29 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
             throw new CredentialError("not_found", `There is no credential named "${name}".`);
         }
 
-        await this.write(name, existingKind ?? input.kind, input, isAdding);
+        if (!isAdding && existingKind !== null) {
+            const isChangingKind: boolean = input.kind !== existingKind;
+
+            if (isChangingKind) {
+                const users: string[] = this.usersOf(name, existingKind);
+
+                if (users.length > 0) {
+                    throw new CredentialError(
+                        "conflict",
+                        `The credential "${name}" is used by the ${users.join(", ")}, which could not be used without `
+                        + "it.",
+                    );
+                }
+            }
+        }
+
+        const isRequiringSecret: boolean = isAdding || existingKind !== input.kind;
+
+        await this.write(name, input.kind, input, isRequiringSecret);
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // deletes a credential, unless something in the configuration still names it, since it could not be used without it
+    // deletes a credential, unless something in the configuration still uses it in the kind that it was saved as
     public async remove(name: string): Promise<void> {
         const kind: CredentialKind | null = this.credentialStore.kindOf(name);
 
@@ -233,9 +256,7 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
             throw new CredentialError("not_found", `There is no credential named "${name}".`);
         }
 
-        const users: string[] = this.references()
-            .filter((reference) => reference.credentialName === name)
-            .map((reference) => reference.owner);
+        const users: string[] = this.usersOf(name, kind);
 
         if (users.length > 0) {
             throw new CredentialError(
@@ -301,6 +322,17 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
     }
 
     // -----------------------------------------------------------------------------------------------------------------
+    // the owners in the configuration that use the credential with the given name and kind
+    private usersOf(name: string, kind: CredentialKind): string[] {
+        const matchingReferences: Reference[] = this.references().filter(
+            (reference) => reference.credentialName === name && reference.kind === kind,
+        );
+        const result: string[] = matchingReferences.map((reference) => reference.owner);
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
     // everything in the configuration that asks for a credential: the package repositories that log in, and the
     // environments and targets that have variables that name secrets
     private references(): Reference[] {
@@ -345,13 +377,13 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // writes the secret of a credential that is being added or changed, from what was entered. A change leaves out what
-    // was left empty, so that the secret that is there stays.
+    // writes the secret of a credential that is being added or changed, from what was entered. A change of the same
+    // kind leaves out what was left empty, so that the secret that is there stays.
     private async write(
         name: string,
         kind: CredentialKind,
         input: CredentialInput,
-        isAdding: boolean,
+        isRequiringSecret: boolean,
     ): Promise<void> {
         if (kind === "login") {
             const userName: string = this.cleaned(input.userName, "user name", 256);
@@ -362,7 +394,7 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
                 throw new CredentialError("invalid_request", "Enter the user name to log in with.");
             }
 
-            if (password === "" && existingCredentials === null) {
+            if (password === "" && (isRequiringSecret || existingCredentials === null)) {
                 throw new CredentialError("invalid_request", "Enter the password to log in with.");
             }
 
@@ -384,7 +416,7 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
             const value: string = this.cleaned(input.value, "value", 4096);
             const existingValue: string | null = this.credentialStore.value(name);
 
-            if (value === "" && (isAdding || existingValue === null)) {
+            if (value === "" && (isRequiringSecret || existingValue === null)) {
                 throw new CredentialError("invalid_request", "Enter the secret value.");
             }
 

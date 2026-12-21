@@ -48,6 +48,7 @@ type NeedRowView = {
     repositoryName: string | null;
     canTry: boolean;
     addPath: string;
+    replacePath: string;
 };
 
 // =====================================================================================================================
@@ -69,6 +70,8 @@ type CredentialFormModel = {
     heading: string;
     action: string;
     isNew: boolean;
+    canKeepExistingPassword: boolean;
+    canKeepExistingValue: boolean;
     name: string;
     kind: CredentialKind;
     isLogin: boolean;
@@ -218,6 +221,8 @@ export class CredentialsPage extends PageResource {
     // -----------------------------------------------------------------------------------------------------------------
     // something that needs a credential as the page shows it
     private needRowOf(need: CredentialNeed): NeedRowView {
+        const encodedName: string = encodeURIComponent(need.credentialName);
+
         return {
             owner: need.owner,
             credentialName: need.credentialName,
@@ -227,7 +232,8 @@ export class CredentialsPage extends PageResource {
             isMissing: !need.isPresent && !need.isWrongKind,
             repositoryName: need.repositoryName,
             canTry: need.isPresent && need.repositoryName !== null,
-            addPath: `/admin/credentials/new?name=${encodeURIComponent(need.credentialName)}&kind=${need.kind}`,
+            addPath: `/admin/credentials/new?name=${encodedName}&kind=${need.kind}`,
+            replacePath: `/admin/credentials/${encodedName}/edit?kind=${need.kind}`,
         };
     }
 
@@ -244,8 +250,9 @@ export class CredentialsPage extends PageResource {
 
         if (actor !== null && this.deployServer.credentialService !== null) {
             const kind: CredentialKind = this.queryText(request, "kind") === "value" ? "value" : "login";
+            const input: CredentialInput = this.inputOf(this.queryText(request, "name") ?? "", kind, null);
 
-            this.form(response, this.inputOf(this.queryText(request, "name") ?? "", kind, null), true, null, 200);
+            this.form(response, input, true, null, null, 200);
         }
         else if (actor !== null) {
             this.notFound(response, "page");
@@ -258,6 +265,7 @@ export class CredentialsPage extends PageResource {
         response: express.Response,
         input: CredentialInput,
         isNew: boolean,
+        existingKind: CredentialKind | null,
         error: string | null,
         status: number,
     ): void {
@@ -266,6 +274,8 @@ export class CredentialsPage extends PageResource {
             heading: isNew ? "Add a credential" : `Credential ${name}`,
             action: isNew ? "/admin/credentials" : `/admin/credentials/${name}`,
             isNew,
+            canKeepExistingPassword: !isNew && existingKind === "login",
+            canKeepExistingValue: !isNew && existingKind === "value",
             name,
             kind: input.kind,
             isLogin: input.kind === "login",
@@ -313,9 +323,29 @@ export class CredentialsPage extends PageResource {
                 name = this.text(request, "name");
             }
 
+            const rawKind: string = this.text(request, "kind").trim();
+            let existingKind: CredentialKind | null = null;
+
+            if (!isAdding) {
+                const currentView: CredentialsView = await credentialService.view();
+                existingKind = currentView.credentials.find((item) => item.name === name)?.kind ?? null;
+            }
+
+            let resolvedKind: CredentialKind = "login";
+
+            if (rawKind === "value") {
+                resolvedKind = "value";
+            }
+            else if (rawKind === "login") {
+                resolvedKind = "login";
+            }
+            else if (existingKind !== null) {
+                resolvedKind = existingKind;
+            }
+
             const input: CredentialInput = {
                 name,
-                kind: this.text(request, "kind") === "value" ? "value" : "login",
+                kind: resolvedKind,
                 userName: this.text(request, "userName"),
                 password: this.text(request, "password"),
                 value: this.text(request, "value"),
@@ -333,7 +363,7 @@ export class CredentialsPage extends PageResource {
                         value: "",
                     };
 
-                    this.form(response, keptInput, isAdding, error.message, this.statusOf(error));
+                    this.form(response, keptInput, isAdding, existingKind, error.message, this.statusOf(error));
                 }
                 else {
                     throw error;
@@ -369,9 +399,16 @@ export class CredentialsPage extends PageResource {
                 this.notFound(response, "credential");
             }
             else {
-                const input: CredentialInput = this.inputOf(name, foundCredential.kind, foundCredential.userName);
+                const requestedKindText: string | undefined = this.queryText(request, "kind");
+                let selectedKind: CredentialKind = foundCredential.kind;
 
-                this.form(response, input, false, null, 200);
+                if (requestedKindText === "login" || requestedKindText === "value") {
+                    selectedKind = requestedKindText;
+                }
+
+                const input: CredentialInput = this.inputOf(name, selectedKind, foundCredential.userName);
+
+                this.form(response, input, false, foundCredential.kind, null, 200);
             }
         }
         else if (actor !== null) {

@@ -309,7 +309,7 @@ async function aSecretValueIsAddedFromThePageAndNeverShown(world: World): Promis
     // its form says what it is and has no value in it, and changing it with nothing entered keeps the value
     const edit: Answer = await world.admin.get("/admin/credentials/fixture-token/edit");
 
-    assert.match(edit.text, /<input type="hidden" name="kind" value="value"/);
+    assert.match(edit.text, /<option value="value" selected>/);
     assert.match(edit.text, /Leave it empty to keep the value that is there\./);
     assert.equal(edit.text.includes("token-value-of-prod"), false);
     assert.equal(
@@ -325,11 +325,48 @@ async function aSecretValueIsAddedFromThePageAndNeverShown(world: World): Promis
         /token-value-of-prod/,
     );
 
-    // it is used by the environment, so it cannot be deleted
+    // it is used by the environment as a secret value, so it cannot be deleted or switched to a login
     const usedAnswer: Answer = await world.admin.post("/admin/credentials/fixture-token/delete", { _csrf: token });
 
     assert.equal(usedAnswer.status, 409);
     assert.match(usedAnswer.text, /is used by the environment Prod/);
+
+    const refusedKindSwitch: Answer = await world.admin.post("/admin/credentials/fixture-token", {
+        _csrf: token,
+        kind: "login",
+        userName: "token",
+        password: "secret",
+    });
+    assert.equal(refusedKindSwitch.status, 409);
+    assert.match(refusedKindSwitch.text, /is used by the environment Prod/);
+
+    // if a repository's login credential was accidentally added as a secret value, the UI offers Change kind and lets
+    // the administrator switch it to a login in place (or delete it)
+    await fs.rm(path.join(world.root, "credentials", "artifacts.json"));
+    const wrongAdded: Answer = await world.admin.post("/admin/credentials", {
+        _csrf: token,
+        name: "artifacts",
+        kind: "value",
+        value: "pr_api_key_entered_as_value",
+    });
+    assert.equal(wrongAdded.status, 200);
+    assert.match(wrongAdded.text, /added as the other kind/);
+    assert.match(wrongAdded.text, /href="\/admin\/credentials\/artifacts\/edit\?kind=login">Change kind</);
+
+    const changeKindForm: Answer = await world.admin.get("/admin/credentials/artifacts/edit?kind=login");
+    assert.equal(changeKindForm.status, 200);
+    assert.match(changeKindForm.text, /<option value="login" selected>/);
+    assert.doesNotMatch(changeKindForm.text, /Leave it empty to keep the password that is there\./);
+
+    const convertedAnswer: Answer = await world.admin.post("/admin/credentials/artifacts", {
+        _csrf: token,
+        kind: "login",
+        userName: "token",
+        password: "pr_converted_api_key",
+    });
+    assert.equal(convertedAnswer.status, 200);
+    assert.match(convertedAnswer.text, /login as <code>token<\/code>/);
+    assert.doesNotMatch(convertedAnswer.text, /added as the other kind/);
     console.log("PASS\n");
 }
 

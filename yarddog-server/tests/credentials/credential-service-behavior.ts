@@ -13,7 +13,9 @@ import type { Target } from "@quantgebra/yarddog-config/automation/config/Target
 import { CredentialError } from "@quantgebra/yarddog-server/credentials/CredentialError.ts";
 import { CredentialService } from "@quantgebra/yarddog-server/credentials/CredentialService.ts";
 import type {
+    CredentialNeed,
     CredentialsView,
+    CredentialView,
     RepositoryCheck,
 } from "@quantgebra/yarddog-server/credentials/CredentialService.ts";
 import { CredentialStore } from "@quantgebra/yarddog-runtime/credentials/CredentialStore.ts";
@@ -512,7 +514,75 @@ async function secretValuesAreKeptAndGivenToStepsThroughVariables(world: World):
     assert.equal(world.credentialService.problemOf(repositoryOf(world, "other")), null);
     await world.credentialService.remove("shared-value");
 
-    // what is used cannot be deleted, whichever kind
+    // a credential actively used in its saved kind cannot be deleted or have its kind switched
+    assert.equal((await refusalOf(world.credentialService.remove("prod-token")))?.reason, "conflict");
+    assert.equal(
+        (await refusalOf(
+            world.credentialService.save(
+                {
+                    name: "prod-token",
+                    kind: "login",
+                    userName: "token",
+                    password: "secret",
+                    value: "",
+                },
+                false,
+            ),
+        ))?.reason,
+        "conflict",
+    );
+
+    // a credential added as the wrong kind is not counted as used by the consumer of the other kind, so an
+    // administrator can either change its kind in place or delete it
+    await writeRepository(
+        world.configFolder,
+        "packrat-repo",
+        "https://packrat.invalid/nuget/v3/index.json",
+        "packrat-reader",
+    );
+    await world.liveConfiguration.reload(ConfigRepositories.fromDirectory(world.configFolder));
+
+    assert.equal(await value("packrat-reader", "pr_wrong_kind_secret", true), undefined);
+    const wrongKindView: CredentialsView = await world.credentialService.view();
+    const wrongKindCred: CredentialView | undefined =
+        wrongKindView.credentials.find((item) => item.name === "packrat-reader");
+    const wrongKindNeed: CredentialNeed | undefined =
+        wrongKindView.needs.find((item) => item.credentialName === "packrat-reader");
+    assert.deepEqual(wrongKindCred?.usedBy, []);
+    assert.equal(wrongKindNeed?.isPresent, false);
+    assert.equal(wrongKindNeed?.isWrongKind, true);
+
+    // changing packrat-reader from "value" to "login" in place succeeds and makes the repository ready
+    await world.credentialService.save(
+        {
+            name: "packrat-reader",
+            kind: "login",
+            userName: "token",
+            password: "pr_valid_api_key",
+            value: "",
+        },
+        false,
+    );
+    assert.equal(world.credentialStore.kindOf("packrat-reader"), "login");
+    assert.deepEqual(world.credentialStore.basic("packrat-reader"), {
+        userName: "token",
+        password: "pr_valid_api_key",
+    });
+    assert.equal(world.credentialService.problemOf(repositoryOf(world, "packrat-repo")), null);
+
+    // and if saved as the wrong kind, remove() also allows deleting it cleanly
+    await writeRepository(
+        world.configFolder,
+        "packrat-maven",
+        "https://packrat.invalid/nuget/v3/index.json",
+        "packrat-wrong",
+    );
+    await world.liveConfiguration.reload(ConfigRepositories.fromDirectory(world.configFolder));
+    assert.equal(await value("packrat-wrong", "pr_accidental_value", true), undefined);
+    await world.credentialService.remove("packrat-wrong");
+    assert.equal(world.credentialStore.kindOf("packrat-wrong"), null);
+
+    // what is used in its saved kind cannot be deleted, whichever kind
     const usedCredentialError: CredentialError | undefined = await refusalOf(world.credentialService.remove("web-db"));
 
     assert.match(usedCredentialError?.message ?? "", /The credential "web-db" is used by the target web-1/);
