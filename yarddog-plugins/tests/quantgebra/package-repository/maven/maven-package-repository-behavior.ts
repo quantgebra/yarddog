@@ -54,6 +54,10 @@ test(
     credentialsAreLookedUpWhenUsed,
 );
 test(
+    "repository check probes a valid Maven metadata path rather than the bare root",
+    repositoryCheckProbesValidMavenMetadataPath,
+);
+test(
     "repository lists versions from Maven metadata",
     repositoryListsVersionsFromMavenMetadata,
 );
@@ -186,6 +190,86 @@ function credentialsAreLookedUpWhenUsed(): void {
         },
     );
     assert.equal(repository.credentials().password, "rotated");
+}
+
+// =====================================================================================================================
+async function repositoryCheckProbesValidMavenMetadataPath(): Promise<void> {
+    const credentials: Credentials = new Credentials();
+    credentials.storedCredentials.set(
+        "artifacts",
+        {
+            userName: "token",
+            password: "pr_valid_key",
+        },
+    );
+    const expectedAuthorization: string = `Basic ${Buffer.from("token:pr_valid_key").toString("base64")}`;
+    const askedUrls: string[] = [];
+    const server: http.Server = http.createServer((request, response) => {
+        const requestUrl: string = request.url ?? "";
+        askedUrls.push(requestUrl);
+
+        if (request.headers.authorization !== expectedAuthorization) {
+            response.statusCode = 401;
+            response.statusMessage = "Unauthorized";
+            response.end("unauthorized");
+        }
+        else if (requestUrl.startsWith("/maven/missing/")) {
+            response.statusCode = 404;
+            response.setHeader("content-type", "application/json");
+            response.end(JSON.stringify({ error: "unknown_repository" }));
+        }
+        else if (requestUrl === "/maven/releases" || requestUrl === "/maven/releases/") {
+            response.statusCode = 400;
+            response.statusMessage = "Bad Request";
+            response.setHeader("content-type", "application/json");
+            response.end(JSON.stringify({ error: "invalid_path" }));
+        }
+        else if (requestUrl === "/maven/releases/io/yarddog/credential-check/maven-metadata.xml") {
+            response.statusCode = 404;
+            response.setHeader("content-type", "application/json");
+            response.end(JSON.stringify({ error: "not_found" }));
+        }
+        else {
+            response.statusCode = 500;
+            response.end("unexpected");
+        }
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address: AddressInfo = server.address() as AddressInfo;
+
+    try {
+        const validRepository: MavenPackageRepository = new MavenPackageRepository(
+            "d0000000-0000-4000-8000-000000000001",
+            "maven.packrat.quantelligent.ai",
+            `http://127.0.0.1:${address.port}/maven/releases`,
+            "artifacts",
+        );
+        validRepository.useCredentials(credentials);
+        await validRepository.check();
+        assert.deepEqual(askedUrls, ["/maven/releases/io/yarddog/credential-check/maven-metadata.xml"]);
+
+        const unknownRepository: MavenPackageRepository = new MavenPackageRepository(
+            "d0000000-0000-4000-8000-000000000002",
+            "missing.packrat",
+            `http://127.0.0.1:${address.port}/maven/missing`,
+            "artifacts",
+        );
+        unknownRepository.useCredentials(credentials);
+        await assert.rejects(() => unknownRepository.check(), /repository does not exist/);
+
+        credentials.storedCredentials.set(
+            "artifacts",
+            {
+                userName: "token",
+                password: "pr_wrong_key",
+            },
+        );
+        await assert.rejects(() => validRepository.check(), /HTTP 401 Unauthorized/);
+    }
+    finally {
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
 }
 
 // =====================================================================================================================

@@ -10,6 +10,13 @@ const CHECK_TIMEOUT_MILLISECONDS: number = 10_000;
 const LIST_TIMEOUT_MILLISECONDS: number = 10_000;
 
 // =====================================================================================================================
+// synthetic Maven 2 coordinate probed by check() so servers that reject bare-root paths validate auth and repo mount
+const CHECK_METADATA_COORDINATE: MavenCoordinate = {
+    groupId: "io.yarddog",
+    artifactId: "credential-check",
+};
+
+// =====================================================================================================================
 // a Maven group id, artifact id, version, classifier, or extension used as a URL path component
 const MAVEN_PART_REGEXP: RegExp = /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
 
@@ -81,12 +88,22 @@ export class MavenPackageRepository extends PackageRepository {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the repository root need not have a listing; a 404 still proves that the endpoint accepted the credential
+    // probes a syntactically valid Maven 2 metadata path rather than the bare root (which strict servers such as
+    // PackRat reject with HTTP 400); a missing-artifact 404 proves the repository mount and credential were accepted
     public override async check(): Promise<void> {
-        const response: Response = await this.fetchWithCredentials(this.url, CHECK_TIMEOUT_MILLISECONDS);
-        const isUsable: boolean = response.ok || response.status === 404;
+        const probeUrl: string = this.metadataUrl(CHECK_METADATA_COORDINATE);
+        const response: Response = await this.fetchWithCredentials(probeUrl, CHECK_TIMEOUT_MILLISECONDS);
 
-        if (!isUsable) {
+        if (response.status === 404) {
+            const isUnknownRepository: boolean = await isUnknownRepositoryResponse(response);
+
+            if (isUnknownRepository) {
+                throw new Error(
+                    `Could not check Maven repository ${this.name} at ${this.url}: repository does not exist.`,
+                );
+            }
+        }
+        else if (!response.ok) {
             throw new Error(httpError("check Maven repository", this.name, this.url, response));
         }
     }
@@ -289,6 +306,30 @@ function versionsFromMetadata(metadata: string, metadataUrl: string): Set<string
         const version: string = checkMavenPart(match[1] ?? "", "metadata version");
         result.add(version);
         match = versionPattern.exec(metadata);
+    }
+
+    return result;
+}
+
+// =====================================================================================================================
+// detects explicit unknown-repository 404 JSON responses (such as PackRat's {"error":"unknown_repository"})
+async function isUnknownRepositoryResponse(response: Response): Promise<boolean> {
+    let result: boolean = false;
+    const contentType: string = response.headers.get("content-type") ?? "";
+
+    if (contentType.toLowerCase().includes("application/json")) {
+        try {
+            const rawBody: string = await response.text();
+            const parsed: unknown = JSON.parse(rawBody);
+
+            if (typeof parsed === "object" && parsed !== null && "error" in parsed) {
+                const errorCode: unknown = (parsed as { error: unknown }).error;
+                result = errorCode === "unknown_repository";
+            }
+        }
+        catch {
+            result = false;
+        }
     }
 
     return result;
