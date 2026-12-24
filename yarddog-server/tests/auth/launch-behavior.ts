@@ -269,12 +269,16 @@ async function releaseFormOffersVersionsAndMakesAReleaseOnlyForThoseWhoMay(world
     const page: Answer = await world.dev.get(`/releases/${releaseId}`);
 
     assert.match(page.text, /<h1>Release spring<\/h1>/);
-    assert.match(page.text, /<td>1\.1\.0<\/td>/);
+    assert.match(page.text, /<td>\s*1\.1\.0\s*<\/td>/);
     assert.match(page.text, /by dev/);
     assert.match(page.text, /the spring release/);
 
-    // the page shows the files that the release runs with, and the api the same with their hashes
-    assert.match(page.text, /<h2>Configuration<\/h2>/);
+    // the page keeps the files that the release runs with in a closed disclosure, and the api has the same hashes
+    assert.match(page.text, /<summary>\s*Configuration &amp; source/);
+    assert.match(page.text, /data-key="release-packages"/);
+    assert.match(page.text, /data-key="release-deployments"/);
+    assert.match(page.text, /data-key="release-configuration"/);
+    assert.doesNotMatch(page.text, /release-hero-progress/);
     assert.match(page.text, /fixture-project\.project\.json/);
 
     const configuredRelease: { config: { hash: string; files: { path: string }[] } } =
@@ -400,8 +404,10 @@ async function deployingFromTheReleasePageStartsAtOnceAndGoesOnInTheBackground(w
 
     assert.match(
         doneAnswer.text,
-        /<span class="badge success">open<\/span>[\s\S]*<span class="badge success">open<\/span>/,
+        /Stage open[\s\S]*Stage open/,
     );
+    assert.match(doneAnswer.text, new RegExp(`href="/deployments/${secondId}">View deployment</a>`));
+    assert.match(doneAnswer.text, /<summary>Deployment history <span class="release-details-count">2 total<\/span>/);
     console.log("PASS\n");
 }
 

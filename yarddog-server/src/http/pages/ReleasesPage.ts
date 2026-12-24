@@ -118,6 +118,10 @@ type EnvironmentChoiceView = {
     isAllowed: boolean;
     isSelected: boolean;
     lastStatus: RunStatus | null;
+    lastDeploymentId: string | null;
+    lastRequested: TimeView | null;
+    lastRequestedByName: string;
+    lastTook: string;
 };
 
 // =====================================================================================================================
@@ -149,6 +153,7 @@ type ReleaseModel = {
     origins: OriginView[];
     areOriginsRecorded: boolean;
     isConfigChanged: boolean;
+    configSummary: string;
     configFiles: { path: string; sha256: string; size: number }[];
     deployments: ReleaseDeploymentView[];
     environments: EnvironmentChoiceView[];
@@ -575,6 +580,13 @@ export class ReleasesPage extends PageResource {
             const environment: Environment = project.environmentOf(stage);
             const latestDeployment: DeploymentRecord | undefined =
                 deployments.find((item) => item.environmentId === environment.id);
+            let lastRequested: TimeView | null = null;
+            let lastTook: string = "";
+
+            if (latestDeployment !== undefined) {
+                lastRequested = pageFormatModule.formatTime(latestDeployment.requestedAt);
+                lastTook = pageFormatModule.formatDuration(latestDeployment.startedAt, latestDeployment.endedAt);
+            }
 
             return {
                 releaseId: releaseRecord.id,
@@ -586,6 +598,10 @@ export class ReleasesPage extends PageResource {
                 isAllowed: canDeployProject && actor.can("deploy-to", AuthorizationTarget.fromEnvironment(environment)),
                 isSelected: selectedEnvironmentId !== undefined && environment.id === selectedEnvironmentId,
                 lastStatus: latestDeployment?.status ?? null,
+                lastDeploymentId: latestDeployment?.id ?? null,
+                lastRequested,
+                lastRequestedByName: latestDeployment?.requestedByName ?? "",
+                lastTook,
             };
         });
 
@@ -614,6 +630,15 @@ export class ReleasesPage extends PageResource {
         status: number,
     ): void {
         const releaseRecord: ReleaseRecord = reads.releaseRecord;
+        const origins: OriginView[] = pageFormatModule.originViews(releaseRecord.configOrigins) ?? [];
+        let configSummary: string = "not kept";
+
+        if (reads.snapshot !== null) {
+            const fileLabel: string = reads.snapshot.entries.length === 1 ? "file" : "files";
+            const sourceLabel: string = origins.length === 1 ? "repository" : "repositories";
+            configSummary = `${reads.snapshot.entries.length} ${fileLabel} · ${origins.length} ${sourceLabel}`;
+        }
+
         const model: ReleaseModel = {
             id: releaseRecord.id,
             version: releaseRecord.version,
@@ -625,9 +650,10 @@ export class ReleasesPage extends PageResource {
             packages: releaseRecord.packages.map((item) => this.packageRow(item)),
             progress: reads.progress,
             configHash: reads.snapshot === null ? null : reads.snapshot.hash,
-            origins: pageFormatModule.originViews(releaseRecord.configOrigins) ?? [],
+            origins,
             areOriginsRecorded: releaseRecord.configOrigins !== null,
             isConfigChanged: this.isConfigChanged(releaseRecord),
+            configSummary,
             configFiles: reads.snapshot?.entries ?? [],
             deployments: reads.deployments.map((deployment) => ({
                 id: deployment.id,

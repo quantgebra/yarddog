@@ -1533,6 +1533,195 @@ a.release-stage-chip:hover {
 }
 
 /* =========================================================================
+   RELEASE DETAIL — OPERATIONAL STATE FIRST, TECHNICAL DETAILS ON DEMAND
+   ========================================================================= */
+.release-page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.release-page-head .subtitle {
+    margin-bottom: 0;
+}
+
+.release-page-note {
+    max-width: 70ch;
+    margin: 12px 0 0;
+    color: var(--text-secondary);
+}
+
+.release-status-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.release-pipeline-panel {
+    margin-top: 0;
+}
+
+.release-environment-row {
+    display: grid;
+    grid-template-columns: minmax(140px, 0.9fr) minmax(140px, 0.8fr) minmax(200px, 1fr) auto;
+    gap: 18px;
+    align-items: center;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+}
+
+.release-environment-row:last-child {
+    border-bottom: none;
+}
+
+.release-environment-name {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.release-environment-name > span {
+    color: var(--muted);
+}
+
+.release-environment-gate {
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.release-environment-deployment {
+    font-size: 12px;
+}
+
+.release-environment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 7px;
+}
+
+.release-permission-note {
+    border-top: 1px solid var(--border);
+}
+
+.release-permission-note p {
+    margin: 0;
+}
+
+details.release-details > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+}
+
+details.release-details > summary::-webkit-details-marker {
+    display: none;
+}
+
+details.release-details > summary::before {
+    content: "+";
+    width: 16px;
+    color: var(--muted);
+    font: 18px/1 var(--font-mono);
+}
+
+details.release-details[open] > summary::before {
+    content: "−";
+}
+
+.release-details-count {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.release-details-body {
+    border-top: 1px solid var(--border);
+}
+
+.release-digest {
+    margin-top: 4px;
+}
+
+.release-config-summary {
+    padding: 16px 18px;
+}
+
+.release-config-summary p {
+    margin: 0 0 10px;
+}
+
+.release-config-hash {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.release-config-summary .release-origins-label {
+    margin-top: 16px;
+}
+
+.release-config-summary .origins {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.release-config-summary .origins li + li {
+    margin-top: 6px;
+}
+
+.release-config-path {
+    overflow-wrap: anywhere;
+}
+
+.release-file-hash {
+    display: inline-block;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+@media (max-width: 1180px) {
+    .release-environment-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .release-environment-actions {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 600px) {
+    .release-page-head {
+        flex-direction: column;
+    }
+
+    .release-page-head .page-actions,
+    .release-page-head .page-actions .button {
+        width: 100%;
+    }
+
+    .release-environment-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+}
+
+/* =========================================================================
    STEPS & TERMINAL LOG VIEWER
    ========================================================================= */
 details.step {

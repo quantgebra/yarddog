@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>YardDog UI mockup proposals</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: #17202b;
+            background: #eef1f5;
+            font-synthesis: none;
+        }
+
+        * { box-sizing: border-box; }
+        body { margin: 0; }
+        button, input { font: inherit; }
+        button { cursor: pointer; }
+        button:focus-visible, a:focus-visible, input:focus-visible {
+            outline: 3px solid rgba(217, 119, 6, 0.35);
+            outline-offset: 3px;
+        }
+        [hidden] { display: none !important; }
+
+        .gallery-header {
+            max-width: 1380px;
+            margin: 0 auto;
+            padding: 42px 32px 28px;
+        }
+        .eyebrow {
+            color: #a1530b;
+            font-size: 12px;
+            font-weight: 750;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+        .gallery-title-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .gallery-header h1 {
+            font-size: clamp(28px, 4vw, 42px);
+            line-height: 1.12;
+            letter-spacing: -0.04em;
+            margin: 0;
+            max-width: 850px;
+        }
+        .sample-badge {
+            display: inline-flex;
+            align-items: center;
+            min-height: 28px;
+            padding: 4px 10px;
+            border: 1px solid #d5dbe4;
+            border-radius: 999px;
+            color: #5b6572;
+            background: rgba(255,255,255,0.7);
+            font-size: 12px;
+            font-weight: 650;
+            white-space: nowrap;
+        }
+        .gallery-header > p {
+            max-width: 760px;
+            color: #5c6673;
+            font-size: 16px;
+            line-height: 1.65;
+            margin: 16px 0 0;
+        }
+        .gallery {
+            max-width: 1380px;
+            margin: 0 auto;
+            padding: 0 32px 48px;
+        }
+        .proposal-picker {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .proposal-button {
+            display: flex;
+            align-items: flex-start;
+            gap: 13px;
+            min-height: 96px;
+            padding: 17px;
+            text-align: left;
+            color: #303944;
+            background: rgba(255,255,255,0.65);
+            border: 1px solid #d9dfe7;
+            border-radius: 14px;
+            transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+        }
+        .proposal-button:hover { background: #fff; transform: translateY(-1px); }
+        .proposal-button[aria-pressed="true"] {
+            background: #fff;
+            border-color: #c87420;
+            box-shadow: 0 0 0 2px rgba(200,116,32,0.09), 0 8px 24px rgba(30,41,59,0.05);
+        }
+        .proposal-number {
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            flex: 0 0 32px;
+            border-radius: 9px;
+            background: #e7ebf0;
+            color: #596575;
+            font-size: 12px;
+            font-weight: 800;
+        }
+        .proposal-button[aria-pressed="true"] .proposal-number { background: #fff0df; color: #a5550c; }
+        .proposal-copy { display: flex; flex-direction: column; gap: 5px; }
+        .proposal-copy strong { font-size: 15px; }
+        .proposal-copy span { color: #687382; font-size: 12.5px; line-height: 1.45; }
+
+        .intent-panel {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(240px, 0.7fr) minmax(240px, 0.7fr);
+            gap: 24px;
+            padding: 22px 24px;
+            background: #17202b;
+            color: #fff;
+            border-radius: 14px 14px 0 0;
+        }
+        .intent-main { display: flex; align-items: flex-start; gap: 14px; }
+        .intent-index { color: #eaa65d; font: 700 12px/1.5 ui-monospace, monospace; padding-top: 4px; }
+        .intent-panel h2 { margin: 0 0 6px; font-size: 19px; letter-spacing: -0.02em; }
+        .intent-panel p { margin: 0; color: #b8c2ce; font-size: 13px; line-height: 1.55; }
+        .intent-fact dt { color: #eaa65d; font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 7px; }
+        .intent-fact dd { margin: 0; color: #d4dbe3; font-size: 12.5px; line-height: 1.5; }
+        .preview-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 12px 16px;
+            background: #fff;
+            border: 1px solid #dce1e8;
+            border-top: 0;
+        }
+        .preview-label { color: #657080; font-size: 12px; font-weight: 700; }
+        .preview-tools { display: flex; align-items: center; gap: 10px; }
+        .segmented { display: inline-flex; padding: 3px; border-radius: 8px; background: #edf0f4; }
+        .tool-button {
+            min-height: 31px;
+            padding: 5px 11px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #657080;
+            font-size: 12px;
+            font-weight: 650;
+        }
+        .tool-button[aria-pressed="true"] { background: #fff; color: #202a36; box-shadow: 0 1px 4px rgba(15,23,42,0.12); }
+        .theme-button { border: 1px solid #d8dee6; background: #fff; color: #3e4957; }
+        .preview-stage {
+            padding: 22px;
+            background: #dce2e9;
+            border: 1px solid #d3dae3;
+            border-top: 0;
+            border-radius: 0 0 16px 16px;
+            overflow: auto;
+        }
+        .mock-frame {
+            container-type: inline-size;
+            width: 100%;
+            margin: 0 auto;
+            border-radius: 13px;
+            overflow: hidden;
+            box-shadow: 0 18px 50px rgba(25,35,48,0.16);
+            transition: width 180ms ease;
+        }
+        .mock-frame.is-mobile { width: 390px; max-width: 100%; }
+        .gallery-footnote { margin: 16px 2px 0; color: #6c7682; font-size: 12px; line-height: 1.5; }
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 24px;
+            z-index: 100;
+            transform: translate(-50%, 16px);
+            padding: 11px 16px;
+            border-radius: 9px;
+            background: #17202b;
+            color: #fff;
+            box-shadow: 0 10px 30px rgba(15,23,42,0.25);
+            font-size: 13px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 160ms ease, transform 160ms ease;
+        }
+        .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+        body.is-embed { background: #dce2e9; }
+        body.is-embed .gallery-header,
+        body.is-embed .proposal-picker,
+        body.is-embed .intent-panel,
+        body.is-embed .preview-toolbar,
+        body.is-embed .gallery-footnote { display: none; }
+        body.is-embed .gallery { max-width: none; padding: 0; }
+        body.is-embed .preview-stage { padding: 0; border: 0; border-radius: 0; }
+        body.is-embed .mock-frame { border-radius: 0; box-shadow: none; }
+
+        .yd-app {
+            --yd-bg: #f5f6f8;
+            --yd-surface: #ffffff;
+            --yd-subtle: #f0f2f5;
+            --yd-hover: #e9edf1;
+            --yd-text: #17202b;
+            --yd-secondary: #3f4a58;
+            --yd-muted: #6b7684;
+            --yd-border: #e1e5ea;
+            --yd-strong-border: #cbd2da;
+            --yd-accent: #c96b12;
+            --yd-accent-hover: #a85409;
+            --yd-accent-soft: #fff2e4;
+            --yd-green: #197256;
+            --yd-green-soft: #eaf6f0;
+            --yd-red: #b4423b;
+            --yd-red-soft: #fff0ee;
+            --yd-blue: #3d67b1;
+            --yd-blue-soft: #edf3fc;
+            min-height: 820px;
+            background: var(--yd-bg);
+            color: var(--yd-text);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .mock-frame.is-dark .yd-app {
+            --yd-bg: #11151b;
+            --yd-surface: #181e26;
+            --yd-subtle: #202730;
+            --yd-hover: #28313c;
+            --yd-text: #edf1f5;
+            --yd-secondary: #c5cdd6;
+            --yd-muted: #8e9aa8;
+            --yd-border: #2c3540;
+            --yd-strong-border: #3b4653;
+            --yd-accent: #ee9b46;
+            --yd-accent-hover: #f4ae68;
+            --yd-accent-soft: #38291d;
+            --yd-green: #66c7a6;
+            --yd-green-soft: #19332b;
+            --yd-red: #f0938c;
+            --yd-red-soft: #382322;
+            --yd-blue: #93b6eb;
+            --yd-blue-soft: #202c40;
+        }
+        .yd-app button { color: inherit; }
+        .yd-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 14px;
+            border: 1px solid var(--yd-strong-border);
+            border-radius: 8px;
+            background: var(--yd-surface);
+            color: var(--yd-secondary);
+            font-size: 13px;
+            font-weight: 650;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .yd-button:hover { background: var(--yd-hover); }
+        .yd-button.primary { background: var(--yd-accent); border-color: var(--yd-accent); color: #fff; }
+        .mock-frame.is-dark .yd-button.primary { color: #24170b; }
+        .yd-button.primary:hover { background: var(--yd-accent-hover); border-color: var(--yd-accent-hover); }
+        .yd-button.quiet { border-color: transparent; background: transparent; }
+        .yd-button.small { min-height: 32px; padding: 5px 10px; font-size: 12px; }
+        .yd-brand { display: flex; align-items: center; gap: 10px; font-weight: 760; letter-spacing: -0.02em; }
+        .yd-logo {
+            display: grid;
+            place-items: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--yd-accent);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 850;
+            letter-spacing: -0.04em;
+        }
+        .mock-frame.is-dark .yd-logo { color: #24170b; }
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            width: fit-content;
+            color: var(--yd-muted);
+            font-size: 12px;
+            font-weight: 650;
+            white-space: nowrap;
+        }
+        .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+        .status.success { color: var(--yd-green); }
+        .status.failure { color: var(--yd-red); }
+        .status.running { color: var(--yd-blue); }
+        .status.running::before { box-shadow: 0 0 0 3px var(--yd-blue-soft); }
+        .status.neutral::before { background: var(--yd-muted); }
+        .version { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; letter-spacing: -0.02em; }
+        .muted { color: var(--yd-muted); }
+        .avatar {
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--yd-subtle);
+            border: 1px solid var(--yd-border);
+            color: var(--yd-secondary);
+            font-size: 11px;
+            font-weight: 750;
+        }
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: min(340px, 100%);
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid var(--yd-border);
+            border-radius: 8px;
+            background: var(--yd-subtle);
+            color: var(--yd-muted);
+            font-size: 12.5px;
+        }
+        .search-icon { width: 14px; height: 14px; border: 1.7px solid currentColor; border-radius: 50%; position: relative; }
+        .search-icon::after { content: ""; position: absolute; width: 5px; height: 1.5px; background: currentColor; right: -4px; bottom: -2px; transform: rotate(45deg); }
+        .mobile-nav { display: none; }
+
+        .calm-shell { display: grid; grid-template-columns: 208px minmax(0, 1fr); min-height: 820px; }
+        .calm-sidebar {
+            display: flex;
+            flex-direction: column;
+            padding: 20px 14px;
+            background: var(--yd-surface);
+            border-right: 1px solid var(--yd-border);
+        }
+        .calm-sidebar .yd-brand { padding: 0 8px 24px; }
+        .nav-section-label { padding: 16px 10px 7px; color: var(--yd-muted); font-size: 11px; font-weight: 650; }
+        .calm-nav { display: flex; flex-direction: column; gap: 3px; }
+        .calm-nav button {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            min-height: 40px;
+            padding: 8px 10px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--yd-secondary);
+            text-align: left;
+            font-size: 13px;
+            font-weight: 550;
+        }
+        .calm-nav button:hover { background: var(--yd-subtle); }
+        .calm-nav button[aria-current="page"] { background: var(--yd-accent-soft); color: var(--yd-accent); font-weight: 700; }
+        .nav-mark { width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 2px; opacity: 0.75; }
+        .calm-account { display: flex; align-items: center; gap: 9px; margin-top: auto; padding: 16px 8px 0; border-top: 1px solid var(--yd-border); }
+        .calm-account-copy { display: flex; flex-direction: column; font-size: 12px; }
+        .calm-account-copy span { color: var(--yd-muted); font-size: 11px; }
+        .calm-workspace { min-width: 0; }
+        .calm-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            height: 66px;
+            padding: 0 30px;
+            background: var(--yd-surface);
+            border-bottom: 1px solid var(--yd-border);
+        }
+        .calm-main { max-width: 1120px; margin: 0 auto; padding: 32px 30px 42px; }
+        .page-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+        .page-heading h1 { margin: 0 0 6px; font-size: 27px; line-height: 1.2; letter-spacing: -0.035em; }
+        .page-heading p { margin: 0; color: var(--yd-muted); font-size: 13px; }
+        .attention-banner {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 15px;
+            margin-bottom: 24px;
+            border: 1px solid color-mix(in srgb, var(--yd-red) 25%, var(--yd-border));
+            border-radius: 9px;
+            background: var(--yd-red-soft);
+        }
+        .attention-symbol { display: grid; place-items: center; width: 25px; height: 25px; flex: 0 0 25px; border-radius: 50%; background: var(--yd-red); color: #fff; font-weight: 800; }
+        .attention-copy { flex: 1; min-width: 0; font-size: 12.5px; }
+        .attention-copy strong { display: block; color: var(--yd-red); margin-bottom: 1px; }
+        .project-card { padding: 22px; margin-bottom: 16px; border: 1px solid var(--yd-border); border-radius: 12px; background: var(--yd-surface); }
+        .project-header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 20px; }
+        .project-title { display: flex; align-items: center; gap: 9px; margin-bottom: 3px; }
+        .project-title h2 { margin: 0; font-size: 16px; letter-spacing: -0.02em; }
+        .project-meta { color: var(--yd-muted); font-size: 12px; }
+        .text-button { padding: 4px; border: 0; background: transparent; color: var(--yd-muted); font-size: 12px; font-weight: 650; }
+        .text-button:hover { color: var(--yd-accent); }
+        .calm-pipeline { display: grid; grid-template-columns: minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr); align-items: stretch; }
+        .calm-stage { display: flex; flex-direction: column; min-width: 0; padding: 15px; border-radius: 9px; background: var(--yd-subtle); }
+        .calm-stage.has-action { background: var(--yd-accent-soft); }
+        .calm-stage.has-failure { background: var(--yd-red-soft); }
+        .stage-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 13px; }
+        .stage-name { color: var(--yd-secondary); font-size: 12px; font-weight: 700; }
+        .calm-stage .version { font-size: 18px; }
+        .stage-detail { margin-top: 4px; color: var(--yd-muted); font-size: 11.5px; }
+        .stage-action { margin-top: 14px; align-self: flex-start; }
+        .pipeline-arrow { display: grid; place-items: center; color: var(--yd-strong-border); font-size: 17px; }
+        .activity-section { margin-top: 28px; }
+        .section-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .section-heading h2 { margin: 0; font-size: 15px; }
+        .activity-list { border-top: 1px solid var(--yd-border); }
+        .activity-row { display: grid; grid-template-columns: 100px minmax(0,1fr) auto; gap: 14px; align-items: center; padding: 12px 2px; border-bottom: 1px solid var(--yd-border); font-size: 12px; }
+        .activity-row .muted { font-size: 11.5px; }
+
+        .release-app { background: var(--yd-surface); }
+        .release-topbar {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            height: 66px;
+            padding: 0 26px;
+            border-bottom: 1px solid var(--yd-border);
+            background: var(--yd-surface);
+        }
+        .release-topbar .yd-brand { margin-right: 12px; }
+        .horizontal-nav { display: flex; align-self: stretch; gap: 24px; }
+        .horizontal-nav button { position: relative; border: 0; background: transparent; color: var(--yd-muted); font-size: 13px; font-weight: 600; }
+        .horizontal-nav button[aria-current="page"] { color: var(--yd-text); }
+        .horizontal-nav button[aria-current="page"]::after { content: ""; position: absolute; height: 2px; left: 0; right: 0; bottom: 0; background: var(--yd-accent); }
+        .release-topbar-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+        .release-layout { display: grid; grid-template-columns: 282px minmax(0,1fr); min-height: 754px; }
+        .release-browser { padding: 20px 14px; background: var(--yd-bg); border-right: 1px solid var(--yd-border); }
+        .release-browser-head { display: flex; justify-content: space-between; align-items: center; padding: 0 6px 14px; }
+        .release-browser-head h2 { margin: 0; font-size: 13px; }
+        .release-browser-head span { color: var(--yd-muted); font-size: 11px; }
+        .release-search { width: 100%; min-height: 36px; margin-bottom: 14px; padding: 8px 10px; border: 1px solid var(--yd-border); border-radius: 7px; background: var(--yd-surface); color: var(--yd-text); font-size: 12px; }
+        .release-list { display: flex; flex-direction: column; gap: 5px; }
+        .release-list-item {
+            width: 100%;
+            padding: 13px 12px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            background: transparent;
+            text-align: left;
+        }
+        .release-list-item:hover { background: var(--yd-hover); }
+        .release-list-item.is-selected { border-color: color-mix(in srgb, var(--yd-accent) 35%, var(--yd-border)); background: var(--yd-accent-soft); }
+        .release-item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+        .release-item-top .version { font-size: 14px; }
+        .release-item-project { color: var(--yd-secondary); font-size: 12px; font-weight: 650; }
+        .release-item-meta { margin-top: 4px; color: var(--yd-muted); font-size: 11px; }
+        .release-detail { min-width: 0; padding: 30px 34px 40px; background: var(--yd-surface); }
+        .release-breadcrumb { margin-bottom: 16px; color: var(--yd-muted); font-size: 12px; }
+        .release-title-row { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
+        .release-title-row h1 { margin: 0 0 7px; font-size: 28px; letter-spacing: -0.035em; }
+        .release-title-row p { margin: 0; color: var(--yd-muted); font-size: 12.5px; }
+        .release-title-actions { display: flex; gap: 8px; }
+        .ready-callout { display: flex; align-items: center; gap: 10px; margin: 25px 0; padding: 12px 14px; border-radius: 8px; background: var(--yd-green-soft); color: var(--yd-green); font-size: 12.5px; }
+        .release-stepper { display: grid; grid-template-columns: 1fr 1fr 1fr; margin: 0 0 28px; }
+        .release-step { position: relative; padding-right: 18px; }
+        .release-step::after { content: ""; position: absolute; top: 12px; left: 29px; right: 5px; height: 1px; background: var(--yd-strong-border); }
+        .release-step:last-child::after { display: none; }
+        .step-marker { position: relative; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; margin-bottom: 10px; border-radius: 50%; background: var(--yd-green); color: #fff; font-size: 11px; font-weight: 800; }
+        .release-step.next .step-marker { background: var(--yd-accent-soft); border: 1px solid var(--yd-accent); color: var(--yd-accent); }
+        .release-step-name { font-size: 12px; font-weight: 700; }
+        .release-step-version { margin-top: 3px; color: var(--yd-muted); font-size: 11.5px; }
+        .detail-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--yd-border); }
+        .detail-tabs button { padding: 0 0 11px; border: 0; background: transparent; color: var(--yd-muted); font-size: 12px; font-weight: 650; }
+        .detail-tabs button[aria-current="page"] { color: var(--yd-accent); border-bottom: 2px solid var(--yd-accent); }
+        .release-summary-grid { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(210px,0.65fr); gap: 26px; padding-top: 22px; }
+        .summary-section h2 { margin: 0 0 12px; font-size: 14px; }
+        .package-list { border: 1px solid var(--yd-border); border-radius: 9px; overflow: hidden; }
+        .package-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--yd-border); }
+        .package-row:last-child { border-bottom: 0; }
+        .package-name { font-size: 12px; font-weight: 650; }
+        .package-source { color: var(--yd-muted); font-size: 11px; margin-top: 2px; }
+        .package-version { font-family: ui-monospace, monospace; font-size: 12px; }
+        .release-facts { margin: 0; }
+        .release-facts div { padding: 0 0 14px; margin-bottom: 14px; border-bottom: 1px solid var(--yd-border); }
+        .release-facts dt { color: var(--yd-muted); font-size: 11px; margin-bottom: 4px; }
+        .release-facts dd { margin: 0; color: var(--yd-secondary); font-size: 12px; line-height: 1.5; }
+
+        .environment-app { background: var(--yd-bg); }
+        .environment-topbar { display: flex; align-items: center; gap: 32px; height: 66px; padding: 0 28px; background: var(--yd-surface); border-bottom: 1px solid var(--yd-border); }
+        .environment-topbar .avatar { margin-left: auto; }
+        .environment-main { max-width: 1140px; margin: 0 auto; padding: 30px 30px 42px; }
+        .environment-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+        .environment-heading h1 { margin: 0 0 5px; font-size: 26px; letter-spacing: -0.035em; }
+        .environment-heading p { margin: 0; color: var(--yd-muted); font-size: 12.5px; }
+        .environment-tabs { display: flex; gap: 8px; margin-bottom: 22px; padding: 5px; width: fit-content; border: 1px solid var(--yd-border); border-radius: 10px; background: var(--yd-surface); }
+        .environment-tabs button { min-width: 118px; min-height: 38px; padding: 8px 14px; border: 0; border-radius: 7px; background: transparent; color: var(--yd-muted); font-size: 12.5px; font-weight: 650; }
+        .environment-tabs button[aria-pressed="true"] { background: var(--yd-text); color: var(--yd-surface); }
+        .environment-summary { display: flex; align-items: center; gap: 24px; padding: 20px 22px; margin-bottom: 20px; border-radius: 11px; background: var(--yd-green-soft); }
+        .environment-summary-main { flex: 1; }
+        .environment-summary-main h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 5px; font-size: 17px; }
+        .environment-summary-main p { margin: 0; color: var(--yd-secondary); font-size: 12px; }
+        .summary-number { padding-left: 22px; border-left: 1px solid color-mix(in srgb, var(--yd-green) 22%, transparent); }
+        .summary-number strong { display: block; font-size: 20px; line-height: 1.2; }
+        .summary-number span { color: var(--yd-muted); font-size: 11px; }
+        .environment-grid { display: grid; grid-template-columns: minmax(0,1fr) 280px; gap: 20px; align-items: start; }
+        .environment-panel { border: 1px solid var(--yd-border); border-radius: 11px; background: var(--yd-surface); overflow: hidden; }
+        .environment-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--yd-border); }
+        .environment-panel-header h2 { margin: 0; font-size: 14px; }
+        .environment-panel-header span { color: var(--yd-muted); font-size: 11px; }
+        .deployment-table-head, .deployment-project-row { display: grid; grid-template-columns: minmax(140px,1.25fr) minmax(90px,0.65fr) minmax(120px,0.8fr) auto; gap: 14px; align-items: center; }
+        .deployment-table-head { padding: 10px 18px; background: var(--yd-subtle); color: var(--yd-muted); font-size: 10.5px; font-weight: 650; }
+        .deployment-project-row { padding: 16px 18px; border-top: 1px solid var(--yd-border); }
+        .deployment-project-row:first-of-type { border-top: 0; }
+        .deployed-project strong { display: block; font-size: 12.5px; }
+        .deployed-project span { color: var(--yd-muted); font-size: 11px; }
+        .deployed-release .version { font-size: 12.5px; }
+        .deployed-release span { display: block; margin-top: 2px; color: var(--yd-muted); font-size: 10.5px; }
+        .target-list { padding: 4px 18px 10px; }
+        .target-row { display: flex; align-items: center; gap: 10px; padding: 13px 0; border-bottom: 1px solid var(--yd-border); }
+        .target-row:last-child { border-bottom: 0; }
+        .target-icon { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--yd-border); border-radius: 7px; background: var(--yd-subtle); }
+        .target-icon::before { content: ""; width: 11px; height: 8px; border: 1.5px solid var(--yd-muted); border-radius: 2px; }
+        .target-copy { flex: 1; font-size: 12px; font-weight: 650; }
+        .target-copy span { display: block; color: var(--yd-muted); font-size: 10.5px; font-weight: 400; }
+        .environment-note { margin: 16px 18px 18px; padding: 12px; border-radius: 8px; background: var(--yd-subtle); color: var(--yd-muted); font-size: 11.5px; line-height: 1.5; }
+
+        @container (max-width: 760px) {
+            .yd-app { min-height: 844px; }
+            .calm-shell { grid-template-columns: 1fr; }
+            .calm-sidebar { display: none; }
+            .calm-topbar { height: 60px; padding: 0 18px; }
+            .calm-topbar .search-box { width: auto; flex: 1; }
+            .calm-main { padding: 24px 18px 86px; }
+            .page-heading h1 { font-size: 24px; }
+            .page-heading > .yd-button { display: none; }
+            .attention-banner { align-items: flex-start; flex-wrap: wrap; }
+            .attention-copy { min-width: calc(100% - 40px); }
+            .attention-banner .yd-button { margin-left: 37px; }
+            .project-card { padding: 17px; }
+            .calm-pipeline { grid-template-columns: 1fr; gap: 8px; }
+            .pipeline-arrow { display: none; }
+            .calm-stage { padding: 14px; }
+            .stage-action { margin-top: 10px; }
+            .activity-row { grid-template-columns: 82px minmax(0,1fr); }
+            .activity-row > .muted { display: none; }
+            .mobile-nav {
+                position: absolute;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                display: grid;
+                grid-template-columns: repeat(4,1fr);
+                padding: 8px 8px 12px;
+                background: var(--yd-surface);
+                border-top: 1px solid var(--yd-border);
+            }
+            .mobile-nav button { border: 0; background: transparent; color: var(--yd-muted); font-size: 10px; }
+            .mobile-nav button[aria-current="page"] { color: var(--yd-accent); }
+            .calm-app { position: relative; }
+
+            .release-topbar { padding: 0 17px; gap: 12px; }
+            .release-topbar .yd-brand { margin-right: 0; }
+            .release-topbar .yd-brand > span:last-child { display: none; }
+            .horizontal-nav { gap: 14px; }
+            .horizontal-nav button:nth-child(3) { display: none; }
+            .release-topbar-actions .yd-button { display: none; }
+            .release-layout { grid-template-columns: 1fr; }
+            .release-browser { padding: 13px 14px; border-right: 0; border-bottom: 1px solid var(--yd-border); }
+            .release-browser-head, .release-search { display: none; }
+            .release-list { flex-direction: row; overflow-x: auto; }
+            .release-list-item { min-width: 155px; padding: 10px; }
+            .release-list-item:not(.is-selected) { display: none; }
+            .release-list-item.is-selected { min-width: 100%; }
+            .release-detail { padding: 22px 18px 32px; }
+            .release-title-row { flex-direction: column; }
+            .release-title-row h1 { font-size: 25px; }
+            .release-title-actions { width: 100%; }
+            .release-title-actions .primary { flex: 1; }
+            .release-stepper { margin-top: 24px; }
+            .release-step { padding-right: 8px; }
+            .release-step::after { right: 2px; }
+            .release-summary-grid { grid-template-columns: 1fr; }
+            .detail-tabs { gap: 18px; overflow-x: auto; }
+            .detail-tabs button { white-space: nowrap; }
+
+            .environment-topbar { height: 60px; padding: 0 18px; gap: 16px; }
+            .environment-topbar .horizontal-nav { display: none; }
+            .environment-main { padding: 24px 17px 34px; }
+            .environment-heading { align-items: flex-start; }
+            .environment-heading .yd-button { display: none; }
+            .environment-tabs { width: 100%; }
+            .environment-tabs button { min-width: 0; flex: 1; padding: 8px 6px; font-size: 11px; }
+            .environment-summary { flex-wrap: wrap; gap: 16px; padding: 17px; }
+            .environment-summary-main { flex-basis: 100%; }
+            .summary-number { padding-left: 0; padding-right: 20px; border-left: 0; }
+            .environment-grid { grid-template-columns: 1fr; }
+            .deployment-table-head { display: none; }
+            .deployment-project-row { grid-template-columns: 1fr auto; gap: 10px; }
+            .deployment-project-row > .status { display: none; }
+            .environment-grid > .environment-panel:last-child { display: none; }
+        }
+
+        @media (max-width: 850px) {
+            .gallery-header { padding: 28px 18px 22px; }
+            .gallery { padding: 0 18px 32px; }
+            .proposal-picker { grid-template-columns: 1fr; }
+            .proposal-button { min-height: 76px; }
+            .intent-panel { grid-template-columns: 1fr; gap: 16px; }
+            .intent-fact { padding-top: 12px; border-top: 1px solid #35404d; }
+            .preview-toolbar { align-items: flex-start; }
+            .preview-label { display: none; }
+            .preview-tools { width: 100%; justify-content: space-between; }
+            .preview-stage { padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+<header class="gallery-header">
+    <div class="eyebrow">YardDog / UI exploration</div>
+    <div class="gallery-title-row">
+        <h1>Three ways to make deployment feel calmer</h1>
+        <span class="sample-badge">Interactive · sample data</span>
+    </div>
+    <p>Each proposal keeps YardDog’s operational depth while giving one primary job the most space. Switch concepts, resize the preview, and try the dark theme.</p>
+</header>
+<main class="gallery">
+    <nav class="proposal-picker" aria-label="Mockup proposals">
+        <button class="proposal-button" type="button" data-proposal-button="calm" aria-pressed="true" aria-controls="proposal-calm">
+            <span class="proposal-number">01</span>
+            <span class="proposal-copy"><strong>Calm operations</strong><span>A project-first overview with clear promotion paths and fewer competing panels.</span></span>
+        </button>
+        <button class="proposal-button" type="button" data-proposal-button="release" aria-pressed="false" aria-controls="proposal-release">
+            <span class="proposal-number">02</span>
+            <span class="proposal-copy"><strong>Release room</strong><span>A release-first workspace that keeps context, packages, and the next action together.</span></span>
+        </button>
+        <button class="proposal-button" type="button" data-proposal-button="environment" aria-pressed="false" aria-controls="proposal-environment">
+            <span class="proposal-number">03</span>
+            <span class="proposal-copy"><strong>Environment health</strong><span>An operations view organized around production confidence and target readiness.</span></span>
+        </button>
+    </nav>
+
+    <section class="intent-panel" aria-live="polite">
+        <div class="intent-main">
+            <span class="intent-index" id="intent-index">01</span>
+            <div><h2 id="intent-title">See the whole system without showing everything</h2><p id="intent-description">The project pipeline is the page. Health summaries appear when they need action, while inventory and audit detail stay one click away.</p></div>
+        </div>
+        <dl class="intent-fact"><dt>Best for</dt><dd id="intent-best">Teams that regularly promote releases through shared development, staging, and production pipelines.</dd></dl>
+        <dl class="intent-fact"><dt>Main tradeoff</dt><dd id="intent-tradeoff">Large portfolios need project filtering or grouping to keep the overview short.</dd></dl>
+    </section>
+    <div class="preview-toolbar">
+        <span class="preview-label">Interactive preview</span>
+        <div class="preview-tools">
+            <div class="segmented" aria-label="Preview width">
+                <button class="tool-button" type="button" data-viewport="desktop" aria-pressed="true">Desktop</button>
+                <button class="tool-button" type="button" data-viewport="mobile" aria-pressed="false">Mobile</button>
+            </div>
+            <button class="tool-button theme-button" type="button" data-theme-toggle aria-pressed="false">Dark preview</button>
+        </div>
+    </div>
+    <div class="preview-stage">
+        <div class="mock-frame" id="mock-frame">
+            <section class="proposal" id="proposal-calm" data-proposal="calm" aria-label="Calm operations mockup">
+                <div class="yd-app calm-app">
+                    <div class="calm-shell">
+                        <aside class="calm-sidebar">
+                            <div class="yd-brand"><span class="yd-logo">YD</span><span>YardDog</span></div>
+                            <div class="nav-section-label">Workspace</div>
+                            <nav class="calm-nav" aria-label="Main navigation">
+                                <button type="button" aria-current="page"><span class="nav-mark"></span>Overview</button>
+                                <button type="button" data-demo-action="Releases would open here."><span class="nav-mark"></span>Releases</button>
+                                <button type="button" data-demo-action="Deployments would open here."><span class="nav-mark"></span>Deployments</button>
+                                <button type="button" data-demo-action="Projects would open here."><span class="nav-mark"></span>Projects</button>
+                            </nav>
+                            <div class="nav-section-label">Manage</div>
+                            <nav class="calm-nav" aria-label="Management navigation">
+                                <button type="button" data-demo-action="Configuration would open here."><span class="nav-mark"></span>Configuration</button>
+                                <button type="button" data-demo-action="Settings would open here."><span class="nav-mark"></span>Settings</button>
+                            </nav>
+                            <div class="calm-account"><span class="avatar">MC</span><div class="calm-account-copy"><strong>Maya Chen</strong><span>Administrator</span></div></div>
+                        </aside>
+                        <div class="calm-workspace">
+                            <header class="calm-topbar">
+                                <div class="search-box"><span class="search-icon" aria-hidden="true"></span><span>Search projects, releases, deployments</span></div>
+                                <button class="yd-button primary" type="button" data-demo-action="The new-release flow would start here.">New release</button>
+                            </header>
+                            <main class="calm-main">
+                                <div class="page-heading">
+                                    <div><h1>Operations overview</h1><p>6 projects · 2 deployments in progress · Updated just now</p></div>
+                                    <button class="yd-button" type="button" data-demo-action="The full activity feed would open here.">View activity</button>
+                                </div>
+                                <div class="attention-banner">
+                                    <span class="attention-symbol" aria-hidden="true">!</span>
+                                    <div class="attention-copy"><strong>Customer Portal needs attention</strong>The staging deployment of v1.14.0 failed 12 minutes ago.</div>
+                                    <button class="yd-button small" type="button" data-demo-action="The failed step and its logs would open here.">Review failure</button>
+                                </div>
+
+                                <section class="project-card" aria-labelledby="billing-project">
+                                    <div class="project-header">
+                                        <div><div class="project-title"><h2 id="billing-project">Billing API</h2><span class="status success">Ready to promote</span></div><div class="project-meta">Latest release <span class="version">v2.8.0</span> · Created 2 hours ago by Maya</div></div>
+                                        <button class="text-button" type="button" data-demo-action="Billing API project details would open here.">Project details →</button>
+                                    </div>
+                                    <div class="calm-pipeline">
+                                        <article class="calm-stage">
+                                            <div class="stage-top"><span class="stage-name">Development</span><span class="status success">Succeeded</span></div>
+                                            <span class="version">v2.8.0</span><span class="stage-detail">Deployed 2 hours ago · 3m 12s</span>
+                                        </article>
+                                        <div class="pipeline-arrow" aria-hidden="true">→</div>
+                                        <article class="calm-stage">
+                                            <div class="stage-top"><span class="stage-name">Staging</span><span class="status success">Succeeded</span></div>
+                                            <span class="version">v2.8.0</span><span class="stage-detail">Deployed 38 minutes ago · 4m 08s</span>
+                                        </article>
+                                        <div class="pipeline-arrow" aria-hidden="true">→</div>
+                                        <article class="calm-stage has-action">
+                                            <div class="stage-top"><span class="stage-name">Production</span><span class="status neutral">Previous release</span></div>
+                                            <span class="version">v2.7.4</span><span class="stage-detail">Deployed 6 days ago</span>
+                                            <button class="yd-button small primary stage-action" type="button" data-demo-action="A focused promotion review for v2.8.0 would open here.">Promote v2.8.0</button>
+                                        </article>
+                                    </div>
+                                </section>
+
+                                <section class="project-card" aria-labelledby="portal-project">
+                                    <div class="project-header">
+                                        <div><div class="project-title"><h2 id="portal-project">Customer Portal</h2><span class="status failure">Deployment failed</span></div><div class="project-meta">Latest release <span class="version">v1.14.0</span> · Created yesterday by Alex</div></div>
+                                        <button class="text-button" type="button" data-demo-action="Customer Portal project details would open here.">Project details →</button>
+                                    </div>
+                                    <div class="calm-pipeline">
+                                        <article class="calm-stage">
+                                            <div class="stage-top"><span class="stage-name">Development</span><span class="status success">Succeeded</span></div>
+                                            <span class="version">v1.14.0</span><span class="stage-detail">Deployed yesterday · 2m 41s</span>
+                                        </article>
+                                        <div class="pipeline-arrow" aria-hidden="true">→</div>
+                                        <article class="calm-stage has-failure">
+                                            <div class="stage-top"><span class="stage-name">Staging</span><span class="status failure">Failed</span></div>
+                                            <span class="version">v1.14.0</span><span class="stage-detail">Health check failed · 12 minutes ago</span>
+                                            <button class="yd-button small stage-action" type="button" data-demo-action="The failed health-check log would open here.">View failed step</button>
+                                        </article>
+                                        <div class="pipeline-arrow" aria-hidden="true">→</div>
+                                        <article class="calm-stage">
+                                            <div class="stage-top"><span class="stage-name">Production</span><span class="status success">Stable</span></div>
+                                            <span class="version">v1.13.2</span><span class="stage-detail">Deployed 9 days ago</span>
+                                        </article>
+                                    </div>
+                                </section>
+
+                                <section class="activity-section" aria-labelledby="recent-activity">
+                                    <div class="section-heading"><h2 id="recent-activity">Recent activity</h2><button class="text-button" type="button" data-demo-action="All deployments would open here.">All deployments →</button></div>
+                                    <div class="activity-list">
+                                        <div class="activity-row"><span class="status running">Running</span><span><strong>Inventory Worker</strong> v0.9.6 to Staging</span><span class="muted">2 min ago</span></div>
+                                        <div class="activity-row"><span class="status success">Succeeded</span><span><strong>Billing API</strong> v2.8.0 to Staging</span><span class="muted">38 min ago</span></div>
+                                        <div class="activity-row"><span class="status success">Succeeded</span><span><strong>Docs Site</strong> v4.2.1 to Production</span><span class="muted">1 hr ago</span></div>
+                                    </div>
+                                </section>
+                            </main>
+                        </div>
+                    </div>
+                    <nav class="mobile-nav" aria-label="Mobile navigation">
+                        <button type="button" aria-current="page">Overview</button><button type="button">Releases</button><button type="button">Deployments</button><button type="button">Projects</button>
+                    </nav>
+                </div>
+            </section>
+
+            <section class="proposal" id="proposal-release" data-proposal="release" aria-label="Release room mockup" hidden>
+                <div class="yd-app release-app">
+                    <header class="release-topbar">
+                        <div class="yd-brand"><span class="yd-logo">YD</span><span>YardDog</span></div>
+                        <nav class="horizontal-nav" aria-label="Main navigation"><button type="button" aria-current="page">Releases</button><button type="button">Deployments</button><button type="button">Projects</button></nav>
+                        <div class="release-topbar-actions"><button class="yd-button primary" type="button" data-demo-action="The new-release flow would start here.">New release</button><span class="avatar">MC</span></div>
+                    </header>
+                    <div class="release-layout">
+                        <aside class="release-browser">
+                            <div class="release-browser-head"><h2>Recent releases</h2><span>24 total</span></div>
+                            <input class="release-search" type="search" placeholder="Filter releases" aria-label="Filter releases">
+                            <div class="release-list">
+                                <button class="release-list-item is-selected" type="button">
+                                    <div class="release-item-top"><span class="version">v2.8.0</span><span class="status success">Ready</span></div>
+                                    <div class="release-item-project">Billing API</div><div class="release-item-meta">2 hours ago · Maya Chen</div>
+                                </button>
+                                <button class="release-list-item" type="button" data-demo-action="The Customer Portal release would be selected.">
+                                    <div class="release-item-top"><span class="version">v1.14.0</span><span class="status failure">Failed</span></div>
+                                    <div class="release-item-project">Customer Portal</div><div class="release-item-meta">Yesterday · Alex Rivera</div>
+                                </button>
+                                <button class="release-list-item" type="button" data-demo-action="The Inventory Worker release would be selected.">
+                                    <div class="release-item-top"><span class="version">v0.9.6</span><span class="status running">Running</span></div>
+                                    <div class="release-item-project">Inventory Worker</div><div class="release-item-meta">Yesterday · Priya Shah</div>
+                                </button>
+                                <button class="release-list-item" type="button" data-demo-action="The Docs Site release would be selected.">
+                                    <div class="release-item-top"><span class="version">v4.2.1</span><span class="status success">Complete</span></div>
+                                    <div class="release-item-project">Docs Site</div><div class="release-item-meta">2 days ago · Maya Chen</div>
+                                </button>
+                            </div>
+                        </aside>
+                        <main class="release-detail">
+                            <div class="release-breadcrumb">Releases / Billing API / <span class="version">v2.8.0</span></div>
+                            <div class="release-title-row">
+                                <div><h1>Release <span class="version">v2.8.0</span></h1><p>Billing API · Created today at 10:42 by Maya Chen</p></div>
+                                <div class="release-title-actions"><button class="yd-button" type="button" data-demo-action="The complete deployment history would open here.">History</button><button class="yd-button primary" type="button" data-demo-action="A production promotion review would open here.">Promote to production</button></div>
+                            </div>
+                            <div class="ready-callout"><span class="status success">Ready</span><span>Staging succeeded. Production is the next open stage.</span></div>
+                            <div class="release-stepper" aria-label="Pipeline progress">
+                                <div class="release-step"><span class="step-marker">✓</span><div class="release-step-name">Development</div><div class="release-step-version"><span class="version">v2.8.0</span> · 2 hours ago</div></div>
+                                <div class="release-step"><span class="step-marker">✓</span><div class="release-step-name">Staging</div><div class="release-step-version"><span class="version">v2.8.0</span> · 38 minutes ago</div></div>
+                                <div class="release-step next"><span class="step-marker">3</span><div class="release-step-name">Production</div><div class="release-step-version">Currently <span class="version">v2.7.4</span></div></div>
+                            </div>
+                            <nav class="detail-tabs" aria-label="Release details"><button type="button" aria-current="page">Overview</button><button type="button" data-demo-action="The three pinned packages would be shown.">Packages · 3</button><button type="button" data-demo-action="The eight deployments would be shown.">Deployments · 8</button><button type="button" data-demo-action="The pinned configuration would be shown.">Configuration</button></nav>
+                            <div class="release-summary-grid">
+                                <section class="summary-section"><h2>Pinned packages</h2><div class="package-list">
+                                    <div class="package-row"><div><div class="package-name">billing-api</div><div class="package-source">OCI · Artifact Registry</div></div><span class="package-version">2.8.0</span></div>
+                                    <div class="package-row"><div><div class="package-name">billing-schema</div><div class="package-source">Generic · Artifact Registry</div></div><span class="package-version">2026.12.18</span></div>
+                                    <div class="package-row"><div><div class="package-name">billing-worker</div><div class="package-source">OCI · Artifact Registry</div></div><span class="package-version">2.8.0</span></div>
+                                </div></section>
+                                <section class="summary-section"><h2>Release notes</h2><dl class="release-facts"><div><dt>Summary</dt><dd>Adds usage-based invoices and improves reconciliation retries.</dd></div><div><dt>Configuration</dt><dd><span class="version">8f3a91c</span> · Unchanged since release</dd></div><div><dt>Source</dt><dd>team-billing · main · <span class="version">c04b28e</span></dd></div></dl></section>
+                            </div>
+                        </main>
+                    </div>
+                </div>
+            </section>
+
+            <section class="proposal" id="proposal-environment" data-proposal="environment" aria-label="Environment health mockup" hidden>
+                <div class="yd-app environment-app">
+                    <header class="environment-topbar">
+                        <div class="yd-brand"><span class="yd-logo">YD</span><span>YardDog</span></div>
+                        <nav class="horizontal-nav" aria-label="Main navigation"><button type="button">Overview</button><button type="button" aria-current="page">Environments</button><button type="button">Releases</button><button type="button">Deployments</button></nav>
+                        <span class="avatar">MC</span>
+                    </header>
+                    <main class="environment-main">
+                        <div class="environment-heading"><div><h1>Environments</h1><p>Deployed versions and readiness, organized by where your software runs.</p></div><button class="yd-button primary" type="button" data-demo-action="A release and environment picker would open here.">Deploy a release</button></div>
+                        <div class="environment-tabs" aria-label="Choose environment"><button type="button" aria-pressed="false" data-demo-action="Development would be selected.">Development</button><button type="button" aria-pressed="false" data-demo-action="Staging would be selected.">Staging</button><button type="button" aria-pressed="true">Production</button></div>
+                        <section class="environment-summary" aria-labelledby="production-heading">
+                            <div class="environment-summary-main"><h2 id="production-heading">Production <span class="status success">Healthy</span></h2><p>All required credentials and SSH host trusts are ready.</p></div>
+                            <div class="summary-number"><strong>6</strong><span>Projects deployed</span></div><div class="summary-number"><strong>3</strong><span>Targets ready</span></div><div class="summary-number"><strong>0</strong><span>Active failures</span></div>
+                        </section>
+                        <div class="environment-grid">
+                            <section class="environment-panel" aria-labelledby="deployed-projects">
+                                <div class="environment-panel-header"><h2 id="deployed-projects">Deployed projects</h2><span>Latest deployment in this environment</span></div>
+                                <div class="deployment-table-head"><span>Project</span><span>Release</span><span>Status</span><span></span></div>
+                                <div class="deployment-project-row"><div class="deployed-project"><strong>Billing API</strong><span>6 days ago by Maya</span></div><div class="deployed-release"><span class="version">v2.7.4</span><span>4m 22s</span></div><span class="status success">Succeeded</span><button class="yd-button small" type="button" data-demo-action="The available Billing API releases would open here.">Deploy</button></div>
+                                <div class="deployment-project-row"><div class="deployed-project"><strong>Customer Portal</strong><span>9 days ago by Alex</span></div><div class="deployed-release"><span class="version">v1.13.2</span><span>3m 18s</span></div><span class="status success">Succeeded</span><button class="yd-button small" type="button" data-demo-action="The available Customer Portal releases would open here.">Deploy</button></div>
+                                <div class="deployment-project-row"><div class="deployed-project"><strong>Docs Site</strong><span>1 hour ago by Maya</span></div><div class="deployed-release"><span class="version">v4.2.1</span><span>1m 54s</span></div><span class="status success">Succeeded</span><button class="yd-button small" type="button" data-demo-action="The available Docs Site releases would open here.">Deploy</button></div>
+                                <div class="deployment-project-row"><div class="deployed-project"><strong>Inventory Worker</strong><span>3 days ago by Priya</span></div><div class="deployed-release"><span class="version">v0.9.5</span><span>2m 37s</span></div><span class="status success">Succeeded</span><button class="yd-button small" type="button" data-demo-action="The available Inventory Worker releases would open here.">Deploy</button></div>
+                            </section>
+                            <section class="environment-panel" aria-labelledby="production-targets">
+                                <div class="environment-panel-header"><h2 id="production-targets">Targets</h2><span>3 ready</span></div>
+                                <div class="target-list">
+                                    <div class="target-row"><span class="target-icon"></span><div class="target-copy">web-1<span>SSH · web, api</span></div><span class="status success">Ready</span></div>
+                                    <div class="target-row"><span class="target-icon"></span><div class="target-copy">web-2<span>SSH · web, api</span></div><span class="status success">Ready</span></div>
+                                    <div class="target-row"><span class="target-icon"></span><div class="target-copy">worker-1<span>SSH · worker</span></div><span class="status success">Ready</span></div>
+                                </div>
+                                <div class="environment-note">Last deployment completed 1 hour ago. No target is currently locked by another run.</div>
+                            </section>
+                        </div>
+                    </main>
+                </div>
+            </section>
+        </div>
+    </div>
+    <p class="gallery-footnote">These are interaction and information-architecture proposals, not production templates. Buttons explain the intended destination; no deployment actions are performed.</p>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+    const proposalContent = {
+        calm: {
+            index: "01",
+            title: "See the whole system without showing everything",
+            description: "The project pipeline is the page. Health summaries appear when they need action, while inventory and audit detail stay one click away.",
+            best: "Teams that regularly promote releases through shared development, staging, and production pipelines.",
+            tradeoff: "Large portfolios need project filtering or grouping to keep the overview short.",
+        },
+        release: {
+            index: "02",
+            title: "Give each release a focused working space",
+            description: "Selecting a release brings its pipeline, next action, package versions, and source context into one place. The deploy flow starts from the release rather than repeating it.",
+            best: "Teams that review and promote specific immutable releases, especially when package provenance matters.",
+            tradeoff: "Cross-project health is less immediate, so failed and running releases need stronger signals in the list.",
+        },
+        environment: {
+            index: "03",
+            title: "Start with confidence in the running system",
+            description: "Environment selection comes first. The selected view combines deployed versions, deployment state, and target readiness without exposing unrelated configuration.",
+            best: "Operators investigating production state, target readiness, or what version is running in a specific environment.",
+            tradeoff: "Pipeline progression and release provenance require moving into the release detail view.",
+        },
+    };
+    const proposalButtons = [...document.querySelectorAll("[data-proposal-button]")];
+    const proposals = [...document.querySelectorAll("[data-proposal]")];
+    const frame = document.getElementById("mock-frame");
+    const toast = document.getElementById("toast");
+    let toastTimer;
+
+    function selectProposal(name) {
+        const selectedName = proposalContent[name] ? name : "calm";
+        const content = proposalContent[selectedName];
+
+        for (const button of proposalButtons) {
+            button.setAttribute("aria-pressed", String(button.dataset.proposalButton === selectedName));
+        }
+        for (const proposal of proposals) {
+            proposal.hidden = proposal.dataset.proposal !== selectedName;
+        }
+
+        document.getElementById("intent-index").textContent = content.index;
+        document.getElementById("intent-title").textContent = content.title;
+        document.getElementById("intent-description").textContent = content.description;
+        document.getElementById("intent-best").textContent = content.best;
+        document.getElementById("intent-tradeoff").textContent = content.tradeoff;
+        history.replaceState(null, "", `${location.search}#${selectedName}`);
+    }
+
+    for (const button of proposalButtons) {
+        button.addEventListener("click", () => selectProposal(button.dataset.proposalButton));
+    }
+    for (const button of document.querySelectorAll("[data-viewport]")) {
+        button.addEventListener("click", () => {
+            const isMobile = button.dataset.viewport === "mobile";
+            frame.classList.toggle("is-mobile", isMobile);
+            for (const viewportButton of document.querySelectorAll("[data-viewport]")) {
+                viewportButton.setAttribute("aria-pressed", String(viewportButton === button));
+            }
+        });
+    }
+
+    const themeToggle = document.querySelector("[data-theme-toggle]");
+    themeToggle.addEventListener("click", () => {
+        const isDark = frame.classList.toggle("is-dark");
+        themeToggle.setAttribute("aria-pressed", String(isDark));
+        themeToggle.textContent = isDark ? "Light preview" : "Dark preview";
+    });
+    for (const button of document.querySelectorAll("[data-demo-action]")) {
+        button.addEventListener("click", () => {
+            clearTimeout(toastTimer);
+            toast.textContent = button.dataset.demoAction;
+            toast.classList.add("is-visible");
+            toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 2600);
+        });
+    }
+
+    const initialParameters = new URLSearchParams(location.search);
+    const isInitialMobile = initialParameters.get("viewport") === "mobile";
+    const isInitialDark = initialParameters.get("theme") === "dark";
+    document.body.classList.toggle("is-embed", initialParameters.get("presentation") === "mockup");
+    frame.classList.toggle("is-mobile", isInitialMobile);
+    frame.classList.toggle("is-dark", isInitialDark);
+    themeToggle.setAttribute("aria-pressed", String(isInitialDark));
+    themeToggle.textContent = isInitialDark ? "Light preview" : "Dark preview";
+    for (const viewportButton of document.querySelectorAll("[data-viewport]")) {
+        const isSelected = viewportButton.dataset.viewport === (isInitialMobile ? "mobile" : "desktop");
+        viewportButton.setAttribute("aria-pressed", String(isSelected));
+    }
+    selectProposal(location.hash.slice(1));
+</script>
+</body>
+</html>
