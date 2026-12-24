@@ -13,6 +13,8 @@ services:
       context: ..
       dockerfile: docker/Dockerfile
     image: ${YARDDOG_IMAGE:-yarddog-server:local}
+    # runs unprivileged as the configured host UID:GID (defaulting to 10001:10001 so existing deployments need no change)
+    user: "${YARDDOG_UID:-10001}:${YARDDOG_GID:-10001}"
     restart: unless-stopped
     ports:
       # on this machine only; put a reverse proxy with https in front of it to reach it from elsewhere
@@ -29,9 +31,10 @@ services:
         required: false
     volumes:
       # the database, the config snapshots, the logs, and the ssh directory with its keys: a folder next to this file,
-      # so that you can back it up from outside the container. Keep it. On Linux, make it belong to uid and gid 10001.
+      # so that you can back it up from outside the container. Keep it. On Linux, make it belong to YARDDOG_UID:YARDDOG_GID
+      # (10001:10001 by default).
       - ./data:/data
-    # the server runs as yarddog (10001:10001) and writes only /data and /tmp
+    # the server runs unprivileged (never as root) and writes only /data and /tmp
     read_only: true
     tmpfs:
       - /tmp

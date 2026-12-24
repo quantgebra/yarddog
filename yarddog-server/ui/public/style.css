@@ -2036,6 +2036,18 @@ dl.facts dd {
     font-size: 13px;
 }
 
+.form-helper-panel ol {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+
+.form-helper-panel li + li {
+    margin-top: 4px;
+}
+
 .form-inline-bar {
     display: flex;
     flex-wrap: wrap;

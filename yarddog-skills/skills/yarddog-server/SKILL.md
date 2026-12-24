@@ -44,8 +44,8 @@ Reads environment variables or `yarddog-server/.env`:
 
 ### Docker / Docker Compose (`docker/`)
 
-- Runs unprivileged as user/group `yarddog` (**uid `10001`, gid `10001`**) with read-only rootfs, `no-new-privileges`, capabilities dropped, and `/data` as the single persistent volume.
-- On Linux hosts, create `/data` owned by `10001:10001` (`sudo install -d -o 10001 -g 10001 -m 750 data`) before `docker compose up -d`.
+- Runs unprivileged (never `root`) with read-only rootfs, `no-new-privileges`, capabilities dropped, and `/data` as the single persistent volume. Defaults to **uid `10001`, gid `10001`**, and supports any deployment-time host `UID:GID` via `YARDDOG_UID` and `YARDDOG_GID` (`user: "${YARDDOG_UID:-10001}:${YARDDOG_GID:-10001}"` in `compose.yaml`, backed by `libnss_wrapper` in `/app/entrypoint.sh` so OpenSSH and Git user lookups succeed for arbitrary UIDs).
+- On Linux hosts, create `/data` owned by your chosen `YARDDOG_UID:YARDDOG_GID` (`sudo install -d -o 10001 -g 10001 -m 750 data`, or a host `yarddog` system user matching `YARDDOG_UID`/`YARDDOG_GID`) before `docker compose up -d`.
 - Never put credentials, variable secrets, or OIDC client secrets in `.env` — enter them in the web UI (`/admin/credentials`, `/admin/ssh`, `/admin/auth`).
 
 ### First Boot & Account Lockout Recovery (`auth-tool`)

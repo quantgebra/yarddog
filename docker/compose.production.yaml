@@ -3,6 +3,7 @@ name: yarddog
 services:
   yarddog:
     image: ghcr.io/quantgebra/yarddog-server:latest
+    user: "${YARDDOG_UID:-10001}:${YARDDOG_GID:-10001}"
     restart: unless-stopped
 
     ports:

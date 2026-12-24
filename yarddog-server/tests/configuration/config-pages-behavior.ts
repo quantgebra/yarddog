@@ -332,6 +332,8 @@ async function gitRepositoriesAreAddedReadAgainAndTheirMachinesTrustedFromThePag
     assert.match(form.text, /<option value="git">A git repository<\/option>/);
     assert.match(form.text, /name="credential"/);
     assert.match(form.text, /type="password" name="token" value=""/);
+    assert.match(form.text, /How to generate a GitHub access token/);
+    assert.match(form.text, /https:\/\/github\.com\/settings\/personal-access-tokens\/new/);
     assert.match(form.text, /href="\/config\/trust-host|action="\/config\/trust-host"/);
 
     // added: fetched, its commit shown, and what it defines is in use

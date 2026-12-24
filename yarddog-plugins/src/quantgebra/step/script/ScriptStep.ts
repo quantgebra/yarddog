@@ -15,12 +15,20 @@ export class ScriptStep<TSubject> extends Step<TSubject> {
     // INSTANCE
     // =================================================================================================================
     // path of the script file on the machine running the server
-    private scriptPath: string;
+    private readonly scriptPath: string;
+    // non-secret literal environment parameters configured on this step instance
+    private readonly env: Readonly<Record<string, string>>;
 
     // -----------------------------------------------------------------------------------------------------------------
-    constructor(name: string, owner: StepOwner, scriptPath: string) {
+    constructor(
+        name: string,
+        owner: StepOwner,
+        scriptPath: string,
+        env: Readonly<Record<string, string>> = {},
+    ) {
         super(name, owner);
         this.scriptPath = scriptPath;
+        this.env = { ...env };
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -49,7 +57,7 @@ export class ScriptStep<TSubject> extends Step<TSubject> {
         return new Command(
             "bash",
             [this.scriptPath],
-            {},
+            { ...this.env },
         );
     }
 }

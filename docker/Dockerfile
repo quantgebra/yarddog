@@ -26,11 +26,15 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --froze
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 
 # the OpenSSH client, which the server runs to reach its targets and to make its keys; git, which it fetches config
-# repositories with; tini, which passes signals on and reaps the processes that the server starts; and the fixed,
-# unprivileged account that the server runs as
+# repositories with; tini, which passes signals on and reaps the processes that the server starts; libnss-wrapper, so
+# the container can run as any deployment-time UID:GID (via Docker `user:`) while keeping OpenSSH/Git user lookups
+# working without root; and the default unprivileged account (10001:10001) used when no custom UID:GID is specified
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends openssh-client git tini ca-certificates \
+    && apt-get install -y --no-install-recommends openssh-client git tini ca-certificates libnss-wrapper \
     && rm -rf /var/lib/apt/lists/* \
+    && nss_so="$(echo /usr/lib/*-linux-gnu/libnss_wrapper.so)" \
+    && test -f "$nss_so" \
+    && ln -sf "$nss_so" /usr/local/lib/libnss_wrapper.so \
     && groupadd --gid 10001 yarddog \
     && useradd --uid 10001 --gid 10001 --create-home --shell /bin/bash yarddog \
     && mkdir -p /data \
@@ -47,11 +51,15 @@ COPY yarddog-skills/skills yarddog-skills/skills
 COPY yarddog-server/src yarddog-server/src
 COPY yarddog-server/ui yarddog-server/ui
 COPY docker/healthcheck.mjs healthcheck.mjs
+COPY docker/entrypoint.sh entrypoint.sh
 ARG BUILD_VERSION=""
 ARG BUILD_COMMIT=""
 ARG BUILD_TIME=""
-RUN if [ -n "$BUILD_VERSION" ]; then \
-        node -e 'const fs = require("node:fs"); fs.writeFileSync("yarddog-server/build-info.json", JSON.stringify({ version: process.env.BUILD_VERSION, commit: process.env.BUILD_COMMIT || null, builtAt: process.env.BUILD_TIME || null }, null, 2) + "\n");'; \
+RUN chmod 0755 /app/entrypoint.sh \
+    && chmod -R a+rX /app \
+    && if [ -n "$BUILD_VERSION" ]; then \
+        node -e 'const fs = require("node:fs"); fs.writeFileSync("yarddog-server/build-info.json", JSON.stringify({ version: process.env.BUILD_VERSION, commit: process.env.BUILD_COMMIT || null, builtAt: process.env.BUILD_TIME || null }, null, 2) + "\n");' \
+        && chmod 0644 yarddog-server/build-info.json; \
     fi
 
 # where the server listens (on every address, since the container has its own network), and where it writes
@@ -70,5 +78,5 @@ USER yarddog:yarddog
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD ["node", "/app/healthcheck.mjs"]
 
-ENTRYPOINT ["tini", "--"]
+ENTRYPOINT ["tini", "--", "/app/entrypoint.sh"]
 CMD ["/app/node_modules/.bin/tsx", "/app/yarddog-server/src/Main.ts"]

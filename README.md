@@ -57,8 +57,8 @@ npx @quantgebra/yarddog-skills install
 
 ### Run the server with Docker Compose
 
-See [`docker/README.md`](docker/README.md) for production setup, volume ownership (`10001:10001`), and reverse-proxy
-settings:
+See [`docker/README.md`](docker/README.md) for production setup, volume ownership (`YARDDOG_UID`/`YARDDOG_GID`,
+defaulting to `10001:10001`), and reverse-proxy settings:
 
 ```bash
 cd docker

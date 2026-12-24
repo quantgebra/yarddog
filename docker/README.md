@@ -14,22 +14,31 @@ from where, the port, the mounts, the settings and the hardening. All the comman
 
 ### Before the first start
 
-The server runs as `yarddog`, with uid and gid **10001**. On Linux, create the data folder with that ownership before
-starting the container:
+The container never runs as `root`. By default it runs with uid and gid **10001** (`YARDDOG_UID=10001`,
+`YARDDOG_GID=10001`), and you can set `YARDDOG_UID` and `YARDDOG_GID` in `.env` (or `user: "<uid>:<gid>"` in
+`compose.yaml`) at deployment time to run as any host system account without rebuilding the image.
+
+On Linux, create the data folder owned by your chosen `UID:GID` before starting the container — either let the host OS
+allocate a `yarddog` system user and pass its IDs in `.env`:
+
+```bash
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin yarddog
+sudo install -d -o yarddog -g yarddog -m 750 data
+printf 'YARDDOG_UID=%s\nYARDDOG_GID=%s\n' "$(id -u yarddog)" "$(id -g yarddog)" >> .env
+```
+
+or use the default `10001:10001` directly:
 
 ```bash
 sudo install -d -o 10001 -g 10001 -m 750 data
 ```
 
-When upgrading a folder that was owned by a different `PUID` and `PGID`, stop the container and give its existing
-contents to the fixed user:
+When changing an existing deployment to a different `YARDDOG_UID` and `YARDDOG_GID`, stop the container and update the
+ownership of `data` to match:
 
 ```bash
-sudo chown -R 10001:10001 data
+sudo chown -R <uid>:<gid> data
 ```
-
-To give the files a named owner on the host, create a local `yarddog` group and user with those ids first. They need no
-password, login shell or sudo access. Docker uses the numeric ids from the image, not the host account.
 
 Settings that are only yours can go in a file named `.env` next to `compose.yaml` (git-ignored; compose reads it by
 itself). By default compose uses the locally built `yarddog-server:local` and port 8420. To use the image published by
@@ -38,6 +47,9 @@ GitHub Actions instead:
 ```bash
 YARDDOG_IMAGE=ghcr.io/quantgebra/yarddog-server:latest
 YARDDOG_HOST_PORT=8420
+# Optional: override the runtime UID/GID (defaults to 10001:10001)
+# YARDDOG_UID=10001
+# YARDDOG_GID=10001
 # Optional: keep records in PostgreSQL instead of /data/yarddog.sqlite
 # DATABASE_URL=postgres://yarddog:password@postgres.example.com:5432/yarddog
 ```
@@ -94,15 +106,18 @@ settings and hardening described below.
 
 ## The image and what it needs
 
-The image holds the program (Node, the OpenSSH client, and the sources, which run with `tsx`) and **nothing of yours**:
-no keys, no configuration and no data. Every process runs as the image's unprivileged `yarddog` user (uid and gid
-**10001**), including `tini`. The image expects one mount:
+The image holds the program (Node, the OpenSSH client, Git, `libnss-wrapper`, and the sources, which run with `tsx`)
+and **nothing of yours**: no keys, no configuration and no data. Every process runs unprivileged — as `10001:10001` by
+default, or as whatever deployment-time `UID:GID` is passed via `YARDDOG_UID`/`YARDDOG_GID` (`docker run --user`),
+including `tini` (never `root`). When a custom `UID` or `GID` is not in `/etc/passwd` or `/etc/group`, `/app/entrypoint.sh`
+maps it into `/tmp` via `libnss_wrapper` so OpenSSH and Git user lookups continue to work cleanly. The image expects one
+mount:
 
 - **`/data`** holds everything the server writes: the database, the config snapshots, the logs of steps, and the ssh
   directory with its keys and trusted machines. The compose file mounts the folder `data` next to it, so that you can
-  back it up from outside the container, and you **keep it**. On Linux, the folder must belong to uid and gid **10001**
-  and be writable by them. There is no startup ownership change or user-id remapping. Docker Desktop (Mac, Windows)
-  handles ownership of bind-mounted folders itself.
+  back it up from outside the container, and you **keep it**. On Linux, the folder must belong to the configured
+  `YARDDOG_UID:YARDDOG_GID` (`10001:10001` by default) and be writable by them. Docker Desktop (Mac, Windows) handles
+  ownership of bind-mounted folders itself.
 
 ## How the pieces of a container fit
 

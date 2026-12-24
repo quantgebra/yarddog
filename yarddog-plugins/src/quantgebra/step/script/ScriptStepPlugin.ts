@@ -4,12 +4,15 @@ import * as z from "zod";
 import { ScriptStep } from "@quantgebra/yarddog-plugins/quantgebra/step/script/ScriptStep.ts";
 import type { Step, StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
 import { StepPlugin } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
+import { VariableNameJsonSchema } from "@quantgebra/yarddog-config/automation/config/Variables.ts";
 
 // =====================================================================================================================
 // the instance configuration of a script step: the script file to run, as a relative path inside the config repository
-// resolved from the folder that holds the process file (scripts are always files, never inline JSON strings)
+// resolved from the folder that holds the process file (scripts are always files, never inline JSON strings), plus
+// optional non-secret literal environment parameters so a generic script can be shared across projects
 const ScriptConfigSchema = z.strictObject({
     scriptPath: z.string().trim().min(1),
+    env: z.record(VariableNameJsonSchema, z.string()).default({}),
 });
 
 type ScriptConfig = z.infer<typeof ScriptConfigSchema>;
@@ -32,7 +35,7 @@ export class ScriptStepPlugin<TSubject> extends StepPlugin<TSubject, ScriptConfi
     protected createStep(name: string, config: ScriptConfig, owner: StepOwner): Step<TSubject> {
         const scriptPath: string = resolveConfinedScriptPath(name, config.scriptPath, owner);
 
-        return new ScriptStep<TSubject>(name, owner, scriptPath);
+        return new ScriptStep<TSubject>(name, owner, scriptPath, config.env);
     }
 }
 
