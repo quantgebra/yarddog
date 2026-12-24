@@ -605,6 +605,7 @@ async function requestResolvesTheEnvironmentVariablesWhenTheRunStarts(fixtures: 
             TOKEN: "s3cret-value",
         },
         secrets: ["s3cret-value"],
+        secretNames: ["TOKEN"],
     });
 
     // a changed secret is used at once, and one that is gone fails with what to do

@@ -475,6 +475,7 @@ async function secretValuesAreKeptAndGivenToStepsThroughVariables(world: World):
             TOKEN: "prod-secret-value",
         },
         secrets: ["prod-secret-value"],
+        secretNames: ["TOKEN"],
     });
     assert.deepEqual(web.resolveVariables(world.credentialStore).values, { DATABASE_PASSWORD: "database-secret" });
 

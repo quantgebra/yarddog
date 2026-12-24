@@ -135,6 +135,7 @@ function secretsAreLookedUpWhenTheVariablesAreResolvedAndAMissingOneSaysWhatToDo
             SAME: "first-token",
         },
         secrets: ["first-token", "first-token"],
+        secretNames: ["TOKEN", "SAME"],
     });
 
     // a changed secret is used at once
@@ -158,6 +159,7 @@ function secretsAreLookedUpWhenTheVariablesAreResolvedAndAMissingOneSaysWhatToDo
         {
             values: { LEVEL: "debug" },
             secrets: [],
+            secretNames: [],
         },
     );
 }
@@ -205,6 +207,7 @@ function aTargetsVariablesAreLaidOverItsEnvironments(): void {
             DATABASE_PASSWORD: "db-value",
         },
         secrets: ["token-value", "db-value"],
+        secretNames: ["TOKEN", "DATABASE_PASSWORD"],
     });
     assert.throws(
         () => target.resolveVariables(secretsOf({})),
@@ -223,6 +226,7 @@ function aTargetsVariablesAreLaidOverItsEnvironments(): void {
     assert.deepEqual(plainTarget.resolveVariables(null), {
         values: {},
         secrets: [],
+        secretNames: [],
     });
     assert.deepEqual(plainTarget.secretNames(), []);
 }
