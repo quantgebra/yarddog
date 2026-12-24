@@ -1,5 +1,7 @@
 import type { EntityManager } from "@mikro-orm/core";
 import * as z from "zod";
+import { StepExecution } from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
+import type { StepExecutionJsonType } from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
 import { StepLogWriter } from "@quantgebra/yarddog-runtime/automation/StepLogWriter.ts";
 import type { StepLogTail } from "@quantgebra/yarddog-runtime/automation/StepLogWriter.ts";
 import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
@@ -176,7 +178,7 @@ const GetProcessRunArgumentsSchema = z.strictObject({
 });
 type GetProcessRunArguments = z.infer<typeof GetProcessRunArgumentsSchema>;
 
-const OutputStreamSchema = z.enum(["stdout", "stderr"]);
+const OutputStreamSchema = z.enum(["stdout", "stderr", "execution"]);
 
 const GetStepOutputArgumentsSchema = z.strictObject({
     runId: z.string().trim().min(1),
@@ -436,7 +438,8 @@ export class McpTools {
         {
             name: "get_step_output",
             description:
-                "Read the secret-masked stdout and/or stderr log output for one step of a process run.",
+                "Read the secret-masked command, environment variables, uploaded files, stdout, and/or stderr log "
+                + "output for one step of a process run.",
             inputSchema: {
                 type: "object",
                 properties: {
@@ -450,8 +453,10 @@ export class McpTools {
                     },
                     stream: {
                         type: "string",
-                        description: "Optional stream selector (stdout or stderr); omit to retrieve both.",
-                        enum: ["stdout", "stderr"],
+                        description:
+                            "Optional selector (stdout, stderr, or execution); omit to retrieve stdout, stderr, and "
+                            + "recorded command/environment execution details together.",
+                        enum: ["stdout", "stderr", "execution"],
                     },
                 },
                 required: ["runId", "stepId"],
@@ -973,12 +978,25 @@ export class McpTools {
             else if (args.stream === "stderr") {
                 result = McpTools.textResult(await McpTools.readOptionalFile(outputPaths.stderrPath));
             }
-            else {
-                const stdoutText: string = await McpTools.readOptionalFile(outputPaths.stdoutPath);
-                const stderrText: string = await McpTools.readOptionalFile(outputPaths.stderrPath);
+            else if (args.stream === "execution") {
+                const execution: StepExecutionJsonType | null = await StepExecution.read(outputPaths.stdoutPath);
                 result = McpTools.jsonResult({
                     runId: args.runId,
                     stepId: args.stepId,
+                    execution,
+                });
+            }
+            else {
+                const [stdoutText, stderrText, execution]: [string, string, StepExecutionJsonType | null] =
+                    await Promise.all([
+                        McpTools.readOptionalFile(outputPaths.stdoutPath),
+                        McpTools.readOptionalFile(outputPaths.stderrPath),
+                        StepExecution.read(outputPaths.stdoutPath),
+                    ]);
+                result = McpTools.jsonResult({
+                    runId: args.runId,
+                    stepId: args.stepId,
+                    execution,
                     stdout: stdoutText,
                     stderr: stderrText,
                 });

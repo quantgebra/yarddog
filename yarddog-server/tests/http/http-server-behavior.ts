@@ -1001,6 +1001,21 @@ async function stepOutputIsShownAsPlainText(deployServer: DeployServer, seededRu
         assert.match(String(stdout.headers.get("content-type")), /text\/plain/);
         assert.equal(await stdout.text(), "hello from the target\n");
         assert.equal(await stderr.text(), "a warning\n");
+
+        const executionAnswer: ApiAnswer = await get(httpServer, `${base}/execution`);
+        assert.equal(executionAnswer.status, 200);
+        const executionBody: {
+            commandLine: string;
+            shellPreview: string;
+            variables: { name: string; value: string }[];
+        } = executionAnswer.body as {
+            commandLine: string;
+            shellPreview: string;
+            variables: { name: string; value: string }[];
+        };
+        assert.equal(typeof executionBody.commandLine, "string");
+        assert.equal(Array.isArray(executionBody.variables), true);
+
         assert.equal((await get(httpServer, `${base}/nothing`)).status, 404);
         const noStep: ApiAnswer = await get(
             httpServer,
@@ -1116,6 +1131,10 @@ async function deploymentPagesShowWhatHappenedAndEscapeWhatTheyShow(
         assert.match(detail.text, /<h1>\s*Fixture Project\s+to\s+Dev\s*<\/h1>/);
         assert.match(detail.text, /app: fixture-package 9\.9\.9/);
         assert.match(detail.text, /Seed step/);
+        assert.match(detail.text, /Command &amp; environment/);
+        assert.match(detail.text, /Shell invocation/);
+        assert.match(detail.text, /Environment variables/);
+        assert.match(detail.text, /YARDDOG_WORK_DIR/);
         assert.match(detail.text, /hello from the target/);
         assert.match(detail.text, /a warning/);
         assert.doesNotMatch(detail.text, /yarddog-logs/);

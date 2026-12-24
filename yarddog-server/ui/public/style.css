@@ -1632,6 +1632,92 @@ pre.log-stderr {
     color: #fca5a5;
 }
 
+details.step-exec {
+    margin: 6px 0 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+details.step-exec > summary {
+    padding: 9px 12px;
+    cursor: pointer;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.step-exec-title {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.step-exec-pill {
+    font: 11.5px/1.3 var(--font-mono);
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+.step-exec-meta {
+    margin-left: auto;
+    font: 12px/1.3 var(--font-mono);
+}
+
+.step-exec-body {
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.step-exec-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    font-size: 12.5px;
+    margin-bottom: 6px;
+}
+
+.step-env-table-wrap {
+    margin: 4px 0 10px;
+}
+
+table.step-env-table td {
+    padding: 6px 10px;
+    font-size: 12.5px;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+table.step-env-table td:first-child {
+    white-space: nowrap;
+    width: 1%;
+}
+
+details.step-file {
+    margin: 6px 0;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface-2);
+    overflow: hidden;
+}
+
+details.step-file > summary {
+    padding: 7px 11px;
+    cursor: pointer;
+    font-size: 12.5px;
+}
+
+.step-file-body {
+    padding: 6px 11px 10px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+}
+
 details.details-panel {
     margin-top: 20px;
     background: var(--surface);

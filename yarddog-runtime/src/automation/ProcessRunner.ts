@@ -7,6 +7,7 @@ import type { ProcessRunRequest } from "@quantgebra/yarddog-runtime/automation/P
 import { TargetExecutors } from "@quantgebra/yarddog-runtime/automation/TargetExecutors.ts";
 import { ProcessRunResponse } from "@quantgebra/yarddog-runtime/automation/ProcessRunResponse.ts";
 import { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
+import { StepExecution } from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
 import { StepLogWriter } from "@quantgebra/yarddog-runtime/automation/StepLogWriter.ts";
 import type { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
 import { StepRun } from "@quantgebra/yarddog-runtime/automation/StepRun.ts";
@@ -245,6 +246,14 @@ export class ProcessRunner {
                 ...resolvedVariables.secrets,
                 ...command.secrets.map((name) => command.env[name] ?? ""),
             ]);
+
+            await StepExecution.record({
+                stdoutPath: logWriter.stdoutPath,
+                target,
+                command,
+                resolvedVariables,
+                runDirectory: context.runDirectory,
+            });
 
             await this.runCommand(target, command, resolvedVariables.values, context.runDirectory, logWriter);
 

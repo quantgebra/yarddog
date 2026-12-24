@@ -1,6 +1,11 @@
 import * as fs from "node:fs/promises";
 import type { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
 import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
+import { StepExecution } from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
+import type {
+    StepExecutionJsonType,
+    StepVariableEntryJsonType,
+} from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
 import type { StepRun } from "@quantgebra/yarddog-runtime/automation/StepRun.ts";
 import * as pageFormatModule from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import type { TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
@@ -17,6 +22,30 @@ export type LogView = {
 };
 
 // =====================================================================================================================
+// one script or uploaded file materialized on the target as the step details panel renders it
+export type StepFileView = {
+    index: number;
+    remotePath: string;
+    content: string;
+    isTruncated: boolean;
+};
+
+// =====================================================================================================================
+// the secret-masked command, working directory, environment variables, and files recorded for a step run
+export type StepExecutionView = {
+    destination: string;
+    workingDirectory: string;
+    commandLine: string;
+    shellPreview: string;
+    variableCount: number;
+    hasVariables: boolean;
+    variables: StepVariableEntryJsonType[];
+    fileCount: number;
+    hasFiles: boolean;
+    files: StepFileView[];
+};
+
+// =====================================================================================================================
 // one step run as a page shows it, with what the step printed. A step that failed starts open, since that is what
 // people come to look at.
 export type StepView = {
@@ -29,6 +58,7 @@ export type StepView = {
     took: string;
     isOpen: boolean;
     errorMessage: string | null;
+    execution: StepExecutionView | null;
     stdout: LogView;
     stderr: LogView | null;
 };
@@ -73,12 +103,21 @@ export function describeRun(run: ProcessRun): RunView {
 // recorded, never a path from a request.
 export async function describeSteps(run: ProcessRun, steps: StepRun[]): Promise<StepView[]> {
     return Promise.all(steps.map(async (stepRun: StepRun): Promise<StepView> => {
-        const stdout: LogView = await readLog(stepRun.stdoutPath);
-        const stderr: LogView = await readLog(stepRun.stderrPath);
+        const [stdout, stderr, recordedExecution]: [LogView, LogView, StepExecutionJsonType | null] =
+            await Promise.all([
+                readLog(stepRun.stdoutPath),
+                readLog(stepRun.stderrPath),
+                StepExecution.read(stepRun.stdoutPath),
+            ]);
         let shownStderr: LogView | null = null;
+        let execution: StepExecutionView | null = null;
 
         if (stderr.text !== "") {
             shownStderr = stderr;
+        }
+
+        if (recordedExecution !== null) {
+            execution = describeExecution(recordedExecution);
         }
 
         return {
@@ -91,10 +130,36 @@ export async function describeSteps(run: ProcessRun, steps: StepRun[]): Promise<
             took: pageFormatModule.formatDuration(stepRun.startedAt, stepRun.endedAt),
             isOpen: stepRun.status === "failure",
             errorMessage: stepRun.errorMessage,
+            execution,
             stdout,
             stderr: shownStderr,
         };
     }));
+}
+
+// =====================================================================================================================
+// shapes a persisted StepExecutionJsonType into the template model rendered inside steps.html
+function describeExecution(execution: StepExecutionJsonType): StepExecutionView {
+    const files: StepFileView[] = execution.files.map((file, index: number): StepFileView => ({
+        index: index + 1,
+        remotePath: file.remotePath,
+        content: file.content,
+        isTruncated: file.isTruncated,
+    }));
+    const result: StepExecutionView = {
+        destination: execution.destination,
+        workingDirectory: execution.workingDirectory,
+        commandLine: execution.commandLine,
+        shellPreview: execution.shellPreview,
+        variableCount: execution.variables.length,
+        hasVariables: execution.variables.length > 0,
+        variables: execution.variables,
+        fileCount: files.length,
+        hasFiles: files.length > 0,
+        files,
+    };
+
+    return result;
 }
 
 // =====================================================================================================================

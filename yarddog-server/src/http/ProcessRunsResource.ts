@@ -4,6 +4,8 @@ import { ApiResource } from "@quantgebra/yarddog-server/http/ApiResource.ts";
 import { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
 import type { ProcessRunFilter } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
 import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
+import { StepExecution } from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
+import type { StepExecutionJsonType } from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
 import { StepRun } from "@quantgebra/yarddog-runtime/automation/StepRun.ts";
 import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
 
@@ -54,6 +56,7 @@ export type ProcessRunResponse = ProcessRunSummaryResponse & {
 export type StepOutputPaths = {
     stdoutPath: string;
     stderrPath: string;
+    executionPath: string;
 };
 
 // =====================================================================================================================
@@ -99,6 +102,12 @@ export class ProcessRunsResource extends ApiResource {
                 this.showOutput(request, response, "stderr").catch(next);
             },
         );
+        router.get(
+            "/:runId/steps/:stepId/execution",
+            (request: express.Request, response: express.Response, next: express.NextFunction) => {
+                this.showExecution(request, response).catch(next);
+            },
+        );
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -134,6 +143,7 @@ export class ProcessRunsResource extends ApiResource {
             result = {
                 stdoutPath: stepRun.stdoutPath,
                 stderrPath: stepRun.stderrPath,
+                executionPath: StepExecution.pathFor(stepRun.stdoutPath),
             };
         }
 
@@ -255,6 +265,35 @@ export class ProcessRunsResource extends ApiResource {
                     resolve();
                 });
             });
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // GET /{runId}/steps/{stepId}/execution: the secret-masked command, environment variables, and files recorded for a
+    // step run, or 404 when the run/step is unknown or predates execution recording
+    private async showExecution(
+        request: express.Request,
+        response: express.Response,
+    ): Promise<void> {
+        const runId: string = String(request.params.runId);
+        const stepId: string = String(request.params.stepId);
+        const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);
+        const outputPaths: StepOutputPaths | null = await requestEntityManager.transactional(
+            (entityManager: EntityManager) => this.findStepOutputPaths(entityManager, runId, stepId),
+        );
+
+        if (outputPaths === null) {
+            ApiResource.notFound(response);
+        }
+        else {
+            const execution: StepExecutionJsonType | null = await StepExecution.read(outputPaths.stdoutPath);
+
+            if (execution === null) {
+                ApiResource.notFound(response);
+            }
+            else {
+                response.status(200).json(execution);
+            }
         }
     }
 }

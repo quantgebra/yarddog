@@ -11,6 +11,74 @@
     </summary>
     <div class="logs">
         {{#errorMessage}}<div class="error">{{.}}</div>{{/errorMessage}}
+        {{#execution}}
+        <details class="step-exec" data-key="{{key}}/exec">
+            <summary>
+                <span class="step-exec-title">Command &amp; environment</span>
+                <code class="step-exec-pill">{{destination}}</code>
+                <code class="step-exec-pill">{{commandLine}}</code>
+                <span class="step-exec-meta muted">{{variableCount}} env var(s){{#hasFiles}} &middot; {{fileCount}} file(s){{/hasFiles}}</span>
+            </summary>
+            <div class="step-exec-body">
+                <div class="step-exec-facts">
+                    <div><span class="muted">Target:</span> <code>{{destination}}</code></div>
+                    <div><span class="muted">Working directory:</span> <code>{{workingDirectory}}</code></div>
+                </div>
+
+                <div class="log-header">
+                    <div class="log-title">Shell invocation</div>
+                    <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+                </div>
+                <pre class="log">{{shellPreview}}</pre>
+
+                {{#hasVariables}}
+                <div class="log-header">
+                    <div class="log-title">Environment variables ({{variableCount}})</div>
+                </div>
+                <div class="table-wrap step-env-table-wrap">
+                    <table class="step-env-table">
+                        <thead>
+                            <tr>
+                                <th>Variable</th>
+                                <th>Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{#variables}}
+                            <tr>
+                                <td><code>{{name}}</code></td>
+                                <td>
+                                    <code>{{value}}</code>
+                                    {{#isSecret}}<span class="badge tag">secret</span>{{/isSecret}}
+                                </td>
+                            </tr>
+                            {{/variables}}
+                        </tbody>
+                    </table>
+                </div>
+                {{/hasVariables}}
+
+                {{#hasFiles}}
+                <div class="log-header">
+                    <div class="log-title">Executed script &amp; uploaded files ({{fileCount}})</div>
+                </div>
+                {{#files}}
+                <details class="step-file" data-key="{{key}}/file/{{index}}">
+                    <summary><code>{{remotePath}}</code></summary>
+                    <div class="step-file-body">
+                        <div class="log-header">
+                            <div class="log-title">{{remotePath}}</div>
+                            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+                        </div>
+                        <pre class="log">{{content}}</pre>
+                        {{#isTruncated}}<p class="note">Preview truncated at 64 KB.</p>{{/isTruncated}}
+                    </div>
+                </details>
+                {{/files}}
+                {{/hasFiles}}
+            </div>
+        </details>
+        {{/execution}}
         <div class="log-header">
             <div class="log-title">stdout</div>
             <button type="button" class="button small copy-log" data-copy-next>Copy</button>

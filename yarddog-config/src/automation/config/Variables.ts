@@ -86,11 +86,12 @@ export type VariableValue = string | { secret: string };
 export const VariablesJsonSchema = z.record(VariableNameJsonSchema, VariableValueJsonSchema);
 
 // =====================================================================================================================
-// the variables of an environment or a target as the steps get them: every value, and the values among them that are
-// secrets, which are never shown in a log
+// the variables of an environment or a target as the steps get them: every value, the values among them that are
+// secrets (which are never shown in a log), and the variable names whose values came from secrets
 export type ResolvedVariables = {
     values: Record<string, string>;
     secrets: string[];
+    secretNames?: string[];
 };
 
 // =====================================================================================================================
@@ -119,6 +120,7 @@ export function resolveVariables(
     const result: ResolvedVariables = {
         values: {},
         secrets: [],
+        secretNames: [],
     };
 
     for (const [name, value] of Object.entries(variables)) {
@@ -140,6 +142,7 @@ export function resolveVariables(
 
             result.values[name] = secret;
             result.secrets.push(secret);
+            result.secretNames?.push(name);
         }
     }
 
@@ -150,11 +153,21 @@ export function resolveVariables(
 // the variables of a target laid over the variables of its environment, so that a target's own value is the one that a
 // step on that target sees
 export function mergeVariables(environment: ResolvedVariables, target: ResolvedVariables): ResolvedVariables {
-    return {
+    const inheritedSecretNames: string[] = (environment.secretNames ?? []).filter(
+        (name: string) => !(name in target.values),
+    );
+    const mergedSecretNames: string[] = [
+        ...inheritedSecretNames,
+        ...(target.secretNames ?? []),
+    ];
+    const result: ResolvedVariables = {
         values: {
             ...environment.values,
             ...target.values,
         },
         secrets: [...environment.secrets, ...target.secrets],
+        secretNames: Array.from(new Set(mergedSecretNames)),
     };
+
+    return result;
 }
