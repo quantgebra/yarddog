@@ -269,7 +269,10 @@ async function releaseFormOffersVersionsAndMakesAReleaseOnlyForThoseWhoMay(world
     const page: Answer = await world.dev.get(`/releases/${releaseId}`);
 
     assert.match(page.text, /<h1>Release spring<\/h1>/);
-    assert.match(page.text, /<td>\s*1\.1\.0\s*<\/td>/);
+    assert.match(
+        page.text,
+        /<td>\s*1\.1\.0\s*(?:<a class="ext-link" href="https:\/\/packrat\.invalid\/nuget-ui\/package\/fixture-package\?version=1\.1\.0"[^>]*>&#8599;<\/a>\s*)?<\/td>/,
+    );
     assert.match(page.text, /by dev/);
     assert.match(page.text, /the spring release/);
 
