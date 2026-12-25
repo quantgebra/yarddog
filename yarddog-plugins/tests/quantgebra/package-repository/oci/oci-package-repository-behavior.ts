@@ -544,3 +544,49 @@ function replyJson(
 test("all scenarios", async () => {
     await runScenarios();
 });
+
+test("builds external browser UI URLs for PackRat OCI, GHCR, and explicit webUi overrides", () => {
+    const packratOci: OciPackageRepository = new OciPackageRepository(
+        "4291865e-11c1-4d0c-8463-f2d758934878",
+        "oci.packrat.quantelligent.ai",
+        "https://packrat.quantelligent.ai",
+        ".*",
+        "packrat-reader",
+    );
+    assert.equal(packratOci.repositoryWebUrl(), "https://packrat.quantelligent.ai/oci-ui");
+    assert.equal(
+        packratOci.packageWebUrl("quantelligent/buckboard"),
+        "https://packrat.quantelligent.ai/oci-ui/repository/quantelligent%2Fbuckboard",
+    );
+    assert.equal(
+        packratOci.packageVersionWebUrl("quantelligent/buckboard", "0.1.0-5-a1b2c3d"),
+        "https://packrat.quantelligent.ai/oci-ui/repository/quantelligent%2Fbuckboard?reference=0.1.0-5-a1b2c3d",
+    );
+
+    const ghcrOci: OciPackageRepository = new OciPackageRepository(
+        "d714ca0e-8ee6-40cc-90ff-51471c56feb7",
+        "ghcr",
+        "https://ghcr.io",
+        ".*",
+        null,
+    );
+    assert.equal(ghcrOci.repositoryWebUrl(), null);
+    assert.equal(ghcrOci.packageWebUrl("quantgebra/packrat"), "https://ghcr.io/quantgebra/packrat");
+    assert.equal(
+        ghcrOci.packageVersionWebUrl("quantgebra/packrat", "0.1.0-10-84d0328"),
+        "https://ghcr.io/quantgebra/packrat:0.1.0-10-84d0328",
+    );
+
+    const customDomainPackrat: OciPackageRepository = new OciPackageRepository(
+        "d714ca0e-8ee6-40cc-90ff-51471c56feb8",
+        "internal-oci",
+        "https://artifacts.acme.internal",
+        ".*",
+        "acme-oci",
+        "packrat",
+    );
+    assert.equal(
+        customDomainPackrat.packageWebUrl("bearpond"),
+        "https://artifacts.acme.internal/oci-ui/repository/bearpond",
+    );
+});

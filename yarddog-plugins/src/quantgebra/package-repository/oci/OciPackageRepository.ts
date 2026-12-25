@@ -30,6 +30,12 @@ type BearerChallenge = {
 type AuthenticationChallenge = BearerChallenge | "basic";
 
 // =====================================================================================================================
+// optional browser UI flavor associated with an OCI registry origin
+export type OciWebUiMode = "auto" | "packrat" | "ghcr" | "none";
+
+type ResolvedOciWebUi = "packrat" | "ghcr" | "none";
+
+// =====================================================================================================================
 // a package name is lowercase OCI path components, each with Docker's separator rules
 const OCI_PACKAGE_NAME_REGEXP: RegExp =
     /^[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*(?:\/[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*)*$/;
@@ -80,6 +86,8 @@ export class OciPackageRepository extends PackageRepository {
     private readonly tagPattern: RegExp;
     // name of the optional basic credential kept by the server
     private readonly _credentialName: string | null;
+    // resolved browser UI flavor used to construct external package and tag detail links
+    private readonly webUi: ResolvedOciWebUi;
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(
@@ -88,11 +96,13 @@ export class OciPackageRepository extends PackageRepository {
         url: string = "https://ghcr.io",
         tagPattern: string = ".*",
         credentialName: string | null = null,
+        webUiMode: OciWebUiMode = "auto",
     ) {
         super(id, name);
         this.url = normalizeRegistryUrl(url);
         this.tagPattern = compileTagPattern(tagPattern);
         this._credentialName = credentialName;
+        this.webUi = resolveOciWebUi(this.url, name, webUiMode);
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -256,6 +266,56 @@ export class OciPackageRepository extends PackageRepository {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
+    public override repositoryWebUrl(): string | null {
+        let result: string | null = null;
+
+        if (this.webUi === "packrat") {
+            result = `${this.url}/oci-ui`;
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public override packageWebUrl(packageNameValue: string): string | null {
+        let result: string | null = null;
+        const safeName: string | null = tryCheckOciPackageName(packageNameValue);
+
+        if (safeName !== null) {
+            if (this.webUi === "packrat") {
+                result = `${this.url}/oci-ui/repository/${encodeURIComponent(safeName)}`;
+            }
+            else if (this.webUi === "ghcr") {
+                const encodedSegments: string = safeName.split("/").map(encodeURIComponent).join("/");
+                result = `https://ghcr.io/${encodedSegments}`;
+            }
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public override packageVersionWebUrl(packageNameValue: string, packageVersionValue: string): string | null {
+        let result: string | null = null;
+        const safeName: string | null = tryCheckOciPackageName(packageNameValue);
+        const safeTag: string | null = tryCheckDockerTag(packageVersionValue);
+
+        if (safeName !== null && safeTag !== null) {
+            if (this.webUi === "packrat") {
+                const encodedRepo: string = encodeURIComponent(safeName);
+                const encodedTag: string = encodeURIComponent(safeTag);
+                result = `${this.url}/oci-ui/repository/${encodedRepo}?reference=${encodedTag}`;
+            }
+            else if (this.webUi === "ghcr") {
+                const encodedSegments: string = safeName.split("/").map(encodeURIComponent).join("/");
+                result = `https://ghcr.io/${encodedSegments}:${encodeURIComponent(safeTag)}`;
+            }
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
     // asks anonymously first, then answers one supported challenge; a challenged retry is never challenged again
     private async fetchWithAuthentication(
         address: string,
@@ -398,6 +458,59 @@ export class OciPackageRepository extends PackageRepository {
 
         return result;
     }
+}
+
+// =====================================================================================================================
+// determines which web UI URL layout applies to an OCI registry origin when webUiMode is "auto" or explicit
+function resolveOciWebUi(normalizedUrl: string, repositoryName: string, mode: OciWebUiMode): ResolvedOciWebUi {
+    let result: ResolvedOciWebUi = "none";
+
+    if (mode !== "auto") {
+        result = mode;
+    }
+    else {
+        const hostname: string = new URL(normalizedUrl).hostname.toLowerCase();
+        const lowerName: string = repositoryName.toLowerCase();
+
+        if (hostname === "ghcr.io") {
+            result = "ghcr";
+        }
+        else if (hostname.includes("packrat") || lowerName.includes("packrat")) {
+            result = "packrat";
+        }
+    }
+
+    return result;
+}
+
+// =====================================================================================================================
+// validates an OCI package name without throwing when building optional browser UI links
+function tryCheckOciPackageName(value: string): string | null {
+    let result: string | null = null;
+
+    try {
+        result = checkOciPackageName(value.trim());
+    }
+    catch {
+        result = null;
+    }
+
+    return result;
+}
+
+// =====================================================================================================================
+// validates a Docker tag without throwing when building optional browser UI links
+function tryCheckDockerTag(value: string): string | null {
+    let result: string | null = null;
+
+    try {
+        result = checkDockerTag(value.trim());
+    }
+    catch {
+        result = null;
+    }
+
+    return result;
 }
 
 // =====================================================================================================================

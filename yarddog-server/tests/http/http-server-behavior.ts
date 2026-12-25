@@ -1343,18 +1343,25 @@ async function packageRepositoryPagesShowPackagesAndTheirVersions(deployServer: 
         assert.match(list.text, /<a href="\/package-repositories" class="current">Package repositories<\/a>/);
         assert.match(detail.text, /<h1>artifacts<\/h1>/);
         assert.match(detail.text, new RegExp(`<a href="${base}/packages/fixture-package">fixture-package</a>`));
+        assert.match(detail.text, /href="https:\/\/packrat\.invalid\/nuget-ui"/);
+        assert.match(detail.text, /href="https:\/\/packrat\.invalid\/nuget-ui\/package\/fixture-package"/);
         assert.match(detail.text, /Fixture Project<\/a> <span class="muted">as app<\/span>/);
 
-        // the versions come newest first, with the latest marked
+        // the versions come newest first, with the latest marked, and link directly to each version in PackRat
         assert.equal(versions.status, 200);
         assert.match(versions.text, /3 version\(s\), the newest first/);
         assert.ok(versions.text.indexOf("<td>2.0.0</td>") < versions.text.indexOf("<td>1.1.0</td>"));
         assert.ok(versions.text.indexOf("<td>1.1.0</td>") < versions.text.indexOf("<td>1.0.0</td>"));
         assert.match(versions.text, /<td>2\.0\.0<\/td><td><span class="badge success">latest<\/span><\/td>/);
+        assert.match(
+            versions.text,
+            /href="https:\/\/packrat\.invalid\/nuget-ui\/package\/fixture-package\?version=2\.0\.0"/,
+        );
         assert.doesNotMatch(versions.text, /<td>1\.1\.0<\/td><td><span class="badge success">/);
 
         // the project page and the config page lead to them
         assert.match(project.text, new RegExp(`<a href="${base}/packages/fixture-package">fixture-package</a>`));
+        assert.match(project.text, /href="https:\/\/packrat\.invalid\/nuget-ui\/package\/fixture-package"/);
         assert.match(project.text, new RegExp(`<a href="${base}">artifacts</a>`));
         assert.match(config.text, /<td>package repository<\/td><td>artifacts<\/td>/);
 

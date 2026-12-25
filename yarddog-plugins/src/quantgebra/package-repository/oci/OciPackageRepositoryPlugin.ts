@@ -9,11 +9,13 @@ import type {
 } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 
 // =====================================================================================================================
-// an OCI registry origin, a required version-tag pattern, and an optional credential; omission means anonymous access
+// an OCI registry origin, a required version-tag pattern, an optional credential (omission means anonymous access), and
+// an optional webUi hint ("auto" detects ghcr.io and PackRat host/repository names automatically)
 const OciConfigSchema = z.strictObject({
     url: z.string().trim().min(1),
     tagPattern: z.string().trim().min(1).refine(isUsableRegExp, "a usable regular expression"),
     credential: z.string().trim().regex(/^[a-z0-9][a-z0-9-]*$/, "lower case letters, digits and dashes").optional(),
+    webUi: z.enum(["auto", "packrat", "ghcr", "none"]).default("auto"),
 });
 
 type OciConfig = z.infer<typeof OciConfigSchema>;
@@ -40,6 +42,7 @@ export class OciPackageRepositoryPlugin extends PackageRepositoryPlugin<OciConfi
             config.url,
             config.tagPattern,
             config.credential ?? null,
+            config.webUi,
         );
     }
 }

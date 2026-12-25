@@ -151,6 +151,16 @@ function repositoryBuildsArtifactAndChecksumUrls(): void {
 
     assert.equal(repository.packageUrl(packageName, version), expected);
     assert.equal(repository.checksumUrl(packageName, version), `${expected}.sha256`);
+    assert.equal(repository.repositoryWebUrl(), "https://packrat.example/maven-ui?repository=releases");
+    assert.equal(
+        repository.packageWebUrl(packageName),
+        "https://packrat.example/maven-ui/package/releases/com.example/orders-service",
+    );
+    assert.equal(
+        repository.packageVersionWebUrl(packageName, version),
+        "https://packrat.example/maven-ui/package/releases/com.example/orders-service/5.0-build-57",
+    );
+    assert.equal(repository.packageWebUrl("invalid-coordinate"), null);
     assert.throws(() => repository.packageUrl("missing-group", version), /groupId:artifactId/);
     assert.throws(() => repository.packageUrl("com.example:../artifact", version), /groupId:artifactId|artifact id/);
     assert.throws(() => repository.packageUrl(packageName, "../5.0"), /package version/);

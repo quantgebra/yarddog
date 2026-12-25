@@ -206,6 +206,34 @@ async function repositoryIsCheckedWithItsCredential(): Promise<void> {
 
     // a repository kind that cannot be checked says so
     await assert.rejects(new PackageRepository("id", "other").check(), /cannot be checked/);
+
+    const packratNuget: NugetPackageRepository = new NugetPackageRepository(
+        "d0000000-0000-4000-8000-000000000010",
+        "nuget.packrat.quantelligent.ai",
+        "https://packrat.quantelligent.ai/nuget/main/v3/index.json",
+        "packrat-reader",
+    );
+    assert.equal(packratNuget.repositoryWebUrl(), "https://packrat.quantelligent.ai/nuget-ui");
+    assert.equal(
+        packratNuget.packageWebUrl("Quantelligent.Core"),
+        "https://packrat.quantelligent.ai/nuget-ui/package/Quantelligent.Core",
+    );
+    assert.equal(
+        packratNuget.packageVersionWebUrl("Quantelligent.Core", "1.2.3"),
+        "https://packrat.quantelligent.ai/nuget-ui/package/Quantelligent.Core?version=1.2.3",
+    );
+
+    const nugetOrg: NugetPackageRepository = new NugetPackageRepository(
+        "d0000000-0000-4000-8000-000000000011",
+        "nuget-org",
+        "https://api.nuget.org/v3/index.json",
+        "nuget-org",
+    );
+    assert.equal(nugetOrg.packageWebUrl("Newtonsoft.Json"), "https://www.nuget.org/packages/Newtonsoft.Json");
+    assert.equal(
+        nugetOrg.packageVersionWebUrl("Newtonsoft.Json", "13.0.3"),
+        "https://www.nuget.org/packages/Newtonsoft.Json/13.0.3",
+    );
     console.log("PASS\n");
 }
 

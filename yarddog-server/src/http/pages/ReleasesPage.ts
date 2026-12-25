@@ -10,6 +10,7 @@ import type { DeploymentParameters } from "@quantgebra/yarddog-runtime/deploy/De
 import { DeployError } from "@quantgebra/yarddog-runtime/deploy/DeployError.ts";
 import * as pageFormatModule from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import type { OptionView, OriginView, TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import type { PackageVersions } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
 import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
@@ -44,8 +45,11 @@ type PackageRowView = {
     version: string;
     digest: string | null;
     shortDigest: string | null;
+    repositoryId: string | null;
     repositoryName: string | null;
     versionsPath: string | null;
+    packageWebUrl: string | null;
+    versionWebUrl: string | null;
 };
 
 // =====================================================================================================================
@@ -688,13 +692,22 @@ export class ReleasesPage extends PageResource {
     // -----------------------------------------------------------------------------------------------------------------
     // a package of a release as the page shows it
     private packageRow(item: ReleaseRecord["packages"][number]): PackageRowView {
+        let repositoryId: string | null = null;
         let repositoryName: string | null = null;
         let versionsPath: string | null = null;
+        let packageWebUrl: string | null = null;
+        let versionWebUrl: string | null = null;
 
         if (this.deployServer.packageRepositories.hasById(item.packageRepositoryId)) {
-            repositoryName = this.deployServer.packageRepositories.getById(item.packageRepositoryId).name;
+            const repository: PackageRepository = this.deployServer.packageRepositories.getById(
+                item.packageRepositoryId,
+            );
+            repositoryId = repository.id;
+            repositoryName = repository.name;
             versionsPath = `/package-repositories/${item.packageRepositoryId}/packages/`
                 + encodeURIComponent(item.packageName);
+            packageWebUrl = repository.packageWebUrl(item.packageName);
+            versionWebUrl = repository.packageVersionWebUrl(item.packageName, item.packageVersion);
         }
 
         return {
@@ -703,8 +716,11 @@ export class ReleasesPage extends PageResource {
             version: item.packageVersion,
             digest: item.packageDigest,
             shortDigest: this.shortenDigest(item.packageDigest),
+            repositoryId,
             repositoryName,
             versionsPath,
+            packageWebUrl,
+            versionWebUrl,
         };
     }
 

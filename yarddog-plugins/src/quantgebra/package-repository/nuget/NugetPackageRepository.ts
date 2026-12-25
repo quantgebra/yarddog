@@ -11,6 +11,10 @@ type PackageIndexJson = {
 const CHECK_TIMEOUT_MILLISECONDS: number = 10_000;
 
 // =====================================================================================================================
+// matches a PackRat NuGet v3 service index path (/nuget/<repositoryName>/v3/index.json or /nuget/v3/index.json)
+const PACKRAT_NUGET_PATH_REGEXP: RegExp = /^\/nuget(?:\/([a-z0-9][a-z0-9-]*))?\/v3\/index\.json$/i;
+
+// =====================================================================================================================
 // a NuGet v3 package repository (such as a PackRat NuGet feed), read through its NuGet v3 flat-container endpoints
 export class NugetPackageRepository extends PackageRepository {
 
@@ -113,6 +117,72 @@ export class NugetPackageRepository extends PackageRepository {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
+    public override repositoryWebUrl(): string | null {
+        let result: string | null = null;
+        const parsedUrl: URL | null = tryParseHttpUrl(this.url);
+
+        if (parsedUrl !== null) {
+            const isPackrat: boolean = PACKRAT_NUGET_PATH_REGEXP.test(parsedUrl.pathname);
+            const isNugetOrg: boolean = parsedUrl.hostname.toLowerCase() === "api.nuget.org";
+
+            if (isPackrat) {
+                result = `${parsedUrl.origin}/nuget-ui`;
+            }
+            else if (isNugetOrg) {
+                result = "https://www.nuget.org/packages";
+            }
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public override packageWebUrl(packageNameValue: string): string | null {
+        let result: string | null = null;
+        const parsedUrl: URL | null = tryParseHttpUrl(this.url);
+        const safeName: string | null = trySafePathPart(packageNameValue);
+
+        if (parsedUrl !== null && safeName !== null) {
+            const encodedName: string = encodeURIComponent(safeName);
+            const isPackrat: boolean = PACKRAT_NUGET_PATH_REGEXP.test(parsedUrl.pathname);
+            const isNugetOrg: boolean = parsedUrl.hostname.toLowerCase() === "api.nuget.org";
+
+            if (isPackrat) {
+                result = `${parsedUrl.origin}/nuget-ui/package/${encodedName}`;
+            }
+            else if (isNugetOrg) {
+                result = `https://www.nuget.org/packages/${encodedName}`;
+            }
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public override packageVersionWebUrl(packageNameValue: string, packageVersionValue: string): string | null {
+        let result: string | null = null;
+        const parsedUrl: URL | null = tryParseHttpUrl(this.url);
+        const safeName: string | null = trySafePathPart(packageNameValue);
+        const safeVersion: string | null = trySafePathPart(packageVersionValue);
+
+        if (parsedUrl !== null && safeName !== null && safeVersion !== null) {
+            const encodedName: string = encodeURIComponent(safeName);
+            const encodedVersion: string = encodeURIComponent(safeVersion);
+            const isPackrat: boolean = PACKRAT_NUGET_PATH_REGEXP.test(parsedUrl.pathname);
+            const isNugetOrg: boolean = parsedUrl.hostname.toLowerCase() === "api.nuget.org";
+
+            if (isPackrat) {
+                result = `${parsedUrl.origin}/nuget-ui/package/${encodedName}?version=${encodedVersion}`;
+            }
+            else if (isNugetOrg) {
+                result = `https://www.nuget.org/packages/${encodedName}/${encodedVersion}`;
+            }
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
     // the way the repository is asked for something, with its credential
     private async fetchWithCredentials(address: string, timeoutMilliseconds: number): Promise<Response> {
         const credentials: BasicCredentials = this.credentials();
@@ -129,6 +199,40 @@ export class NugetPackageRepository extends PackageRepository {
 
         return result;
     }
+}
+
+// =====================================================================================================================
+// parses an HTTP(S) URL safely without throwing when building optional browser links
+function tryParseHttpUrl(value: string): URL | null {
+    let result: URL | null = null;
+
+    try {
+        const parsed: URL = new URL(value.trim());
+
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+            result = parsed;
+        }
+    }
+    catch {
+        result = null;
+    }
+
+    return result;
+}
+
+// =====================================================================================================================
+// validates a NuGet path segment without throwing when building optional browser links
+function trySafePathPart(value: string): string | null {
+    let result: string | null = null;
+
+    try {
+        result = safePathPart(value, "segment");
+    }
+    catch {
+        result = null;
+    }
+
+    return result;
 }
 
 // =====================================================================================================================

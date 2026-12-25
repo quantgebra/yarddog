@@ -25,6 +25,10 @@ const MAVEN_PART_REGEXP: RegExp = /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
 const SHA256_HEX_REGEXP: RegExp = /^[0-9a-f]{64}$/;
 
 // =====================================================================================================================
+// matches a PackRat Maven repository mount path (/maven/<repositoryName>)
+const PACKRAT_MAVEN_PATH_REGEXP: RegExp = /^\/maven\/([a-z0-9][a-z0-9-]*)$/;
+
+// =====================================================================================================================
 // a parsed Maven coordinate in the form groupId:artifactId
 export type MavenCoordinate = {
     groupId: string;
@@ -176,6 +180,60 @@ export class MavenPackageRepository extends PackageRepository {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
+    public override repositoryWebUrl(): string | null {
+        let result: string | null = null;
+        const parsedUrl: URL = new URL(this.url);
+        const packratMatch: RegExpExecArray | null = PACKRAT_MAVEN_PATH_REGEXP.exec(parsedUrl.pathname);
+        const hostLower: string = parsedUrl.hostname.toLowerCase();
+
+        if (packratMatch !== null && packratMatch[1] !== undefined) {
+            result = `${parsedUrl.origin}/maven-ui?repository=${encodeURIComponent(packratMatch[1])}`;
+        }
+        else if (hostLower === "repo1.maven.org" || hostLower === "repo.maven.apache.org") {
+            result = "https://central.sonatype.com";
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public override packageWebUrl(packageNameValue: string): string | null {
+        let result: string | null = null;
+        const coordinate: MavenCoordinate | null = tryParseCoordinate(packageNameValue);
+
+        if (coordinate !== null) {
+            const parsedUrl: URL = new URL(this.url);
+            const packratMatch: RegExpExecArray | null = PACKRAT_MAVEN_PATH_REGEXP.exec(parsedUrl.pathname);
+            const hostLower: string = parsedUrl.hostname.toLowerCase();
+            const encodedGroup: string = encodeURIComponent(coordinate.groupId);
+            const encodedArtifact: string = encodeURIComponent(coordinate.artifactId);
+
+            if (packratMatch !== null && packratMatch[1] !== undefined) {
+                const encodedRepo: string = encodeURIComponent(packratMatch[1]);
+                result = `${parsedUrl.origin}/maven-ui/package/${encodedRepo}/${encodedGroup}/${encodedArtifact}`;
+            }
+            else if (hostLower === "repo1.maven.org" || hostLower === "repo.maven.apache.org") {
+                result = `https://central.sonatype.com/artifact/${encodedGroup}/${encodedArtifact}`;
+            }
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public override packageVersionWebUrl(packageNameValue: string, packageVersionValue: string): string | null {
+        let result: string | null = null;
+        const basePackageUrl: string | null = this.packageWebUrl(packageNameValue);
+        const safeVersion: string | null = tryCheckMavenPart(packageVersionValue);
+
+        if (basePackageUrl !== null && safeVersion !== null) {
+            result = `${basePackageUrl}/${encodeURIComponent(safeVersion)}`;
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
     private metadataUrl(coordinate: MavenCoordinate): string {
         const result: string = `${this.packageGroupUrl(coordinate)}/maven-metadata.xml`;
 
@@ -270,6 +328,36 @@ function parseCoordinate(value: string): MavenCoordinate {
         groupId,
         artifactId,
     };
+
+    return result;
+}
+
+// =====================================================================================================================
+// parses a Maven coordinate without throwing when rendering optional external UI links
+function tryParseCoordinate(value: string): MavenCoordinate | null {
+    let result: MavenCoordinate | null = null;
+
+    try {
+        result = parseCoordinate(value);
+    }
+    catch {
+        result = null;
+    }
+
+    return result;
+}
+
+// =====================================================================================================================
+// validates a Maven version or segment without throwing when rendering optional external UI links
+function tryCheckMavenPart(value: string): string | null {
+    let result: string | null = null;
+
+    try {
+        result = checkMavenPart(value, "package version");
+    }
+    catch {
+        result = null;
+    }
 
     return result;
 }

@@ -106,19 +106,29 @@
             <td class="mono-strong">
                 {{#versionsPath}}<a href="{{.}}">{{name}}</a>{{/versionsPath}}
                 {{^versionsPath}}{{name}}{{/versionsPath}}
+                {{#packageWebUrl}}<a class="ext-link" href="{{.}}" target="_blank" rel="noopener noreferrer" title="Open {{name}} in {{repositoryName}}">&#8599;</a>{{/packageWebUrl}}
             </td>
             <td>
                 {{#digest}}
-                <div><code>{{version}}</code></div>
+                <div>
+                    <code>{{version}}</code>
+                    {{#versionWebUrl}}<a class="ext-link" href="{{.}}" target="_blank" rel="noopener noreferrer" title="Open version {{version}} in {{repositoryName}}">&#8599;</a>{{/versionWebUrl}}
+                </div>
                 <div class="copy-box release-digest">
                     <code title="{{.}}">{{shortDigest}}</code>
                     <button type="button" class="small" data-copy-text="{{.}}">Copy digest</button>
                 </div>
                 {{/digest}}
-                {{^digest}}{{version}}{{/digest}}
+                {{^digest}}
+                {{version}}
+                {{#versionWebUrl}}<a class="ext-link" href="{{.}}" target="_blank" rel="noopener noreferrer" title="Open version {{version}} in {{repositoryName}}">&#8599;</a>{{/versionWebUrl}}
+                {{/digest}}
             </td>
             <td>
-                {{#repositoryName}}{{.}}{{/repositoryName}}
+                {{#repositoryName}}
+                {{#repositoryId}}<a href="/package-repositories/{{.}}">{{repositoryName}}</a>{{/repositoryId}}
+                {{^repositoryId}}{{.}}{{/repositoryId}}
+                {{/repositoryName}}
                 {{^repositoryName}}<span class="muted">no longer configured</span>{{/repositoryName}}
             </td>
         </tr>

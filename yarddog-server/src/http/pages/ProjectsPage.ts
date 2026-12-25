@@ -52,6 +52,7 @@ type ProjectPackageView = {
     repositoryName: string;
     repositoryId: string;
     versionsPath: string;
+    packageWebUrl: string | null;
 };
 
 // =====================================================================================================================
@@ -241,6 +242,7 @@ export class ProjectsPage extends PageResource {
             repositoryId: item.packageRepository.id,
             versionsPath: `/package-repositories/${item.packageRepository.id}/packages/`
                 + encodeURIComponent(item.name),
+            packageWebUrl: item.packageRepository.packageWebUrl(item.name),
         }));
         const processes: ProjectProcessView[] = [...project.processes.entries()].map(([role, process]) => ({
             role,

@@ -100,4 +100,22 @@ export class PackageRepository {
     public async resolvePackageDigest(_packageName: string, _packageVersion: string): Promise<string | null> {
         return null;
     }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // optional browser UI URL for the repository's own catalog page (such as PackRat's /maven-ui, /nuget-ui, /oci-ui)
+    public repositoryWebUrl(): string | null {
+        return null;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // optional browser UI URL for one package's detail page in the upstream repository
+    public packageWebUrl(_packageName: string): string | null {
+        return null;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // optional browser UI URL for one specific package version or tag in the upstream repository
+    public packageVersionWebUrl(_packageName: string, _packageVersion: string): string | null {
+        return null;
+    }
 }

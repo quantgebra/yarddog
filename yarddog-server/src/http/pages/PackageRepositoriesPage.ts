@@ -15,6 +15,7 @@ type RepositoryRowView = {
     name: string;
     isBroken: boolean;
     problem: string | null;
+    repositoryWebUrl: string | null;
     packageCount: number;
     projectCount: number;
     origin: ConfigSource | null;
@@ -25,6 +26,7 @@ type RepositoryRowView = {
 type PackageView = {
     name: string;
     versionsPath: string;
+    packageWebUrl: string | null;
     usedBy: PackageUse[];
 };
 
@@ -34,6 +36,7 @@ type RepositoryModel = {
     id: string;
     name: string;
     origin: ConfigSource | null;
+    repositoryWebUrl: string | null;
     credentialName: string | null;
     isCredentialAdded: boolean;
     canAddCredential: boolean;
@@ -47,8 +50,9 @@ type VersionsModel = {
     repositoryId: string;
     repositoryName: string;
     packageName: string;
+    packageWebUrl: string | null;
     usedBy: PackageUse[];
-    versions: { version: string; isLatest: boolean }[];
+    versions: { version: string; isLatest: boolean; versionWebUrl: string | null }[];
     versionCount: number;
     problem: string | null;
 };
@@ -93,6 +97,7 @@ export class PackageRepositoriesPage extends PageResource {
                 name: repository.name,
                 isBroken: false,
                 problem: null,
+                repositoryWebUrl: repository.repositoryWebUrl(),
                 packageCount: packages.length,
                 projectCount: projects.size,
                 origin: this.originOf(repository),
@@ -105,6 +110,7 @@ export class PackageRepositoriesPage extends PageResource {
                 name: brokenRepo.name,
                 isBroken: true,
                 problem: brokenRepo.problem,
+                repositoryWebUrl: null,
                 packageCount: 0,
                 projectCount: 0,
                 origin: this.deployServer.originOf(brokenRepo.file),
@@ -146,12 +152,14 @@ export class PackageRepositoriesPage extends PageResource {
                 id: repository.id,
                 name: repository.name,
                 origin: this.originOf(repository),
+                repositoryWebUrl: repository.repositoryWebUrl(),
                 credentialName: credentialName,
                 isCredentialAdded: isCredentialNeeded && problem === null,
                 canAddCredential: isCredentialNeeded && problem !== null && isAdministrator,
                 packages: this.deployServer.packageCatalog.packagesIn(repository).map((item) => ({
                     name: item.name,
                     versionsPath: `/package-repositories/${repository.id}/packages/${encodeURIComponent(item.name)}`,
+                    packageWebUrl: repository.packageWebUrl(item.name),
                     usedBy: item.usedBy,
                 })),
             };
@@ -194,15 +202,18 @@ export class PackageRepositoriesPage extends PageResource {
             this.notFound(response, "package");
         }
         else {
-            const result: PackageVersions = await this.deployServer.packageCatalog.versionsOf(repository, name);
+            const activeRepository: PackageRepository = repository;
+            const result: PackageVersions = await this.deployServer.packageCatalog.versionsOf(activeRepository, name);
             const model: VersionsModel = {
-                repositoryId: repository.id,
-                repositoryName: repository.name,
+                repositoryId: activeRepository.id,
+                repositoryName: activeRepository.name,
                 packageName: name,
+                packageWebUrl: activeRepository.packageWebUrl(name),
                 usedBy: configuredPackage.usedBy,
                 versions: [...result.versions].reverse().map((version) => ({
                     version,
                     isLatest: version === result.latest,
+                    versionWebUrl: activeRepository.packageVersionWebUrl(name, version),
                 })),
                 versionCount: result.versions.length,
                 problem: result.problem,

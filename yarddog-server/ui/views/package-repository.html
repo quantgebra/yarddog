@@ -8,6 +8,11 @@
             <h1>{{name}}</h1>
             <div class="subtitle mono-small">Package repository {{id}} &middot; {{> origin-cell}}</div>
         </div>
+        {{#repositoryWebUrl}}
+        <div class="page-actions">
+            <a class="button small" href="{{.}}" target="_blank" rel="noopener noreferrer">Open repository &#8599;</a>
+        </div>
+        {{/repositoryWebUrl}}
     </div>
 </div>
 
@@ -25,7 +30,7 @@
 <p class="note">The packages that projects take from this package repository. Open one to ask for its versions.</p>
 <div class="table-wrap">
 <table>
-    <thead><tr><th>Package</th><th>Used by</th></tr></thead>
+    <thead><tr><th>Package</th><th>Used by</th><th class="cell-right">Repository page</th></tr></thead>
     <tbody>
     {{#packages}}
     <tr>
@@ -35,10 +40,16 @@
             <div><a href="/projects/{{projectId}}">{{projectName}}</a> <span class="muted">as {{alias}}</span></div>
             {{/usedBy}}
         </td>
+        <td class="cell-right">
+            {{#packageWebUrl}}
+            <a class="ext-link" href="{{.}}" target="_blank" rel="noopener noreferrer">View package &#8599;</a>
+            {{/packageWebUrl}}
+            {{^packageWebUrl}}<span class="muted">&mdash;</span>{{/packageWebUrl}}
+        </td>
     </tr>
     {{/packages}}
     {{^packages}}
-    <tr><td colspan="2" class="note">No project takes a package from this package repository.</td></tr>
+    <tr><td colspan="3" class="note">No project takes a package from this package repository.</td></tr>
     {{/packages}}
     </tbody>
 </table>

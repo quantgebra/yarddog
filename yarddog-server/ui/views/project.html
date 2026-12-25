@@ -52,7 +52,10 @@
                 {{#packages}}
                 <tr>
                     <td class="mono-small">{{alias}}</td>
-                    <td class="mono-strong"><a href="{{versionsPath}}">{{name}}</a></td>
+                    <td class="mono-strong">
+                        <a href="{{versionsPath}}">{{name}}</a>
+                        {{#packageWebUrl}}<a class="ext-link" href="{{.}}" target="_blank" rel="noopener noreferrer" title="Open {{name}} in {{repositoryName}}">&#8599;</a>{{/packageWebUrl}}
+                    </td>
                     <td class="mono-small"><a href="/package-repositories/{{repositoryId}}">{{repositoryName}}</a></td>
                 </tr>
                 {{/packages}}

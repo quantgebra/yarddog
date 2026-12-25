@@ -7,7 +7,10 @@
     {{#repositories}}
     <tr{{#isBroken}} class="row-broken"{{/isBroken}}>
         <td>
-            {{^isBroken}}<a href="/package-repositories/{{id}}">{{name}}</a>{{/isBroken}}
+            {{^isBroken}}
+            <a href="/package-repositories/{{id}}">{{name}}</a>
+            {{#repositoryWebUrl}}<a class="ext-link" href="{{.}}" target="_blank" rel="noopener noreferrer" title="Open {{name}} in browser">&#8599;</a>{{/repositoryWebUrl}}
+            {{/isBroken}}
             {{#isBroken}}
             <span class="row-title">{{name}}</span>
             <span class="badge failure">config error</span>
