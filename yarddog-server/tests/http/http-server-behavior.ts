@@ -1438,6 +1438,11 @@ async function boardAndTargetDetailPagesShowInventoryAndHistory(
 
         assert.equal(board.status, 200);
         assert.match(board.text, /<h1>Release board<\/h1>/);
+        assert.match(board.text, /class="inventory-strip"/);
+        assert.match(board.text, /class="slim-readiness"/);
+        assert.match(board.text, /data-board-controls/);
+        assert.match(board.text, /data-board-filter="needs-deploy"/);
+        assert.match(board.text, /class="board-more-menu"/);
         assert.match(board.text, /Fixture Project/);
         assert.match(board.text, /9\.9\.9/);
         assert.match(board.text, new RegExp(`href="/deployments/${seededRuns.succeededDeploymentId}"`));

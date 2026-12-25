@@ -5,6 +5,11 @@
 const refreshMilliseconds = 3000;
 const themeStorageKey = "yarddog-theme";
 const railStorageKey = "yarddog-rail";
+const boardViewState = {
+    filter: "all",
+    query: "",
+    sort: "attention",
+};
 
 // shows the times in the given part of the page in the viewer's own time zone, keeping the exact time as a tooltip
 function localizeTimes(root) {
@@ -591,6 +596,118 @@ function openKeys(root) {
     return new Set([...root.querySelectorAll("details[open][data-key]")].map((element) => element.dataset.key));
 }
 
+// wires triage filter pills, instant search, sort order, and overflow menus on the release board (/board)
+function wireReleaseBoard(root) {
+    const controls = root.querySelector("[data-board-controls]");
+    const list = root.querySelector("[data-board-list]");
+
+    if (!controls || !list) {
+        return;
+    }
+
+    const filterButtons = [...controls.querySelectorAll("[data-board-filter]")];
+    const searchInput = controls.querySelector("[data-board-search]");
+    const sortSelect = controls.querySelector("[data-board-sort]");
+    const emptyNotice = root.querySelector("[data-board-empty]");
+    const rows = [...list.querySelectorAll("[data-board-row]")];
+
+    if (searchInput && searchInput.value !== boardViewState.query) {
+        searchInput.value = boardViewState.query;
+    }
+
+    if (sortSelect && sortSelect.value !== boardViewState.sort) {
+        sortSelect.value = boardViewState.sort;
+    }
+
+    const applySort = () => {
+        const mode = sortSelect ? sortSelect.value : boardViewState.sort;
+        boardViewState.sort = mode;
+
+        const sorted = [...rows].sort((left, right) => {
+            if (mode === "alpha") {
+                return (left.dataset.name ?? "").localeCompare(right.dataset.name ?? "");
+            }
+
+            return Number(left.dataset.attentionOrder ?? "0") - Number(right.dataset.attentionOrder ?? "0");
+        });
+
+        for (const row of sorted) {
+            list.appendChild(row);
+        }
+    };
+
+    const applyFilter = () => {
+        const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+        boardViewState.query = searchInput ? searchInput.value : "";
+        let visibleCount = 0;
+
+        for (const button of filterButtons) {
+            button.classList.toggle("active", button.dataset.boardFilter === boardViewState.filter);
+        }
+
+        for (const row of rows) {
+            const category = row.dataset.category ?? "";
+            const matchesCategory = boardViewState.filter === "all" || category === boardViewState.filter;
+            const searchHaystack = (row.dataset.search ?? row.textContent ?? "").toLowerCase();
+            const matchesQuery = query === "" || searchHaystack.includes(query);
+            const isVisible = matchesCategory && matchesQuery;
+
+            row.hidden = !isVisible;
+
+            if (isVisible) {
+                visibleCount++;
+            }
+        }
+
+        if (emptyNotice) {
+            emptyNotice.hidden = visibleCount > 0;
+        }
+    };
+
+    for (const button of filterButtons) {
+        button.addEventListener("click", () => {
+            boardViewState.filter = button.dataset.boardFilter ?? "all";
+            applyFilter();
+        });
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener("input", applyFilter);
+        searchInput.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && searchInput.value !== "") {
+                searchInput.value = "";
+                applyFilter();
+            }
+        });
+    }
+
+    if (sortSelect) {
+        sortSelect.addEventListener("change", applySort);
+    }
+
+    applySort();
+    applyFilter();
+}
+
+// closes open board overflow menus when clicking outside or pressing Escape
+function wireBoardMenuDismiss() {
+    document.addEventListener("click", (event) => {
+        for (const menu of document.querySelectorAll("details.board-more-menu[open]")) {
+            if (!menu.contains(event.target)) {
+                menu.removeAttribute("open");
+            }
+        }
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            for (const menu of document.querySelectorAll("details.board-more-menu[open]")) {
+                menu.removeAttribute("open");
+            }
+        }
+    });
+}
+
 // wires all enhancements within a root container
 function wireWithin(root) {
     localizeTimes(root);
@@ -603,6 +720,7 @@ function wireWithin(root) {
     wireConditionalSections(root);
     wireOidcWorkbench(root);
     wireApiKeyWorkbench(root);
+    wireReleaseBoard(root);
 }
 
 // fetches the page again and puts its main part in place of the one shown, while the page has something running
@@ -709,6 +827,7 @@ wireThemeToggle();
 wireRailToggle();
 wireSidebarJump();
 wireMenuToggle();
+wireBoardMenuDismiss();
 wireWithin(document);
 
 if (document.body.dataset.live === "true") {
