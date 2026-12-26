@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="./docs/images/release-board-matrix.png" alt="YardDog — Release board and pipeline rollout matrix" width="1440" style="max-width: 100%;">
+  <img src="./docs/images/board-overview.png" alt="YardDog — Release board and pipeline rollout matrix" width="1440" style="max-width: 100%;">
 </p>
 
 <p align="center">
@@ -172,9 +172,12 @@ YardDog trades dynamic thousand-node cluster orchestration for deterministic, si
 
 Explore the full high-DPI product walkthrough in [docs/screenshots.md](docs/screenshots.md):
 
-- [Release board and pipeline rollout matrix](docs/screenshots.md#release-board) — multi-stage and single-stage project rollouts, triage filters, system readiness strip, and external registry links.
-- [Deployment execution and secret-masked command diagnostics](docs/screenshots.md#deployment-execution) — remote SSH command, `***`-masked environment variables, uploaded script preview, and live `stdout`.
-- [Immutable release snapshot and digest-pinned packages](docs/screenshots.md#release-snapshot) — ordered stage gates, `sha256:…` OCI manifest digests, and captured configuration snapshots.
+- [Release board and pipeline rollout matrix](docs/screenshots.md#release-board) — multi-stage and single-stage project rollouts, triage filters, system readiness strip, external registry links, and recent deployments.
+- [Deployment execution and secret-masked step diagnostics](docs/screenshots.md#deployment-execution) — live remote SSH `stdout` alongside the `Command & environment` tab with `***`-masked secrets and shell invocation.
+- [Immutable release snapshot and stage promotion gates](docs/screenshots.md#release-snapshot) — ordered stage gates, `sha256:…` OCI manifest digests, and captured configuration snapshots.
+- [Declarative pipeline stage DAGs](docs/screenshots.md#pipelines-dag) — server-rendered SVG graphs for linear and branching canary promotion pipelines.
+- [Managed SSH keys and explicit host fingerprint trust](docs/screenshots.md#ssh-trust) — Ed25519 key management and verified `known_hosts` target fingerprints.
+- [Scoped RBAC roles and OIDC group mappings](docs/screenshots.md#rbac-roles) — custom and auto-generated roles, environment-scoped permissions, and SSO group mappings.
 - [Built-in Agent Skills discovery and Streamable HTTP MCP server](docs/screenshots.md#ai-mcp-tools) — `/.well-known/agent-skills/index.json` (`npx skills add`) and `/mcp` client setup.
 
 ---
