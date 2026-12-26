@@ -108,7 +108,7 @@ and in `GET /api/releases/{id}` under `config`) for as long as the release is. A
 has no hash.
 
 **A deployment runs from the snapshot.** When a deployment is requested, the server writes the release's snapshot to a
-folder named by its hash under `YARDDOG_SNAPSHOTS` (default `config-snapshots` in the data folder), reads the deploy
+folder named by its hash under `config-snapshots` in `YARDDOG_DATA`, reads the deploy
 process from there, and runs it, so its steps use the scripts the release was made with, however the current files have
 changed since. The project file in the snapshot says which process is the deploy process; the targets, environments and
 pipeline are the current ones, as is who may deploy, and the stage mapping and gating of the project as it is now. The
@@ -352,7 +352,7 @@ page (`/admin/credentials`), as keys are made on the SSH page. A credential is o
 
 How they are kept and used:
 
-- Each credential is a file in the `credentials` folder of the data folder (`YARDDOG_CREDENTIALS_DIRECTORY`) that only
+- Each credential is a file in the `credentials` folder of `YARDDOG_DATA` that only
   the server can read. The password or the value is never in the database and never shown again; change a credential with the password or value left empty to keep it. It is looked up each time it is used, so
   a changed secret is used at once and nothing needs to be restarted.
 - The page lists the credentials with what uses each, and **what needs them**: the package repositories that log in
@@ -380,7 +380,7 @@ instance) can be added as another kind.
 
 Targets that are reached over ssh need a key to log in with and a list of the machines they trust. The administrator
 manages both on the **SSH** page (`/admin/ssh`), which only administrators see, so nothing needs a shell on the server.
-Everything is kept in the **ssh directory**, `YARDDOG_SSH_DIRECTORY` (default `ssh` in the data folder, so a container's
+Everything is kept in the **ssh directory** (`<YARDDOG_DATA>/ssh`, so a container's
 volume keeps it):
 
 ```text
@@ -527,13 +527,8 @@ environment, or from `yarddog-server/.env` (see `yarddog-server/.env.example`):
 | `YARDDOG_PORT` | `8420` | port to listen on; `0` lets the system choose and the chosen port is printed |
 | `YARDDOG_TRUST_PROXY` | `false` | how Express trusts `X-Forwarded-*` headers from a reverse proxy (`1` for one proxy hop, `loopback`, a subnet CIDR, or `true`) |
 | `YARDDOG_ALLOW_INSECURE_HTTP` | `false` | omit the `Secure` attribute on login session cookies for local plain-HTTP development without HTTPS |
-| `YARDDOG_DATA` | `yarddog-data` | the folder that holds the SQLite database (when PostgreSQL is not configured), the snapshots and the logs of steps |
+| `YARDDOG_DATA` | `yarddog-data` | the folder that holds the SQLite database (when PostgreSQL is not configured), `config-snapshots/`, `logs/`, `ssh/`, `git/`, and `credentials/` |
 | `DATABASE_URL` / `YARDDOG_DATABASE_URL` | *(unset -> SQLite)* | optional `postgres://` or `postgresql://` URL to keep the records database in PostgreSQL (`YARDDOG_DATABASE_URL` takes precedence when both are set) |
-| `YARDDOG_DATABASE` | `<data>/yarddog.sqlite` | override the SQLite database path (or supply a `postgres://` URL) |
-| `YARDDOG_GIT_DIRECTORY` | `<data>/git` | what is fetched for git config repositories, and their tokens |
-| `YARDDOG_CREDENTIALS_DIRECTORY` | `<data>/credentials` | where the credentials of package repositories are kept |
-| `YARDDOG_SSH_DIRECTORY` | `<data>/ssh` | the known hosts and keys for ssh (see SSH keys and trusted machines) |
-| `YARDDOG_SNAPSHOTS` | `<data>/config-snapshots` | where releases' snapshot files are written to run, when elsewhere |
 
 ### REST API
 

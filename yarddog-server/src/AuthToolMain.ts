@@ -19,7 +19,7 @@ import { RuleService } from "@quantgebra/yarddog-server/permissions/RuleService.
 // what the help of the tool says about where it finds the server's database and settings
 const WHERE_TEXT: string =
     "It uses the auth settings (kept in the database) and the database "
-    + "(DATABASE_URL, YARDDOG_DATABASE_URL, or YARDDOG_DATABASE) that the server does.";
+    + "(YARDDOG_DATA, or DATABASE_URL / YARDDOG_DATABASE_URL for PostgreSQL) that the server does.";
 
 // =====================================================================================================================
 // the auth tool of YardDog (`pnpm run auth-tool`): the commands are the auth package's, run on YardDog's database,

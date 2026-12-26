@@ -29,12 +29,11 @@ export class DeployServerConfig {
 
     // -----------------------------------------------------------------------------------------------------------------
     // the records database location: YARDDOG_DATABASE_URL or DATABASE_URL (a postgres:// or postgresql:// URL for
-    // PostgreSQL), YARDDOG_DATABASE (a SQLite path or postgres:// URL), or yarddog.sqlite in the data folder
+    // PostgreSQL), or yarddog.sqlite in the data folder
     public static databasePathFrom(environment: NodeJS.ProcessEnv): string {
         let result: string;
         const yarddogDatabaseUrl: string = environment.YARDDOG_DATABASE_URL?.trim() ?? "";
         const databaseUrl: string = environment.DATABASE_URL?.trim() ?? "";
-        const yarddogDatabase: string = environment.YARDDOG_DATABASE?.trim() ?? "";
 
         if (yarddogDatabaseUrl !== "") {
             DeployServerConfig.requirePostgresUrl("YARDDOG_DATABASE_URL", yarddogDatabaseUrl);
@@ -44,15 +43,6 @@ export class DeployServerConfig {
             DeployServerConfig.requirePostgresUrl("DATABASE_URL", databaseUrl);
             result = databaseUrl;
         }
-        else if (yarddogDatabase !== "") {
-            const hasUrlScheme: boolean = /^[A-Za-z][A-Za-z0-9+.-]*:\/\//.test(yarddogDatabase);
-
-            if (hasUrlScheme) {
-                DeployServerConfig.requirePostgresUrl("YARDDOG_DATABASE", yarddogDatabase);
-            }
-
-            result = yarddogDatabase;
-        }
         else {
             result = path.join(DeployServerConfig.dataDirectoryFrom(environment), "yarddog.sqlite");
         }
@@ -61,26 +51,23 @@ export class DeployServerConfig {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the plugins folder of this repository and, in the data folder, the database (YARDDOG_DATABASE), the snapshots of
-    // releases' configuration (YARDDOG_SNAPSHOTS), the logs of steps, and the ssh, git, auth and credentials folders,
-    // and where the http server listens (YARDDOG_HOST, YARDDOG_PORT). Config repositories and the auth settings are
-    // kept in the database and changed in the user interface.
+    // the built-in plugins folder and, inside YARDDOG_DATA, the database (unless PostgreSQL is configured), the
+    // snapshots of releases' configuration, the logs of steps, and the ssh, git and credentials folders, plus where
+    // the http server listens (YARDDOG_HOST, YARDDOG_PORT). Config repositories and auth settings live in the database.
     public static fromEnvironment(environment: NodeJS.ProcessEnv): DeployServerConfig {
         const dataDirectory: string = DeployServerConfig.dataDirectoryFrom(environment);
         const databasePath: string = DeployServerConfig.databasePathFrom(environment);
-        const snapshotDirectory: string =
-            environment.YARDDOG_SNAPSHOTS?.trim() || path.join(dataDirectory, "config-snapshots");
 
         return new DeployServerConfig(
-            DeployServerConfig.pluginsDirectoryFrom(environment),
+            DeployServerConfig.pluginsDirectory(),
             new ConfigRepositories([]),
             databasePath,
             true,
-            snapshotDirectory,
+            path.join(dataDirectory, "config-snapshots"),
             path.join(dataDirectory, "logs"),
-            environment.YARDDOG_SSH_DIRECTORY?.trim() || path.join(dataDirectory, "ssh"),
-            environment.YARDDOG_GIT_DIRECTORY?.trim() || path.join(dataDirectory, "git"),
-            environment.YARDDOG_CREDENTIALS_DIRECTORY?.trim() || path.join(dataDirectory, "credentials"),
+            path.join(dataDirectory, "ssh"),
+            path.join(dataDirectory, "git"),
+            path.join(dataDirectory, "credentials"),
             GrantRule.DEFAULT_RULES_JSON,
             DeployServerConfig.httpHostFrom(environment),
             DeployServerConfig.httpPortFrom(environment),
@@ -101,25 +88,18 @@ export class DeployServerConfig {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // where the server scans for plugins: YARDDOG_PLUGINS_DIRECTORY when set, the sibling yarddog-plugins/src folder
-    // in a workspace checkout, or the installed @quantgebra/yarddog-plugins package's compiled dist folder
-    private static pluginsDirectoryFrom(environment: NodeJS.ProcessEnv): string {
+    // where the server scans for built-in plugins: the sibling yarddog-plugins/src folder in a workspace checkout, or
+    // the installed @quantgebra/yarddog-plugins package's compiled dist folder
+    private static pluginsDirectory(): string {
         let result: string;
-        const configuredDirectory: string = environment.YARDDOG_PLUGINS_DIRECTORY?.trim() ?? "";
+        const monorepoPluginsSrc: string = url.fileURLToPath(new URL("../../yarddog-plugins/src", import.meta.url));
 
-        if (configuredDirectory !== "") {
-            result = path.resolve(configuredDirectory);
+        if (fs.existsSync(monorepoPluginsSrc)) {
+            result = monorepoPluginsSrc;
         }
         else {
-            const monorepoPluginsSrc: string = url.fileURLToPath(new URL("../../yarddog-plugins/src", import.meta.url));
-
-            if (fs.existsSync(monorepoPluginsSrc)) {
-                result = monorepoPluginsSrc;
-            }
-            else {
-                const resolvedEntryUrl: string = import.meta.resolve("@quantgebra/yarddog-plugins/pluginsDirectory.js");
-                result = path.dirname(url.fileURLToPath(resolvedEntryUrl));
-            }
+            const resolvedEntryUrl: string = import.meta.resolve("@quantgebra/yarddog-plugins/pluginsDirectory.js");
+            result = path.dirname(url.fileURLToPath(resolvedEntryUrl));
         }
 
         return result;

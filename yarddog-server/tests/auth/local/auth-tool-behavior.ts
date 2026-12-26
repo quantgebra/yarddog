@@ -55,7 +55,7 @@ async function runTool(args: string[], environment: NodeJS.ProcessEnv): Promise<
 function sharedSettings(folder: string): NodeJS.ProcessEnv {
     return {
         YARDDOG_PORT: "9100",
-        YARDDOG_DATABASE: path.join(folder, "records.sqlite"),
+        YARDDOG_DATA: folder,
     };
 }
 

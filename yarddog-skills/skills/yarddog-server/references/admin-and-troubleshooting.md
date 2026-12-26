@@ -63,7 +63,7 @@ Generated roles follow renames automatically (via immutable entity `id`s) and ca
 
 ## 4. Credentials (`/admin/credentials`)
 
-Two credential types (stored as mode-restricted files under `YARDDOG_CREDENTIALS_DIRECTORY`, never in the database or config git repos):
+Two credential types (stored as mode-restricted files under `<YARDDOG_DATA>/credentials`, never in the database or config git repos):
 
 1. **Login** (username + password/token): Used by package repositories (`"credential": "<name>"`).
    - Note: `MavenPackageRepositoryPlugin` and `NugetPackageRepositoryPlugin` default an omitted `credential` to the slugified package repository name, whereas `OciPackageRepositoryPlugin` treats an omitted `credential` as anonymous!
@@ -78,7 +78,7 @@ Two credential types (stored as mode-restricted files under `YARDDOG_CREDENTIALS
 
 ## 5. SSH Keys & Host Trust (`/admin/ssh`)
 
-YardDog runs `ssh`, `scp`, `ssh-keygen`, and `ssh-keyscan` strictly against `YARDDOG_SSH_DIRECTORY`:
+YardDog runs `ssh`, `scp`, `ssh-keygen`, and `ssh-keyscan` strictly against `<YARDDOG_DATA>/ssh`:
 - `ssh -F /dev/null -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=<data>/ssh/known_hosts -o IdentitiesOnly=yes -i <data>/ssh/keys/<credential>`
 
 ### Common SSH Issues & Fixes

@@ -6,8 +6,7 @@
 {{#notice}}<p class="notice">{{.}}</p>{{/notice}}
 {{#isUnavailable}}
 <p class="note">
-    This server has no ssh directory, so it cannot keep keys. Set <code>YARDDOG_SSH_DIRECTORY</code> or
-    <code>YARDDOG_DATA</code>.
+    This server has no ssh directory, so it cannot keep keys. Set <code>YARDDOG_DATA</code>.
 </p>
 {{/isUnavailable}}
 {{^isUnavailable}}

@@ -34,13 +34,8 @@ Reads environment variables or `yarddog-server/.env`:
 | `YARDDOG_PORT` | `8420` | HTTP listen port (`0` lets the OS pick an ephemeral port). |
 | `YARDDOG_TRUST_PROXY` | `false` | Reverse-proxy trust for `X-Forwarded-*` client IP, host, and scheme resolution (`1` behind one Nginx/Caddy/Traefik hop, `loopback`, or subnet CIDR). |
 | `YARDDOG_ALLOW_INSECURE_HTTP` | `false` | Omit the `Secure` cookie flag on `yarddog_session` for local plain-HTTP development without TLS. |
-| `YARDDOG_DATA` | `yarddog-data` | Base directory holding snapshots, step logs, git checkouts, credentials, SSH store, and (when PostgreSQL is not configured) SQLite DB. |
+| `YARDDOG_DATA` | `yarddog-data` | Base directory holding `config-snapshots/`, `logs/`, `git/`, `credentials/`, `ssh/`, and (when PostgreSQL is not configured) `yarddog.sqlite`. |
 | `DATABASE_URL` / `YARDDOG_DATABASE_URL` | *(unset -> SQLite)* | Optional `postgres://...` or `postgresql://...` connection URL for PostgreSQL (supports `?schema=<name>`; `YARDDOG_DATABASE_URL` takes precedence if both are set). |
-| `YARDDOG_DATABASE` | `<data>/yarddog.sqlite` | Override SQLite database path (also accepts a `postgres://` URL). |
-| `YARDDOG_GIT_DIRECTORY` | `<data>/git` | Shallow Git checkouts (`checkouts/<repo>/<commit>`) and Git HTTPS access tokens (`tokens/`). |
-| `YARDDOG_CREDENTIALS_DIRECTORY` | `<data>/credentials` | Package-repository logins and environment/target secret values (one server-only file per credential). |
-| `YARDDOG_SSH_DIRECTORY` | `<data>/ssh` | Isolated SSH keys (`keys/<name>`) and trusted machines (`known_hosts`). |
-| `YARDDOG_SNAPSHOTS` | `<data>/config-snapshots` | Materialized release configuration snapshot directories (`<hash>/`) used during runs. |
 
 ### Docker / Docker Compose (`docker/`)
 
@@ -51,7 +46,7 @@ Reads environment variables or `yarddog-server/.env`:
 ### First Boot & Account Lockout Recovery (`auth-tool`)
 
 - **First boot**: When the database has zero accounts, YardDog creates local user `admin` in role `administrators` and prints a **one-time password setup link** to server stdout (`docker compose logs yarddog`).
-- **CLI recovery** (runs on the server host against the same `YARDDOG_DATABASE`):
+- **CLI recovery** (runs on the server host against the same `YARDDOG_DATA` or `DATABASE_URL`):
   ```bash
   # Generate a one-time password reset link for an existing local account (e.g. admin):
   pnpm run auth-tool -- reset-link <username>

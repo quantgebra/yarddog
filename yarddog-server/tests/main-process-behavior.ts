@@ -103,7 +103,7 @@ async function realProcessStopsCleanlyOnSigterm(root: string): Promise<void> {
     const child: ChildProcess = startProgramProcess({
         YARDDOG_HOST: "127.0.0.1",
         YARDDOG_PORT: "0",
-        YARDDOG_DATABASE: path.join(root, "records", "yarddog.sqlite"),
+        YARDDOG_DATA: path.join(root, "records"),
     });
     const collectedOutput: CollectedOutput = collectOutput(child);
 
@@ -140,7 +140,7 @@ async function realProcessRefusesBadSettings(root: string): Promise<void> {
 
     const child: ChildProcess = startProgramProcess({
         YARDDOG_PORT: "not-a-port",
-        YARDDOG_DATABASE: path.join(root, "unused.sqlite"),
+        YARDDOG_DATA: path.join(root, "unused"),
     });
     const run: ProgramRun = await collectOutput(child).endedRun;
 

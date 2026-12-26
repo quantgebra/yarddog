@@ -11,18 +11,24 @@ test(
     "folders belong to this repository and the database defaults to the working folder",
     foldersAreThoseOfThisRepositoryAndDatabaseDefaultsToTheWorkingFolder,
 );
-test("the database can be set from the environment", databaseCanBeSetFromTheEnvironment);
-test("an empty database setting means the default", emptyDatabaseSettingMeansDefault);
-test("one data folder holds the database, snapshots and logs", oneDataFolderHoldsTheDatabaseTheSnapshotsAndTheLogs);
+test(
+    "one data folder holds the database, snapshots, logs, ssh, git, and credentials",
+    oneDataFolderHoldsAllServerState,
+);
 test("a server configured from the environment has authentication", aServerFromTheEnvironmentHasAuthentication);
 test(
     "the HTTP server listens on loopback unless told otherwise",
     theHttpServerListensOnTheLoopbackAddressUnlessToldOtherwise,
 );
 test("invalid HTTP settings are refused by variable name", invalidHttpSettingsAreRefusedByName);
-test("the plugins directory can be overridden from the environment", pluginsDirectoryCanBeOverriddenFromEnvironment);
-test("PostgreSQL URLs are read from DATABASE_URL or YARDDOG_DATABASE_URL and invalid schemes are refused", postgresDatabaseUrlsAreValidated);
-test("YARDDOG_TRUST_PROXY defaults to false and parses booleans, hop counts, and subnets", trustProxyIsParsedFromEnvironment);
+test(
+    "PostgreSQL URLs are read from DATABASE_URL or YARDDOG_DATABASE_URL and invalid schemes are refused",
+    postgresDatabaseUrlsAreValidated,
+);
+test(
+    "YARDDOG_TRUST_PROXY defaults to false and parses booleans, hop counts, and subnets",
+    trustProxyIsParsedFromEnvironment,
+);
 
 // =====================================================================================================================
 function foldersAreThoseOfThisRepositoryAndDatabaseDefaultsToTheWorkingFolder(): void {
@@ -34,20 +40,15 @@ function foldersAreThoseOfThisRepositoryAndDatabaseDefaultsToTheWorkingFolder():
 }
 
 // =====================================================================================================================
-function databaseCanBeSetFromTheEnvironment(): void {
-    const environment: NodeJS.ProcessEnv = { YARDDOG_DATABASE: "/var/lib/yarddog.sqlite" };
-    const config: DeployServerConfig = DeployServerConfig.fromEnvironment(environment);
-
-    assert.equal(config.databasePath, "/var/lib/yarddog.sqlite");
-}
-
-// =====================================================================================================================
-function oneDataFolderHoldsTheDatabaseTheSnapshotsAndTheLogs(): void {
+function oneDataFolderHoldsAllServerState(): void {
     const inData: DeployServerConfig = DeployServerConfig.fromEnvironment({ YARDDOG_DATA: "/data" });
 
     assert.equal(inData.databasePath, path.join("/data", "yarddog.sqlite"));
     assert.equal(inData.snapshotDirectory, path.join("/data", "config-snapshots"));
     assert.equal(inData.logDirectory, path.join("/data", "logs"));
+    assert.equal(inData.sshDirectory, path.join("/data", "ssh"));
+    assert.equal(inData.gitDirectory, path.join("/data", "git"));
+    assert.equal(inData.credentialsDirectory, path.join("/data", "credentials"));
 
     // an empty setting, as left in a copied .env file, is the default folder, and a relative one is from the working
     // folder
@@ -58,17 +59,6 @@ function oneDataFolderHoldsTheDatabaseTheSnapshotsAndTheLogs(): void {
 
     assert.equal(emptyDeployServerConfig.logDirectory, path.resolve("yarddog-data", "logs"));
     assert.equal(relativeDeployServerConfig.databasePath, path.resolve("state", "yarddog.sqlite"));
-
-    // the database and the snapshots can still be somewhere else
-    const apart: DeployServerConfig = DeployServerConfig.fromEnvironment({
-        YARDDOG_DATA: "/data",
-        YARDDOG_DATABASE: "/db/yarddog.sqlite",
-        YARDDOG_SNAPSHOTS: "/fast/snapshots",
-    });
-
-    assert.equal(apart.databasePath, "/db/yarddog.sqlite");
-    assert.equal(apart.snapshotDirectory, "/fast/snapshots");
-    assert.equal(apart.logDirectory, path.join("/data", "logs"));
     assert.equal(DeployServerConfig.databasePathFrom({ YARDDOG_DATA: "/data" }), path.join("/data", "yarddog.sqlite"));
 }
 
@@ -76,13 +66,6 @@ function oneDataFolderHoldsTheDatabaseTheSnapshotsAndTheLogs(): void {
 function aServerFromTheEnvironmentHasAuthentication(): void {
     assert.equal(DeployServerConfig.fromEnvironment({}).isAuthEnabled, true);
     assert.equal(new DeployServerConfig(repositoryRoot, new ConfigRepositories([]), ":memory:").isAuthEnabled, false);
-}
-
-// =====================================================================================================================
-function emptyDatabaseSettingMeansDefault(): void {
-    const config: DeployServerConfig = DeployServerConfig.fromEnvironment({ YARDDOG_DATABASE: "" });
-
-    assert.equal(config.databasePath, path.resolve("yarddog-data", "yarddog.sqlite"));
 }
 
 // =====================================================================================================================
@@ -111,15 +94,6 @@ function invalidHttpSettingsAreRefusedByName(): void {
 }
 
 // =====================================================================================================================
-function pluginsDirectoryCanBeOverriddenFromEnvironment(): void {
-    const config: DeployServerConfig = DeployServerConfig.fromEnvironment({
-        YARDDOG_PLUGINS_DIRECTORY: "custom-plugins",
-    });
-
-    assert.equal(config.pluginsDirectory, path.resolve("custom-plugins"));
-}
-
-// =====================================================================================================================
 function postgresDatabaseUrlsAreValidated(): void {
     const fromDatabaseUrl: DeployServerConfig = DeployServerConfig.fromEnvironment({
         DATABASE_URL: "postgres://yarddog:secret@db.example.com:5432/yarddog",
@@ -132,11 +106,6 @@ function postgresDatabaseUrlsAreValidated(): void {
     });
     assert.equal(fromYarddogUrl.databasePath, "postgresql://yarddog:secret@db.example.com:5432/yarddog_prod");
 
-    const fromYarddogDatabase: DeployServerConfig = DeployServerConfig.fromEnvironment({
-        YARDDOG_DATABASE: "postgresql://yarddog:secret@127.0.0.1:5432/yarddog",
-    });
-    assert.equal(fromYarddogDatabase.databasePath, "postgresql://yarddog:secret@127.0.0.1:5432/yarddog");
-
     assert.throws(
         () => DeployServerConfig.fromEnvironment({ DATABASE_URL: "mysql://localhost:3306/yarddog" }),
         /Invalid database settings: DATABASE_URL: must be a postgres:\/\/ or postgresql:\/\/ URL/,
@@ -144,10 +113,6 @@ function postgresDatabaseUrlsAreValidated(): void {
     assert.throws(
         () => DeployServerConfig.fromEnvironment({ YARDDOG_DATABASE_URL: "/var/lib/yarddog.sqlite" }),
         /Invalid database settings: YARDDOG_DATABASE_URL: must be a postgres:\/\/ or postgresql:\/\/ URL/,
-    );
-    assert.throws(
-        () => DeployServerConfig.fromEnvironment({ YARDDOG_DATABASE: "mysql://localhost:3306/yarddog" }),
-        /Invalid database settings: YARDDOG_DATABASE: must be a postgres:\/\/ or postgresql:\/\/ URL/,
     );
 }
 

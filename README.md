@@ -1,145 +1,391 @@
 # YardDog
 
-YardDog is an open-source deployment automation server written in TypeScript. It deploys immutable release snapshots of
-projects across pipeline stages and environments by running processes on SSH targets, and records every
-release, deployment, step, and masked log output.
+<p>
+  <img src="./docs/images/release-board.png" alt="YardDog — Release board and pipeline rollout matrix" width="1440" style="max-width: 100%;">
+</p>
 
-## Highlights
+**Self-hosted deployment automation and release progression server for SSH and Docker Compose infrastructure.**
 
-- **Git-native configuration:** Declarative JSON configuration (`*.target.json`, `*.package-repository.json`,
-  `*.process.json`, `*.environment.json`, `*.pipeline.json`, `*.project.json`) validated upfront by schema, cross-file
-  referential checks, and the standalone `yarddog-config` CLI.
-- **Immutable release snapshots:** Creating a release pins exact package versions, optional `sha256:…` OCI container
-  manifest digests, and a snapshot of the project's deployment processes and step files so rollbacks and promotions run
-  what was tested.
-- **Pipeline progression & targets:** Enforces stage ordering across environments, filters targets by tag expressions
-  (`allOf`, `anyOf`, `noneOf`), and executes script, Docker Compose (OCI), Maven, NuGet (PackRat), and directory steps over
-  OpenSSH with automatic secret masking.
-- **Authentication & scoped RBAC:** Powered by [BarnOwl](https://github.com/quantgebra/barnowl)
-  (`@quantgebra/barnowl-*`) — local argon2id accounts, OIDC + PKCE providers with group-to-role mapping, `yd_…` API
-  keys, service accounts, and fine-grained `view`, `deploy`, `deploy-to`, `sync-config`, and `admin` permissions.
-- **Web UI, REST API, MCP & GitHub Actions:** Zero-build server-rendered Web UI, JSON REST API, built-in Streamable
-  HTTP Model Context Protocol (`/mcp`) endpoint, downloadable LLM agent skills (`/api/skills.tar.gz`), and composite
-  GitHub Actions for registering releases and syncing Git config repositories via HMAC/Bearer webhooks.
+YardDog turns declarative Git-backed JSON definitions into immutable, digest-pinned release snapshots and promotes them across ordered environment pipelines over standard OpenSSH. Every release, configuration snapshot, step command, masked environment variable, and terminal output stream is recorded in a single lightweight TypeScript server backed by SQLite or PostgreSQL.
 
-## Packages
+<details>
+  <summary><strong>View more screenshots</strong></summary>
+  <br>
+  <p><strong>Deployment execution — masked command, environment variables, and live SSH output</strong></p>
+  <img src="./docs/images/deployment-execution.png" alt="YardDog — Deployment step execution details with masked secrets and stdout" width="100%">
+  <br><br>
+  <p><strong>Immutable release snapshot — pipeline stage gates and SHA-256 digest-pinned packages</strong></p>
+  <img src="./docs/images/release-detail.png" alt="YardDog — Release detail view with stage progression and pinned OCI digest" width="100%">
+  <br><br>
+  <p><strong>Built-in Agent Skills discovery and Streamable HTTP MCP server</strong></p>
+  <img src="./docs/images/llm-tools-mcp.png" alt="YardDog — LLM tools page with Agent Skills discovery and MCP configuration" width="100%">
+</details>
 
-All six workspace packages are published to [npmjs.org](https://www.npmjs.com/) under `@quantgebra/*`:
+<br>
 
-| Package | Directory | CLI Binaries | Purpose |
-| :--- | :--- | :--- | :--- |
-| `@quantgebra/yarddog-config` | [`yarddog-config/`](yarddog-config/README.md) | — | Configuration model, Zod schemas, cross-file readers/validators, and plugin contracts. |
-| `@quantgebra/yarddog-plugins` | [`yarddog-plugins/`](yarddog-plugins/README.md) | — | Built-in step and package repository (`oci`, `maven`, `nuget`, `directory`) plugins. |
-| `@quantgebra/yarddog-config-tool` | [`yarddog-config-tool/`](yarddog-config-tool/README.md) | `yarddog-config` | CLI for validating configuration directories, assigning/checking UUIDs, and renaming entities across references. |
-| `@quantgebra/yarddog-runtime` | [`yarddog-runtime/`](yarddog-runtime/README.md) | — | Deployment and process execution engine, release snapshotter, and SQLite / PostgreSQL MikroORM persistence. |
-| `@quantgebra/yarddog-skills` | [`yarddog-skills/`](yarddog-skills/README.md) | `yarddog-skills` | Official LLM agent skills (`yarddog-config` and `yarddog-server`) plus a standalone installer CLI. |
-| `@quantgebra/yarddog-server` | [`yarddog-server/`](yarddog-server/README.md) | `yarddog-server`, `yarddog-auth` | HTTP server, Web UI, REST API, `/mcp` endpoint, credentials & SSH key management, Git config repository sync, and account recovery CLI. |
+[**Quick Start**](#quick-start) · [**Why YardDog**](#why-yarddog) · [**Features**](#features) · [**AI & MCP**](#ai-and-mcp-integration) · [**Architecture**](#repository-structure) · [**Docker**](#building-docker-images)
 
-Additional components in this repository:
+<p>
+  <a href="./LICENSE">
+    <img src="https://img.shields.io/badge/license-Apache--2.0-blue?logo=apache&logoColor=white" alt="Apache-2.0 License">
+  </a>
+  <img src="https://img.shields.io/badge/TypeScript-5.x%20%7C%206.x-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Node.js-22.13%2B-5FA04E?logo=nodedotjs&logoColor=white" alt="Node.js 22.13+">
+  <img src="https://img.shields.io/badge/database-SQLite%20%7C%20PostgreSQL-4169E1?logo=postgresql&logoColor=white" alt="SQLite or PostgreSQL">
+  <img src="https://img.shields.io/badge/AI-MCP%20%2B%20Skills-7C3AED" alt="MCP and Agent Skills">
+  <img src="https://img.shields.io/badge/status-active-brightgreen" alt="Active status">
+  <img src="https://img.shields.io/badge/self--hosted-Docker-2496ED?logo=docker&logoColor=white" alt="Self-hosted Docker">
+</p>
 
-- [`docker/`](docker/README.md): Hardened container image (`ghcr.io/quantgebra/yarddog-server`) and Docker Compose setup.
-- [`.github/actions/create-release/`](.github/actions/create-release/README.md): Composite GitHub Action (`quantgebra/yarddog/.github/actions/create-release@main`) to register digest-pinned releases and trigger deployments from CI.
-- [`.github/actions/sync-config/`](.github/actions/sync-config/README.md): Composite GitHub Action (`quantgebra/yarddog/.github/actions/sync-config@main`) to trigger a coalesced Git config reload and fail CI on validation errors.
+---
 
-## Quickstart
+## About YardDog
 
-### Validate configuration from the CLI
+YardDog gives engineering teams structured release snapshots, multi-stage environment promotion, and auditable deployment logs for Linux servers and Docker Compose stacks — without adopting Kubernetes control planes, in-cluster CRD operators, external message brokers, HashiCorp Vault/Consul clusters, or dedicated target-side agent daemons.
 
-Run the configuration CLI directly from npm (requires Node.js `>= 22.13.0`):
+YardDog cleanly separates control-plane state from target machines and workstations:
+
+- **On the YardDog server:** A single unprivileged Node.js process (`yarddog-server`) stores release records, content-addressed configuration snapshots, deployment logs, generated SSH keys, explicit `known_hosts` fingerprints, encrypted/owner-only package & environment credentials, and RBAC rules inside one `/data` directory (SQLite by default, or PostgreSQL via `DATABASE_URL`).
+- **On target hosts:** Nothing to install beyond standard OpenSSH (`sshd`) and whatever runtime your steps invoke (such as `docker compose` or `bash`). YardDog uploads each run's confined step scripts into an isolated per-run directory under the target's `workDirectory` and executes them with explicit, secret-masked environment variables.
+- **On developer workstations and CI runners:** The zero-database `@quantgebra/yarddog-config-tool` CLI validates configuration repositories offline before commit, composite GitHub Actions register releases and trigger Git config syncs, and AI coding assistants connect directly to `/mcp` and `/.well-known/agent-skills/index.json`.
+
+Your servers. Immutable releases. Zero target agents.
+
+---
+
+## Who YardDog is for
+
+- **Teams deploying Docker Compose and Linux services** across single-host or multi-host VMs, bare-metal machines, and private clouds who want real release management without running Kubernetes.
+- **Platform and DevOps engineers** replacing fragile CI-only SSH push scripts with auditable release snapshots, promotion gates (`staging` &rarr; `production`), one-click rollbacks, and per-environment RBAC.
+- **Self-hosted polyglot shops** shipping OCI container images alongside Maven or NuGet archives from registries such as GHCR, PackRat, Maven Central, and NuGet.org.
+- **AI-assisted engineering workflows** where coding agents inspect deployment failures, masked step commands, and configuration schemas safely through permission-scoped MCP tools.
+
+**Design sweet spot:** Dozens of services and environments deployed across SSH-reachable Linux hosts where operational simplicity (one container, one `/data` volume, zero target daemons) matters more than elastic thousand-node cluster scheduling.
+
+---
+
+## Why YardDog
+
+- **Immutable release snapshots, not mutable branch pushes:** Creating a release captures exact package versions, optional `sha256:…` OCI manifest digests, and the SHA-256 content-addressed snapshot of the project's process and script files at that moment — so promoting or rolling back a release weeks later runs the exact logic that was tested.
+- **Explicit host trust and secret isolation:** SSH host keys are verified against YardDog's managed `known_hosts` store (`StrictHostKeyChecking=yes`, never TOFU), secrets live on the server rather than in Git, and every secret value is automatically scrubbed (`***`) from stdout, stderr, and recorded step execution metadata.
+- **Graceful partial configuration loading:** A broken JSON file or renamed entity disables only the affected project or target in the UI while healthy projects continue releasing and deploying uninterrupted.
+
+| Approach | Correctness & operational gaps | Performance vs. YardDog |
+| :--- | :--- | :---
+| **Ad-hoc CI SSH scripts** (`appleboy/ssh-action`, shell scripts) | No release history, no promotion gates between staging and production, mutable scripts coupled to `HEAD`, and rollbacks require re-running old CI pipelines that may rebuild different artifacts. | Re-runs full CI workflows (`1–5 min` runner spin-up) just to promote or roll back; YardDog promotes an existing release snapshot immediately in seconds. |
+| **Kubernetes GitOps** (Argo CD, Flux) | Requires a Kubernetes cluster, CRD controllers, and containerizing every workload into Pods/Helm charts — heavy operational overhead for straightforward VM and Docker Compose fleets. | Continuous cluster reconciliation loops and multi-GB control-plane RAM vs. YardDog's single ~100 MB Node + SQLite process that wakes only on release/deploy events. |
+| **Ansible / AWX** | Mutable playbook inventory model rather than immutable versioned release entities; AWX requires PostgreSQL, Redis, receptor mesh, and task runner containers. | Python module bootstrapping over SSH adds multiple round-trips per task (`O(steps × hosts)` module wrappers); YardDog copies confined step files once (`scp -r`) and executes one SSH session per step. |
+| **Enterprise CD platforms** (Octopus Deploy, Spinnaker) | Proprietary licensing or heavyweight multi-service JVM/microservice topologies plus mandatory polling/listening tentacles installed on every target host. | Heavy JVM/tentacle memory footprint on both server and targets vs. zero target-side processes and sub-10 ms local SQLite release board queries. |
+
+### Why YardDog is fast
+
+- **Zero-build server-rendered UI:** Pages render directly from pre-indexed SQLite/PostgreSQL queries and Mustache templates with progressive enhancement (`live.js`) — no multi-megabyte SPA bundle downloads or client waterfall fetches.
+- **Fast release registration (`O(1)` metadata snapshot):** Release creation hashes only the project's referenced config/script blobs (deduplicated in content-addressed storage) and optionally resolves OCI `Docker-Content-Digest` via a single `HEAD` request — never downloading multi-hundred-megabyte artifacts onto the control plane during release creation.
+- **Per-target scoped mutexes:** Independent environments and targets deploy concurrently while conflicting runs against the same target queue deterministically in fixed lock order without deadlocks.
+
+YardDog trades dynamic thousand-node cluster orchestration for deterministic, single-server SSH simplicity that one engineer can deploy, back up, and upgrade in minutes.
+
+### What YardDog is not
+
+- **Not a CI build farm:** Build and test your code in GitHub Actions (or any CI system), publish artifacts to your OCI/Maven/NuGet registry, and hand the resulting version and digest to YardDog to release and deploy.
+- **Not a container scheduler or service mesh:** YardDog orchestrates deployments onto your hosts (for example via `docker compose up -d`); it does not schedule Pods, manage overlay networks, or route ingress traffic.
+- **Not a cron / batch data pipeline runner:** YardDog models software *projects*, *releases*, and *environment promotions*, not recurring ETL batch schedules.
+
+---
+
+## Concepts
+
+| Concept | What it is |
+| :--- | :--- |
+| **Config repository** | A Git repository (synced via webhook or polling) or mounted directory containing declarative `*.<kind>.json` files and confined step scripts. |
+| **Target** (`*.target.json`) | An SSH-reachable machine (`user@host:port`), its remote `workDirectory`, lowercase capability `tags`, and target-specific variables/secrets. |
+| **Package repository** (`*.package-repository.json`) | An artifact source (`oci`, `maven`, `nuget`, or `directory`) from which YardDog lists available package versions, resolves manifest digests, and links out to external registry UIs (PackRat, GHCR, Maven Central, NuGet.org). |
+| **Process & Step** (`*.process.json`) | An ordered list of steps (`script`, `oci-compose`, `maven-get-repo-artifacts`, `nuget-get-repo-artifacts`, `directory-get-package`), each selecting targets via tag filters (`allOf`, `anyOf`, `noneOf`). |
+| **Environment** (`*.environment.json`) | A deployment destination (such as `Stage.Cluster` or `Prod.Cluster`) grouping one or more targets with environment-level variables and `{ "secret": "<name>" }` references. |
+| **Pipeline** (`*.pipeline.json`) | A directed acyclic graph of stage names (`after` dependencies) defining the required promotion order before a release reaches downstream stages. |
+| **Project** (`*.project.json`) | Binds named package aliases, a deployment process, and a pipeline whose stages map to concrete environments. |
+| **Release** | An immutable record pinning a version label, exact package versions (and optional `sha256:…` OCI digests), and the content-addressed snapshot of the project's configuration and scripts. |
+| **Deployment** | One execution of a release's captured deployment process against an environment's targets, recording per-step status, masked `Command & environment` metadata, stdout, and stderr. |
+| **Credential** | A server-held secret stored outside Git under `/data/credentials` — either a `login` (`userName` + `password`/token for package repositories) or a secret `value` injected into target/environment variables. |
+
+---
+
+## Features
+
+### Release & Pipeline Engine
+- **Content-addressed config snapshots:** Captures every `*.project.json`, `*.process.json`, and step script file at release creation time; explicitly warns and requires a reason if an operator overrides a deployment to use current unpinned config files.
+- **OCI digest pinning:** Resolves and pins immutable `sha256:…` manifest digests alongside human-readable image tags so `docker compose` pulls the exact image bytes tested in CI.
+- **DAG promotion gates with audited overrides:** Enforces `after` stage prerequisites automatically while allowing authorized operators to perform out-of-order emergency rollouts when an explicit audit reason is supplied.
+
+### Git-Native Configuration & Offline CLI Tooling
+- **Strict Zod schemas & cross-file validation:** Validates every entity file, tag filter, script path confinement (rejecting symlinks and `..` traversal outside the repo), and cross-reference.
+- **Graceful broken-config isolation:** Invalid or colliding config files appear in a disabled `config error` state in the Web UI without taking down healthy projects or erasing historical deployment names.
+- **`yarddog-config` CLI:** Offline commands to `assign-ids`, `validate`, `regenerate-id`, and `rename` targets, environments, pipelines, processes, package repositories, or projects across every referencing JSON file.
+- **Coalesced webhook & polling sync:** `POST /api/webhooks/config-repositories/:id` verifies GitHub `X-Hub-Signature-256` (`whsec_…`) or `Authorization: Bearer` secrets in constant time and coalesces burst pushes into clean background reloads.
+
+### SSH Security & Step Execution Diagnostics
+- **Managed SSH keys & explicit `known_hosts`:** Generate Ed25519 keys or import existing keys in `/admin/ssh`, scan remote host fingerprints, and trust hosts explicitly without shell access to the YardDog container.
+- **Full `Command & environment` capture:** Every executed step records its target destination, working directory, copy-ready shell invocation, sorted environment variable table (with secrets masked as `***` and badged `secret`), and uploaded script previews alongside `stdout` and `stderr`.
+
+### Identity, SSO & Fine-Grained RBAC
+- **Powered by [BarnOwl](https://github.com/quantgebra/barnowl):** Local Argon2id accounts with one-time invite links, multiple OIDC + PKCE providers (Authentik, Keycloak, Microsoft Entra ID, Auth0, custom), and automatic OIDC group-to-role mapping.
+- **Scoped permissions:** `view`, `deploy` (make releases & deploy a project), `deploy-to` (deploy into an environment), `sync-config`, and `admin` — scoped globally, per config repository, per project, or per environment.
+- **Personal & service-account API keys (`yd_…`):** Create read-only (`view`-capped) or role-scoped bearer keys with optional expiration for CI pipelines and MCP assistants.
+
+### Compact Web UI, REST API & GitHub Actions
+- **High-density Release board (`/board`):** Single-screen rollout matrix with inline inventory chips, single-line system readiness strip, triage filter tabs (`Outdated / Undeployed`, `Failed / Running`, `Up to date`), instant search, `Deploy` / `Promote` / `Redeploy` actions, and direct external links (`↗`) to PackRat, GHCR, Maven Central, and NuGet.org.
+- **Complete JSON REST API (`/api/*`):** Query inventory, register releases, trigger deployments, inspect step logs/execution metadata, and sync config repositories programmatically.
+- **Composite GitHub Actions:** Drop-in `.github/actions/create-release` and `.github/actions/sync-config` actions for CI/CD workflows.
+
+---
+
+## AI and MCP integration
+
+Every YardDog server hosts a stateless **Streamable HTTP** Model Context Protocol endpoint at `/mcp` alongside an **Agent Skills Discovery `0.2.0`** index at `/.well-known/agent-skills/index.json` (and `/.well-known/skills/index.json`).
+
+All MCP tool calls enforce the exact RBAC permissions of the authenticating `yd_…` API key:
+- **Read-only tools (`view` permission):** Inspect projects, pipelines, environments, targets, package versions, releases, deployments, process runs, and secret-masked step stdout/stderr/command metadata.
+- **Write tools:** `create_release` (`deploy` on project), `deploy_release` (`deploy` on project + `deploy-to` on environment), and `sync_config_repository` (`sync-config` on config repository). Use a `view`-ceiling API key whenever you want an AI assistant to diagnose deployments strictly read-only.
+
+### Connecting an MCP client
+
+Create a `yd_…` API key on **`/account/keys`** in the YardDog UI (open **`/llm-tools`** on your running server for pre-filled snippets matching your server's URL), then add YardDog to your MCP client configuration (`.mcp.json`, `~/.claude.json`, or `~/.gemini/config/mcp_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "yarddog": {
+      "type": "http",
+      "url": "https://yarddog.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer yd_your_api_key_here"
+      }
+    }
+  }
+}
+```
+
+Or register it with Claude Code in one command using an owner-only `~/.config/yarddog/credentials.env` file:
 
 ```bash
-npx @quantgebra/yarddog-config-tool assign-ids ./my-config
-npx @quantgebra/yarddog-config-tool validate ./my-config
+mkdir -p ~/.config/yarddog && chmod 700 ~/.config/yarddog
+printf 'YARDDOG_API_KEY=yd_your_api_key_here\n' > ~/.config/yarddog/credentials.env
+chmod 600 ~/.config/yarddog/credentials.env
 
-# Install the official YardDog LLM agent skills into ~/.agents/skills:
+(
+  . ~/.config/yarddog/credentials.env
+  claude mcp add --transport http yarddog https://yarddog.example.com/mcp \
+    --header "Authorization: Bearer ${YARDDOG_API_KEY}"
+)
+```
+
+| Header / Variable | Required | Description |
+| :--- | :--- | :--- |
+| `Authorization: Bearer yd_…` | Yes (when auth enabled) | Personal or service-account API key minted on `/account/keys`. |
+| `YARDDOG_API_KEY` | Recommended | Environment variable referenced by CLI helpers and clients supporting `bearerTokenEnvVar` (such as Kimi Code). |
+
+### Installing bundled agent skills
+
+YardDog ships two official agent skills (`yarddog-config` for authoring/validating config repositories and `yarddog-server` for operating/automating the server). Install them directly from your running YardDog server so the schemas match its exact version:
+
+```bash
+# Discover, verify SHA-256 digests, and install globally for your detected coding agents:
+npx skills add https://yarddog.example.com -g
+
+# Or install into the current repository (pins digests in skills-lock.json):
+npx skills add https://yarddog.example.com
+
+# Refresh installed skills after upgrading YardDog:
+npx skills update -g
+```
+
+You can also install the published skills offline from npm without a running server:
+
+```bash
 npx @quantgebra/yarddog-skills install
 ```
 
-### Run the server with Docker Compose
+---
 
-See [`docker/README.md`](docker/README.md) for production setup, volume ownership (`YARDDOG_UID`/`YARDDOG_GID`,
-defaulting to `10001:10001`), and reverse-proxy settings:
+## Quick Start
+
+### 1. Start the YardDog server with Docker Compose
 
 ```bash
-cd docker
+git clone https://github.com/quantgebra/yarddog.git
+cd yarddog/docker
+
+# On Linux, create the persistent data directory owned by default UID:GID 10001:10001:
+sudo install -d -o 10001 -g 10001 -m 750 data
+
+YARDDOG_IMAGE=ghcr.io/quantgebra/yarddog-server:latest docker compose pull
 YARDDOG_IMAGE=ghcr.io/quantgebra/yarddog-server:latest docker compose up -d
-docker compose logs yarddog   # prints the one-time bootstrap invite link for the initial admin account
 ```
 
-### Run the server via npm
+> **First-administrator bootstrap:** On initial startup with an empty database, YardDog creates the `admin` account and prints a one-time invitation path in `docker compose logs yarddog`. Open that link in your browser to set the administrator password. (For local plain-HTTP evaluation without a TLS reverse proxy, add `YARDDOG_ALLOW_INSECURE_HTTP=true` to `docker/.env` before starting.)
+
+### 2. Author and validate a deployment configuration repository
+
+Create a Git repository containing your targets, package repository, environment, pipeline, process, and project definitions, then assign stable UUIDs and validate offline with `@quantgebra/yarddog-config-tool`:
 
 ```bash
-npm install -g @quantgebra/yarddog-server
-YARDDOG_DATA=./yarddog-data YARDDOG_PORT=8420 yarddog-server
+npx @quantgebra/yarddog-config-tool assign-ids ./deploy-config
+npx @quantgebra/yarddog-config-tool validate ./deploy-config
 ```
 
-For local account recovery against the server's data directory:
+### 3. Connect configuration, SSH host trust, and credentials
 
-```bash
-YARDDOG_DATA=./yarddog-data yarddog-auth help
+1. Log in to the YardDog Web UI (`http://localhost:8420` or your HTTPS reverse-proxy URL).
+2. Open **SSH** (`/admin/ssh`) to generate an SSH key (add its public key to `authorized_keys` on your target hosts) and scan/trust each target host's fingerprint.
+3. Open **Credentials** (`/admin/credentials`) to add any referenced package-repository logins or environment secrets.
+4. Open **Config repositories** (`/config`) and add your Git configuration repository (copying the generated webhook URL and `whsec_…` secret into your Git hosting webhook settings).
+
+### 4. Register a release and deploy from CI (or the Web UI)
+
+Create a service account and `yd_…` API key on **API keys** (`/account/keys`), then register digest-pinned releases and optionally trigger immediate deployment from GitHub Actions:
+
+```yaml
+- name: Register release in YardDog
+  uses: quantgebra/yarddog/.github/actions/create-release@main
+  with:
+    yarddog-url: ${{ secrets.YARDDOG_URL }}
+    api-key: ${{ secrets.YARDDOG_API_KEY }}
+    project: Billing API
+    packages: app=${{ steps.meta.outputs.version }}
+    digests: app=${{ steps.build.outputs.digest }}
+    deploy-to: Stage.Cluster
 ```
 
-## Workspace Development
+Open **Release board** (`/board`) to watch live step output and promote the verified release to production with one click.
 
-Install all workspace dependencies from the repository root (requires Node.js `>= 22.13.0` and `pnpm` via Corepack):
+---
+
+## Configuration
+
+### Server configuration
+
+`yarddog-server` reads operational settings from environment variables (or `docker/.env` when using Docker Compose) and stores all dynamic configuration (config repositories, OIDC providers, RBAC rules, SSH keys, and credentials) inside `YARDDOG_DATA`.
+
+Minimal `docker/.env` example behind an HTTPS reverse proxy:
+
+```dotenv
+YARDDOG_IMAGE=ghcr.io/quantgebra/yarddog-server:latest
+YARDDOG_HOST_PORT=8420
+YARDDOG_UID=10001
+YARDDOG_GID=10001
+YARDDOG_TRUST_PROXY=1
+# Optional: use PostgreSQL instead of /data/yarddog.sqlite
+# DATABASE_URL=postgresql://yarddog:secret@postgres.example.com:5432/yarddog
+```
+
+| Variable | Required | Description |
+| :--- | :--- | :--- |
+| `YARDDOG_DATA` | No | Root directory for all persistent server state (`yarddog.sqlite`, `config-snapshots/`, `logs/`, `ssh/`, `git/`, `credentials/`). Defaults to `./yarddog-data` (`/data` in Docker). |
+| `DATABASE_URL` / `YARDDOG_DATABASE_URL` | No | Optional `postgres://` or `postgresql://` connection URL (`YARDDOG_DATABASE_URL` takes precedence when both are set). When unset, YardDog uses SQLite at `<YARDDOG_DATA>/yarddog.sqlite`. |
+| `YARDDOG_HOST` | No | Bind address for the HTTP server. Defaults to `127.0.0.1` (`0.0.0.0` inside the Docker image). |
+| `YARDDOG_PORT` | No | TCP port for the HTTP server (`0`–`65535`). Defaults to `8420`. |
+| `YARDDOG_TRUST_PROXY` | No | Express reverse-proxy trust setting for `X-Forwarded-For` / `X-Forwarded-Proto` (`false` by default; set `"1"`, `"loopback"`, or proxy CIDR ranges behind Nginx/Caddy/Traefik). |
+| `YARDDOG_ALLOW_INSECURE_HTTP` | No | Set `"true"` only for local plain-HTTP evaluation so session cookies omit the `Secure` attribute. Defaults to `false`. |
+| `YARDDOG_UID` / `YARDDOG_GID` | No (Docker) | Host `UID` and `GID` used by `docker/compose.yaml` to run the unprivileged container (defaults to `10001` / `10001`). |
+| `YARDDOG_HOST_PORT` | No (Docker) | Host loopback port published by `docker/compose.yaml` (`127.0.0.1:${YARDDOG_HOST_PORT}:8420`, defaults to `8420`). |
+
+### Client configuration
+
+CLI tools (`yarddog-config`, `yarddog-skills`), MCP clients, and CI actions run independently of the server database:
+
+| Variable / File | Component | Description |
+| :--- | :--- | :--- |
+| `~/.config/yarddog/credentials.env` | Workstation CLI & MCP | Conventional `0600` file holding `YARDDOG_API_KEY=yd_…` so commands never expose tokens in shell history. |
+| `yarddog-url` / `api-key` | `.github/actions/create-release` | Base server URL (`https://yarddog.example.com`) and `yd_…` API key with `deploy` (and `deploy-to` when auto-deploying). |
+| `yarddog-url` / `repository` / `webhook-secret` | `.github/actions/sync-config` | Triggers a synchronous Git config reload using either the repository's `whsec_…` webhook secret or an `api-key` with `sync-config`. |
+
+---
+
+## Repository Structure
+
+```text
+yarddog/
+├── yarddog-config/         # Shared configuration model, Zod schemas, cross-file readers, and plugin contracts
+├── yarddog-plugins/        # Built-in step (script, oci-compose, maven, nuget, directory) & package-repo plugins
+├── yarddog-config-tool/    # Offline CLI (`yarddog-config`) to validate configs, assign UUIDs, and rename entities
+├── yarddog-runtime/        # Automation & deployment engine, release snapshots, SSH executor, MikroORM persistence
+├── yarddog-skills/         # Official LLM agent skills (`yarddog-config`, `yarddog-server`) and installer CLI
+├── yarddog-server/         # Express HTTP server, server-rendered Web UI, REST API, `/mcp`, and `yarddog-auth` CLI
+├── docker/                 # Hardened non-root Dockerfile (`libnss-wrapper`), entrypoint, healthcheck, compose.yaml
+├── scripts/                # Build import rewriter and CI-only npm provenance publisher
+├── docs/                   # OIDC setup guide and documentation screenshots
+└── .github/
+    ├── actions/            # Composite GitHub Actions (`create-release` and `sync-config`)
+    └── workflows/          # Automated SQLite + PostgreSQL 16 verification, npm provenance, and GHCR builds
+```
+
+### Main packages
+
+All six workspace packages are published to [npmjs.org](https://www.npmjs.com/) under `@quantgebra/*` with strictly one-way architectural dependencies enforced in CI by [`.dependency-cruiser.cjs`](./.dependency-cruiser.cjs):
+
+| Directory | Published Package | CLI Binaries | Purpose |
+| :--- | :--- | :--- | :--- |
+| [`yarddog-config/`](./yarddog-config/README.md) | `@quantgebra/yarddog-config` | — | Declarative configuration model, Zod v4 schemas, broken-file isolation, and plugin contracts. |
+| [`yarddog-plugins/`](./yarddog-plugins/README.md) | `@quantgebra/yarddog-plugins` | — | Built-in package repository (`oci`, `maven`, `nuget`, `directory`) and deployment step plugins. |
+| [`yarddog-config-tool/`](./yarddog-config-tool/README.md) | `@quantgebra/yarddog-config-tool` | `yarddog-config` | Standalone CLI for validating config directories, assigning/regenerating UUIDs, and safe entity renames. |
+| [`yarddog-runtime/`](./yarddog-runtime/README.md) | `@quantgebra/yarddog-runtime` | — | Generic `AutomationServer`, `ProcessRunner`, release snapshotter, OpenSSH executor, and SQLite/PostgreSQL records. |
+| [`yarddog-skills/`](./yarddog-skills/README.md) | `@quantgebra/yarddog-skills` | `yarddog-skills` | Version-matched `SKILL.md` runbooks and reference guides plus an offline installer CLI. |
+| [`yarddog-server/`](./yarddog-server/README.md) | `@quantgebra/yarddog-server` | `yarddog-server`, `yarddog-auth` | HTTP server, Web UI, REST API, Streamable HTTP `/mcp` server, SSH/credential services, and account recovery CLI. |
+
+---
+
+## Technology Stack
+
+- **Language & Runtime:** TypeScript 6 (`strict` mode, native ESM) on Node.js `>= 22.13.0` (Node 24 LTS in Docker and CI), executed in containers via `tsx`.
+- **Schema Validation:** [Zod v4](https://zod.dev/) for strict configuration file parsing, API payload validation, and MCP tool input schemas.
+- **Persistence:** [MikroORM v7](https://mikro-orm.io/) supporting both embedded **SQLite** (zero-config single-file default) and **PostgreSQL 16+**.
+- **Authentication & RBAC:** [`@quantgebra/barnowl-*`](https://github.com/quantgebra/barnowl) providing Argon2id local credentials, OpenID Connect + PKCE (`openid-client`), `yd_…` API keys, CSRF protection, and hierarchical grant rules.
+- **HTTP & Web UI:** Express 5 with strict Content-Security-Policy (`script-src 'self'`), server-rendered Mustache views, and zero-build progressive enhancement.
+- **Remote Execution & Git:** System `openssh-client` (`ssh`, `scp`, `ssh-keygen`, `ssh-keyscan`) and `git` invoked without shell interpolation, plus `async-mutex` for deadlock-free per-target lock ordering.
+- **Container Hardening:** Debian Bookworm Slim with `tini`, `libnss-wrapper` for arbitrary deployment-time non-root `UID:GID` mapping, dropped Linux capabilities (`cap_drop: ALL`), and read-only root filesystem support.
+- **Architecture & Testing:** [Vitest](https://vitest.dev/) behavior suites and [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) boundary enforcement.
+
+---
+
+## Local Development
+
+Prerequisites: **Node.js `>= 22.13.0`**, **pnpm `10.x`** (via Corepack), **Git**, and **OpenSSH client**.
 
 ```bash
+git clone https://github.com/quantgebra/yarddog.git
+cd yarddog
 corepack enable
 pnpm install
 ```
 
-Common workspace commands:
+Run static checks, behavior tests, builds, and local CLIs from the repository root:
 
 ```bash
-pnpm run check          # TypeScript typecheck (tsc --noEmit) + dependency-cruiser layer & cycle rules
-pnpm test               # Run all Vitest behavior suites (SQLite in-memory; set TEST_DATABASE_URL for PostgreSQL)
-pnpm run build          # Compile dist/ JavaScript and .d.ts declarations for all 6 packages
+# TypeScript typecheck + dependency-cruiser layer and cycle verification:
+pnpm run check
+
+# Run all 78 Vitest behavior suites against in-memory SQLite:
+pnpm test
+
+# Run the full behavior suite against PostgreSQL (optional):
+TEST_DATABASE_URL=postgresql://yarddog:password@127.0.0.1:5432/yarddog_test pnpm test
+
+# Compile dist/ JavaScript and .d.ts declarations for all 6 packages:
+pnpm run build
+
+# Run workspace CLIs directly from TypeScript source:
 pnpm run config-tool -- validate yarddog-config/tests/fixtures/config
-pnpm run auth-tool -- help
 pnpm run skills-tool -- list
+pnpm run auth-tool -- help
+
+# Start a local development server on http://127.0.0.1:8420:
+YARDDOG_ALLOW_INSECURE_HTTP=true pnpm run daemon
 ```
 
-## Code Layout
-
-The workspace separates the **engine** from the **product**:
-
-- **Engine:** `yarddog-config` (the model of what is configured), `yarddog-plugins` (the shipped implementations of its
-  contracts), and `yarddog-runtime` (what runs a configuration and keeps the records).
-- **Product:** `yarddog-server` (authentication via `@quantgebra/barnowl-*`, RBAC, credentials, SSH keys, config
-  repositories, Web UI, REST API, and MCP) and `yarddog-config-tool` (authoring and validation CLI).
-
-Dependencies point strictly one way (enforced in CI by [`.dependency-cruiser.cjs`](.dependency-cruiser.cjs)):
-`yarddog-plugins` and `yarddog-runtime` depend on `yarddog-config` and not on each other; `yarddog-server` depends on
-`yarddog-runtime` and `yarddog-config` (and discovers plugins by directory at runtime); `yarddog-config-tool` depends on
-`yarddog-config` and `yarddog-plugins`. Nothing in the engine imports from the product.
-
-```text
-yarddog-config/        shared configuration model, schemas, and plugin contracts
-yarddog-plugins/       built-in step and package-repository plugins
-yarddog-runtime/       deployment & process execution engine and persistence
-yarddog-skills/        official LLM agent skills (yarddog-config, yarddog-server) and installer CLI
-yarddog-server/        HTTP server, Web UI, REST API, MCP server, and auth CLI
-yarddog-config-tool/   CLI for validating config repositories and managing entity IDs
-docker/                container image (Dockerfile) and Docker Compose templates
-.github/actions/       reusable GitHub Actions for release creation and config syncing
-```
-
-Each package keeps its behavior suites, fixtures (`tests/fixtures`), and helpers (`tests/support`) in a `tests/`
-directory alongside `src/`. A test lives in the lowest package that can see everything it exercises.
-
-## Dependency Metrics & Architecture Graphs
-
-Dependency rules and coupling reports use [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) (rendering
-SVG graphs also requires Graphviz, e.g. `brew install graphviz`). Output goes to `reports/` (git-ignored):
+To generate an interactive HTML module dependency graph (requires Graphviz `dot`, e.g. `brew install graphviz`):
 
 ```bash
 mkdir -p reports
-
-# Check architectural boundaries and circular dependencies:
-pnpm exec depcruise \
-  yarddog-config/src yarddog-plugins/src yarddog-config-tool/src yarddog-runtime/src yarddog-skills/src yarddog-server/src
-
-# Module-level dependency graph:
 pnpm exec depcruise \
   yarddog-config-tool/src yarddog-config/src yarddog-plugins/src yarddog-runtime/src yarddog-skills/src yarddog-server/src \
   --include-only "^(yarddog-config-tool|yarddog-config|yarddog-plugins|yarddog-runtime|yarddog-skills|yarddog-server)/src" \
@@ -149,24 +395,114 @@ pnpm exec depcruise \
   | dot -T svg | pnpm exec depcruise-wrap-stream-in-html > reports/deps-modules.html
 ```
 
-## CI Publishing
+---
 
-Packages and container images are published **exclusively by GitHub Actions** — local workstation publishing is blocked:
+## Building Docker Images
 
-- **npm (`https://registry.npmjs.org/`):** [`.github/workflows/ci-and-publish.yaml`](.github/workflows/ci-and-publish.yaml)
-  runs `pnpm run check`, `pnpm test`, and `pnpm run build`, then invokes
-  [`scripts/ci-publish-npm.mjs`](scripts/ci-publish-npm.mjs) with npm `--provenance` attestations:
-  - Pushes to `main` publish `${version}-dev.${revCount}.g${shortSha}` under `--tag dev`.
-  - Prerelease git tags (`vX.Y.Z-beta.1`, `vX.Y.Z-rc.1`) publish under the matching dist-tag (`beta`, `rc`).
-  - Release git tags (`vX.Y.Z`) publish under `--tag latest`.
-- **GHCR (`ghcr.io/quantgebra/yarddog-server`):** [`.github/workflows/container.yaml`](.github/workflows/container.yaml)
-  builds and pushes the hardened server container image with stamped build metadata.
+Build the production image from the repository root (the build context includes all six workspace packages):
 
-## Contributing & Security
+```bash
+docker build -f docker/Dockerfile -t yarddog-server:local .
+docker images yarddog-server:local
+```
 
-- Contribution guidelines and code conventions: [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
-- Vulnerability reporting: [SECURITY.md](SECURITY.md).
+Run the image directly with an arbitrary host `UID:GID`, read-only root filesystem, and dropped capabilities (or use [`docker/compose.yaml`](./docker/compose.yaml)):
 
-## License
+```bash
+mkdir -p ./yarddog-data
 
-Apache-2.0 — see [LICENSE](LICENSE).
+docker run -d \
+  --name yarddog \
+  --user "$(id -u):$(id -g)" \
+  --read-only \
+  --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --cap-drop ALL \
+  --security-opt no-new-privileges:true \
+  -p 127.0.0.1:8420:8420 \
+  -e YARDDOG_ALLOW_INSECURE_HTTP=true \
+  -v "$PWD/yarddog-data:/data" \
+  yarddog-server:local
+```
+
+Verify container health:
+
+```bash
+curl -fsS http://127.0.0.1:8420/api/health
+```
+
+See [`docker/README.md`](./docker/README.md) for reverse-proxy setup, Linux volume ownership, and operational maintenance.
+
+---
+
+## Versioning
+
+All six `@quantgebra/yarddog-*` npm packages and the `ghcr.io/quantgebra/yarddog-server` container image share a single synchronized [Semantic Versioning](https://semver.org/) version number stamped across the monorepo:
+
+- **Main branch builds:** Every push to `main` passing SQLite and PostgreSQL CI publishes `${version}-dev.<revCount>.g<shortSha>` to npm under the `dev` dist-tag (with npm `--provenance` attestations) and pushes matching container tags to GHCR.
+- **Prereleases & releases:** Git tags `vX.Y.Z-beta.N` / `vX.Y.Z-rc.N` publish under the matching dist-tag, and `vX.Y.Z` tags publish under `latest`. Local workstation publishing is disabled by policy.
+
+---
+
+## Project Status
+
+YardDog is in **active development (`0.1.x`)** and runs production self-hosted deployments.
+
+- While on `0.1.x`, minor releases may refine configuration schemas or internal APIs; review release notes before upgrading.
+- Database schema updates apply automatically at server startup for both SQLite and PostgreSQL. Always back up your `YARDDOG_DATA` (`/data`) directory — which holds `yarddog.sqlite`, `credentials/`, `ssh/`, `git/`, `config-snapshots/`, and `logs/` — before upgrading.
+
+---
+
+## Roadmap
+
+* [x] Declarative JSON configuration model (`target`, `package-repository`, `process`, `environment`, `pipeline`, `project`) and `yarddog-config` CLI
+* [x] Content-addressed release snapshots and `sha256:…` OCI manifest digest pinning
+* [x] OpenSSH target execution with managed keys, explicit `known_hosts` trust, and secret-masked logs + `Command & environment` capture
+* [x] Built-in OCI Docker Compose, Maven, NuGet (PackRat & NuGet.org), directory, and confined script plugins with external registry deep links
+* [x] Local Argon2id auth, OIDC + PKCE SSO, group-to-role mapping, `yd_…` API keys, and scoped RBAC via BarnOwl
+* [x] Compact Release board UI, REST API, Streamable HTTP `/mcp` server, and `/.well-known/agent-skills/index.json` discovery
+* [x] Hardened rootless Docker image with deployment-time `YARDDOG_UID` / `YARDDOG_GID` (`libnss-wrapper`) support
+* [ ] Outbound lifecycle event webhooks for deployment notifications and centralized alerting integrations
+* [ ] Scheduled log and unused snapshot retention policies
+* [ ] Optional pull-based remote worker target executor alongside push-over-SSH targets
+
+---
+
+## Contributing
+
+YardDog follows an **open-source, not open-contribution** model:
+
+- The full source code is freely available under the [Apache License 2.0](./LICENSE), while all code changes are authored and maintained in-house (no external pull requests and no CLA overhead).
+- Community feedback is warmly encouraged through **[GitHub Issues](https://github.com/quantgebra/yarddog/issues)** — including bug reports (with YardDog version, OS/database backend, and minimal reproduction steps), edge cases, operational feedback, and feature requests describing the deployment workflow or problem you are solving.
+- Please note that external pull requests are not accepted, so please open an issue to discuss ideas or bugs rather than spending time preparing unsolicited code changes.
+
+---
+
+## Licensing
+
+YardDog is licensed under the **Apache License, Version 2.0**. You may freely use, modify, and distribute this software, including in commercial and internal production environments, subject to the terms of the license. See [`LICENSE`](./LICENSE) for the full text.
+
+---
+
+## Security
+
+**Please do not report security vulnerabilities in public GitHub issues.** Report suspected vulnerabilities privately through [GitHub Private Vulnerability Reporting](https://github.com/quantgebra/yarddog/security/advisories/new) as detailed in [`SECURITY.md`](./SECURITY.md).
+
+Production hardening checklist:
+
+- **Terminate TLS (`https://`)** at a reverse proxy in front of YardDog, leave `YARDDOG_ALLOW_INSECURE_HTTP` unset (`false`), and set `YARDDOG_TRUST_PROXY` to your proxy hop count or CIDR range.
+- **Run unprivileged:** Keep the container non-root (`YARDDOG_UID` / `YARDDOG_GID`, read-only rootfs, `cap_drop: ALL`, `no-new-privileges`) with `0750` permissions on `/data`.
+- **Verify SSH host keys:** Always verify target fingerprints out-of-band before trusting hosts in `/admin/ssh`.
+- **Scope automation tokens:** Mint dedicated service accounts with `view`-only keys for read-only MCP troubleshooting, role-scoped `yd_…` keys for CI release registration, and per-repository `whsec_…` secrets for Git webhooks rather than sharing administrator keys.
+- **Back up `/data` encrypted at rest:** `/data` contains your database, generated SSH private keys, Git tokens, and package/environment credentials.
+
+---
+
+## Links
+
+- **Repository & Issues:** [github.com/quantgebra/yarddog](https://github.com/quantgebra/yarddog)
+- **npm Packages:** [`@quantgebra/yarddog-server`](https://www.npmjs.com/package/@quantgebra/yarddog-server) · [`@quantgebra/yarddog-config-tool`](https://www.npmjs.com/package/@quantgebra/yarddog-config-tool) · [`@quantgebra/yarddog-skills`](https://www.npmjs.com/package/@quantgebra/yarddog-skills) · [`@quantgebra/yarddog-config`](https://www.npmjs.com/package/@quantgebra/yarddog-config) · [`@quantgebra/yarddog-plugins`](https://www.npmjs.com/package/@quantgebra/yarddog-plugins) · [`@quantgebra/yarddog-runtime`](https://www.npmjs.com/package/@quantgebra/yarddog-runtime)
+- **Container Image:** [`ghcr.io/quantgebra/yarddog-server`](https://github.com/quantgebra/yarddog/pkgs/container/yarddog-server)
+- **Documentation:** [Docker Deployment Guide](./docker/README.md) · [Authentik OIDC Guide](./docs/authentik-oidc.md) · [Create Release GitHub Action](./.github/actions/create-release/README.md) · [Sync Config GitHub Action](./.github/actions/sync-config/README.md)
+- **Related Projects:** [PackRat](https://github.com/quantgebra/packrat) (self-hosted Maven, npm, NuGet, PyPI, OCI & generic artifact repository) · [BarnOwl](https://github.com/quantgebra/barnowl) (authentication, OIDC, API keys & RBAC toolkit)
+
+Copyright &copy; Quantgebra. Licensed under Apache-2.0.
