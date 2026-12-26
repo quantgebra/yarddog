@@ -1,31 +1,60 @@
-# YardDog
+<h1 align="center">YardDog</h1>
 
-<p>
-  <img src="./docs/images/release-board.png" alt="YardDog — Release board and pipeline rollout matrix" width="1440" style="max-width: 100%;">
+<p align="center">
+  <strong>Self-hosted deployment automation and release progression server for SSH and Docker Compose infrastructure.</strong>
 </p>
 
-**Self-hosted deployment automation and release progression server for SSH and Docker Compose infrastructure.**
+<p align="center">
+  <img src="./docs/images/release-board-matrix.png" alt="YardDog — Release board and pipeline rollout matrix" width="1440" style="max-width: 100%;">
+</p>
 
-YardDog turns declarative Git-backed JSON definitions into immutable, digest-pinned release snapshots and promotes them across ordered environment pipelines over standard OpenSSH. Every release, configuration snapshot, step command, masked environment variable, and terminal output stream is recorded in a single lightweight TypeScript server backed by SQLite or PostgreSQL.
+<p align="center">
+  YardDog turns declarative Git-backed JSON definitions into immutable, digest-pinned release snapshots and promotes them across ordered environment pipelines over standard OpenSSH. Every release, configuration snapshot, step command, masked environment variable, and terminal output stream is recorded in a single lightweight TypeScript server backed by SQLite or PostgreSQL.
+</p>
 
-<details>
-  <summary><strong>View more screenshots</strong></summary>
-  <br>
-  <p><strong>Deployment execution — masked command, environment variables, and live SSH output</strong></p>
-  <img src="./docs/images/deployment-execution.png" alt="YardDog — Deployment step execution details with masked secrets and stdout" width="100%">
-  <br><br>
-  <p><strong>Immutable release snapshot — pipeline stage gates and SHA-256 digest-pinned packages</strong></p>
-  <img src="./docs/images/release-detail.png" alt="YardDog — Release detail view with stage progression and pinned OCI digest" width="100%">
-  <br><br>
-  <p><strong>Built-in Agent Skills discovery and Streamable HTTP MCP server</strong></p>
-  <img src="./docs/images/llm-tools-mcp.png" alt="YardDog — LLM tools page with Agent Skills discovery and MCP configuration" width="100%">
-</details>
+<p align="center">
+  <a href="#about-yarddog"><strong>About YardDog</strong></a>
+  ·
+  <a href="#who-yarddog-is-for"><strong>Who YardDog is for</strong></a>
+  ·
+  <a href="#why-yarddog"><strong>Why YardDog</strong></a>
+  ·
+  <a href="#concepts"><strong>Concepts</strong></a>
+  ·
+  <a href="#features"><strong>Features</strong></a>
+  ·
+  <a href="#view-more-screenshots"><strong>View more screenshots</strong></a>
+  ·
+  <a href="#ai-and-mcp-integration"><strong>AI and MCP integration</strong></a>
+  ·
+  <a href="#quick-start"><strong>Quick Start</strong></a>
+  ·
+  <a href="#configuration"><strong>Configuration</strong></a>
+  ·
+  <a href="#repository-structure"><strong>Repository Structure</strong></a>
+  ·
+  <a href="#technology-stack"><strong>Technology Stack</strong></a>
+  ·
+  <a href="#local-development"><strong>Local Development</strong></a>
+  ·
+  <a href="#building-docker-images"><strong>Building Docker Images</strong></a>
+  ·
+  <a href="#versioning"><strong>Versioning</strong></a>
+  ·
+  <a href="#project-status"><strong>Project Status</strong></a>
+  ·
+  <a href="#roadmap"><strong>Roadmap</strong></a>
+  ·
+  <a href="#contributing"><strong>Contributing</strong></a>
+  ·
+  <a href="#licensing"><strong>Licensing</strong></a>
+  ·
+  <a href="#security"><strong>Security</strong></a>
+  ·
+  <a href="#links"><strong>Links</strong></a>
+</p>
 
-<br>
-
-[**Quick Start**](#quick-start) · [**Why YardDog**](#why-yarddog) · [**Features**](#features) · [**AI & MCP**](#ai-and-mcp-integration) · [**Architecture**](#repository-structure) · [**Docker**](#building-docker-images)
-
-<p>
+<p align="center">
   <a href="./LICENSE">
     <img src="https://img.shields.io/badge/license-Apache--2.0-blue?logo=apache&logoColor=white" alt="Apache-2.0 License">
   </a>
@@ -136,6 +165,17 @@ YardDog trades dynamic thousand-node cluster orchestration for deterministic, si
 - **High-density Release board (`/board`):** Single-screen rollout matrix with inline inventory chips, single-line system readiness strip, triage filter tabs (`Outdated / Undeployed`, `Failed / Running`, `Up to date`), instant search, `Deploy` / `Promote` / `Redeploy` actions, and direct external links (`↗`) to PackRat, GHCR, Maven Central, and NuGet.org.
 - **Complete JSON REST API (`/api/*`):** Query inventory, register releases, trigger deployments, inspect step logs/execution metadata, and sync config repositories programmatically.
 - **Composite GitHub Actions:** Drop-in `.github/actions/create-release` and `.github/actions/sync-config` actions for CI/CD workflows.
+
+---
+
+## View more screenshots
+
+Explore the full high-DPI product walkthrough in [docs/screenshots.md](docs/screenshots.md):
+
+- [Release board and pipeline rollout matrix](docs/screenshots.md#release-board) — multi-stage and single-stage project rollouts, triage filters, system readiness strip, and external registry links.
+- [Deployment execution and secret-masked command diagnostics](docs/screenshots.md#deployment-execution) — remote SSH command, `***`-masked environment variables, uploaded script preview, and live `stdout`.
+- [Immutable release snapshot and digest-pinned packages](docs/screenshots.md#release-snapshot) — ordered stage gates, `sha256:…` OCI manifest digests, and captured configuration snapshots.
+- [Built-in Agent Skills discovery and Streamable HTTP MCP server](docs/screenshots.md#ai-mcp-tools) — `/.well-known/agent-skills/index.json` (`npx skills add`) and `/mcp` client setup.
 
 ---
 
@@ -502,7 +542,7 @@ Production hardening checklist:
 - **Repository & Issues:** [github.com/quantgebra/yarddog](https://github.com/quantgebra/yarddog)
 - **npm Packages:** [`@quantgebra/yarddog-server`](https://www.npmjs.com/package/@quantgebra/yarddog-server) · [`@quantgebra/yarddog-config-tool`](https://www.npmjs.com/package/@quantgebra/yarddog-config-tool) · [`@quantgebra/yarddog-skills`](https://www.npmjs.com/package/@quantgebra/yarddog-skills) · [`@quantgebra/yarddog-config`](https://www.npmjs.com/package/@quantgebra/yarddog-config) · [`@quantgebra/yarddog-plugins`](https://www.npmjs.com/package/@quantgebra/yarddog-plugins) · [`@quantgebra/yarddog-runtime`](https://www.npmjs.com/package/@quantgebra/yarddog-runtime)
 - **Container Image:** [`ghcr.io/quantgebra/yarddog-server`](https://github.com/quantgebra/yarddog/pkgs/container/yarddog-server)
-- **Documentation:** [Docker Deployment Guide](./docker/README.md) · [Authentik OIDC Guide](./docs/authentik-oidc.md) · [Create Release GitHub Action](./.github/actions/create-release/README.md) · [Sync Config GitHub Action](./.github/actions/sync-config/README.md)
+- **Documentation:** [Screenshot Gallery](docs/screenshots.md) · [Docker Deployment Guide](./docker/README.md) · [Authentik OIDC Guide](./docs/authentik-oidc.md) · [Create Release GitHub Action](./.github/actions/create-release/README.md) · [Sync Config GitHub Action](./.github/actions/sync-config/README.md)
 - **Related Projects:** [PackRat](https://github.com/quantgebra/packrat) (self-hosted Maven, npm, NuGet, PyPI, OCI & generic artifact repository) · [BarnOwl](https://github.com/quantgebra/barnowl) (authentication, OIDC, API keys & RBAC toolkit)
 
 Copyright &copy; Quantgebra. Licensed under Apache-2.0.
