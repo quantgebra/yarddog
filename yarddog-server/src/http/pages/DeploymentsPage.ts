@@ -63,6 +63,9 @@ type DeploymentListModel = {
 type DeploymentModel = {
     id: string;
     status: RunStatus;
+    statusTitle: string;
+    stepCount: number;
+    successfulStepCount: number;
     project: ReferenceView;
     release: ReleaseView | null;
     releaseId: string;
@@ -250,9 +253,23 @@ export class DeploymentsPage extends PageResource {
                 steps = await runViewsModule.describeSteps(run, foundDeployment.steps);
             }
 
+            let statusTitle: string = "Deployment queued";
+            if (deployment.status === "running") {
+                statusTitle = "Deployment in progress";
+            }
+            else if (deployment.status === "success") {
+                statusTitle = "All steps completed successfully";
+            }
+            else if (deployment.status === "failure") {
+                statusTitle = "Deployment failed";
+            }
+
             const model: DeploymentModel = {
                 id: deployment.id,
                 status: deployment.status,
+                statusTitle,
+                stepCount: steps.length,
+                successfulStepCount: steps.filter((step) => step.status === "success").length,
                 project: this.projectOf(deployment.projectId, deployment.projectName),
                 release: foundDeployment.release,
                 releaseId: deployment.releaseId,

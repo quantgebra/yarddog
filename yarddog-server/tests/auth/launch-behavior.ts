@@ -354,7 +354,9 @@ async function deployingFromTheReleasePageStartsAtOnceAndGoesOnInTheBackground(w
 
     // the release page shows pipeline status and links to the dedicated deploy page without an inline deploy form
     assert.match(page.text, /waits for a successful deployment to dev/);
-    assert.match(page.text, new RegExp(`href="/releases/${releaseId}/deploy"`));
+    assert.match(page.text, /class="next-step"/);
+    assert.match(page.text, /Deploy to Dev/);
+    assert.match(page.text, new RegExp(`href="/releases/${releaseId}/deploy\\?environmentId=`));
     assert.doesNotMatch(page.text, /<form method="post" action="\/releases\/[^"]+\/deployments"/);
     assert.doesNotMatch(page.text, /The project's files have changed since/);
 
@@ -381,7 +383,9 @@ async function deployingFromTheReleasePageStartsAtOnceAndGoesOnInTheBackground(w
 
     const goingAnswer: Answer = await world.dev.get(`/deployments/${deploymentId}`);
 
-    assert.match(goingAnswer.text, /<span class="badge running">running<\/span>/);
+    assert.match(goingAnswer.text, /<strong>Deployment in progress<\/strong>/);
+    assert.match(goingAnswer.text, /data-step-tab="command"/);
+    assert.match(goingAnswer.text, /data-step-panel="output"[\s\S]*data-step-panel="command"/);
     assert.match(goingAnswer.text, /dev <span class="muted">through ui<\/span>/);
     assert.match(goingAnswer.text, /first try/);
     assert.match(goingAnswer.text, /<dt>Project files<\/dt>\s*<dd>\s*<code>[0-9a-f]{64}<\/code>/);

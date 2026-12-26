@@ -132,10 +132,8 @@ type BoardRecentDeploymentView = {
 // what the release board page is shown with
 type BoardModel = {
     deploymentCount: number;
+    canMakeReleases: boolean;
     projectCount: number;
-    targetCount: number;
-    packageRepoCount: number;
-    configRepoCount: number;
     needsDeployCount: number;
     hasNeedsDeploy: boolean;
     attentionCount: number;
@@ -214,12 +212,8 @@ export class BoardPage extends PageResource {
 
         const model: BoardModel = {
             deploymentCount: recentViews.length,
+            canMakeReleases: projectViews.some((project) => project.canMakeReleases),
             projectCount: projectViews.length,
-            targetCount: this.deployServer.automationServer.targets.all().length
-                + this.deployServer.liveConfiguration.broken.targets.length,
-            packageRepoCount: this.deployServer.packageRepositories.all().length
-                + this.deployServer.liveConfiguration.broken.packageRepositories.length,
-            configRepoCount,
             needsDeployCount,
             hasNeedsDeploy: needsDeployCount > 0,
             attentionCount,

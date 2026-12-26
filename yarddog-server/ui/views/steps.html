@@ -1,100 +1,106 @@
-<h2>Steps</h2>
+<div class="deployment-execution-heading">
+    <h2>Execution</h2>
+    <span>Expand a step only when you need its diagnostics</span>
+</div>
 {{#steps}}
 <details class="step" data-key="{{key}}"{{#isOpen}} open{{/isOpen}}>
     <summary>
-        <span class="step-num">{{number}}</span>
-        <span class="badge {{status}}">{{status}}</span>
+        <span class="step-num {{status}}">{{number}}</span>
         <span class="step-name">{{name}}</span>
+        <span class="step-status {{status}}">{{status}}</span>
         <span class="muted">on</span>
         <a class="step-target" href="/targets/{{targetId}}">{{targetName}}</a>
         <span class="step-took muted">{{took}}</span>
     </summary>
-    <div class="logs">
+    <div class="logs" data-step-tabs="{{key}}">
         {{#errorMessage}}<div class="error">{{.}}</div>{{/errorMessage}}
-        {{#execution}}
-        <details class="step-exec" data-key="{{key}}/exec">
-            <summary>
-                <span class="step-exec-title">Command &amp; environment</span>
-                <code class="step-exec-pill">{{destination}}</code>
-                <code class="step-exec-pill">{{commandLine}}</code>
-                <span class="step-exec-meta muted">{{variableCount}} env var(s){{#hasFiles}} &middot; {{fileCount}} file(s){{/hasFiles}}</span>
-            </summary>
-            <div class="step-exec-body">
-                <div class="step-exec-facts">
-                    <div><span class="muted">Target:</span> <code>{{destination}}</code></div>
-                    <div><span class="muted">Working directory:</span> <code>{{workingDirectory}}</code></div>
-                </div>
+        <div class="step-tabs" role="tablist" aria-label="Step {{number}} diagnostics" data-step-tablist hidden>
+            <button type="button" class="step-tab" role="tab" data-step-tab="output" aria-selected="true">Output</button>
+            {{#execution}}<button type="button" class="step-tab" role="tab" data-step-tab="command" aria-selected="false">Command &amp; environment</button>{{/execution}}
+            {{#execution}}{{#hasFiles}}<button type="button" class="step-tab" role="tab" data-step-tab="files" aria-selected="false">Files <span class="muted">{{fileCount}}</span></button>{{/hasFiles}}{{/execution}}
+        </div>
 
-                <div class="log-header">
-                    <div class="log-title">Shell invocation</div>
-                    <button type="button" class="button small copy-log" data-copy-next>Copy</button>
-                </div>
-                <pre class="log">{{shellPreview}}</pre>
-
-                {{#hasVariables}}
-                <div class="log-header">
-                    <div class="log-title">Environment variables ({{variableCount}})</div>
-                </div>
-                <div class="table-wrap step-env-table-wrap">
-                    <table class="step-env-table">
-                        <thead>
-                            <tr>
-                                <th>Variable</th>
-                                <th>Value</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {{#variables}}
-                            <tr>
-                                <td><code>{{name}}</code></td>
-                                <td>
-                                    <code>{{value}}</code>
-                                    {{#isSecret}}<span class="badge tag">secret</span>{{/isSecret}}
-                                </td>
-                            </tr>
-                            {{/variables}}
-                        </tbody>
-                    </table>
-                </div>
-                {{/hasVariables}}
-
-                {{#hasFiles}}
-                <div class="log-header">
-                    <div class="log-title">Executed script &amp; uploaded files ({{fileCount}})</div>
-                </div>
-                {{#files}}
-                <details class="step-file" data-key="{{key}}/file/{{index}}">
-                    <summary><code>{{remotePath}}</code></summary>
-                    <div class="step-file-body">
-                        <div class="log-header">
-                            <div class="log-title">{{remotePath}}</div>
-                            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
-                        </div>
-                        <pre class="log">{{content}}</pre>
-                        {{#isTruncated}}<p class="note">Preview truncated at 64 KB.</p>{{/isTruncated}}
-                    </div>
-                </details>
-                {{/files}}
-                {{/hasFiles}}
+        <div class="step-panel" data-step-panel="output" role="tabpanel" aria-label="Step {{number}} output">
+            <div class="log-header">
+                <div class="log-title">Standard output</div>
+                <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
             </div>
-        </details>
+            {{#stdout}}
+            <pre class="log">{{text}}</pre>
+            {{#isTruncated}}<p class="note">Only the end of the output is shown.</p>{{/isTruncated}}
+            {{/stdout}}
+            {{#stderr}}
+            <div class="log-header">
+                <div class="log-title log-title-error">Standard error</div>
+                <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
+            </div>
+            <pre class="log log-stderr">{{text}}</pre>
+            {{#isTruncated}}<p class="note">Only the end of the output is shown.</p>{{/isTruncated}}
+            {{/stderr}}
+        </div>
+
+        {{#execution}}
+        <div class="step-panel" data-step-panel="command" role="tabpanel" aria-label="Step {{number}} command and environment">
+            <dl class="step-exec-facts">
+                <dt>Target</dt><dd><code>{{destination}}</code></dd>
+                <dt>Working directory</dt><dd><code>{{workingDirectory}}</code></dd>
+                <dt>Command</dt><dd><code>{{commandLine}}</code></dd>
+            </dl>
+
+            <div class="log-header">
+                <div class="log-title">Shell invocation</div>
+                <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
+            </div>
+            <pre class="log">{{shellPreview}}</pre>
+
+            {{#hasVariables}}
+            <div class="log-header">
+                <div class="log-title">Environment variables ({{variableCount}})</div>
+            </div>
+            <div class="table-wrap step-env-table-wrap">
+                <table class="step-env-table">
+                    <thead>
+                        <tr><th>Variable</th><th>Value</th></tr>
+                    </thead>
+                    <tbody>
+                        {{#variables}}
+                        <tr>
+                            <td><code>{{name}}</code></td>
+                            <td>
+                                <code>{{value}}</code>
+                                {{#isSecret}}<span class="badge tag">secret</span>{{/isSecret}}
+                            </td>
+                        </tr>
+                        {{/variables}}
+                    </tbody>
+                </table>
+            </div>
+            {{/hasVariables}}
+        </div>
         {{/execution}}
-        <div class="log-header">
-            <div class="log-title">stdout</div>
-            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
+
+        {{#execution}}
+        {{#hasFiles}}
+        <div class="step-panel" data-step-panel="files" role="tabpanel" aria-label="Step {{number}} files">
+            <div class="log-header">
+                <div class="log-title">Executed script &amp; uploaded files ({{fileCount}})</div>
+            </div>
+            {{#files}}
+            <details class="step-file" data-key="{{key}}/file/{{index}}">
+                <summary><code>{{remotePath}}</code></summary>
+                <div class="step-file-body">
+                    <div class="log-header">
+                        <div class="log-title">{{remotePath}}</div>
+                        <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
+                    </div>
+                    <pre class="log">{{content}}</pre>
+                    {{#isTruncated}}<p class="note">Preview truncated at 64 KB.</p>{{/isTruncated}}
+                </div>
+            </details>
+            {{/files}}
         </div>
-        {{#stdout}}
-        <pre class="log">{{text}}</pre>
-        {{#isTruncated}}<p class="note">Only the end of the output is shown.</p>{{/isTruncated}}
-        {{/stdout}}
-        {{#stderr}}
-        <div class="log-header">
-            <div class="log-title log-title-error">stderr</div>
-            <button type="button" class="button small copy-log" data-copy-next>Copy</button>
-        </div>
-        <pre class="log log-stderr">{{text}}</pre>
-        {{#isTruncated}}<p class="note">Only the end of the output is shown.</p>{{/isTruncated}}
-        {{/stderr}}
+        {{/hasFiles}}
+        {{/execution}}
     </div>
 </details>
 {{/steps}}

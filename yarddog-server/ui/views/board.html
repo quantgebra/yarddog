@@ -1,15 +1,14 @@
-<div class="board-header">
+<header class="board-header">
     <div>
         <h1>Release board</h1>
-        <div class="board-subtitle">Current deployed versions, pending releases, and rollouts across every project.</div>
+        <div class="board-subtitle">What needs attention, across every project.</div>
     </div>
-    <div class="inventory-strip" aria-label="Configuration inventory">
-        <a class="inv-chip" href="/projects"><strong>{{projectCount}}</strong> projects</a>
-        <a class="inv-chip" href="/targets"><strong>{{targetCount}}</strong> targets</a>
-        <a class="inv-chip" href="/package-repositories"><strong>{{packageRepoCount}}</strong> package repos</a>
-        <a class="inv-chip" href="/config"><strong>{{configRepoCount}}</strong> config repos</a>
+    {{#canMakeReleases}}
+    <div class="page-actions">
+        <a class="button" href="/releases/new">Create release</a>
     </div>
-</div>
+    {{/canMakeReleases}}
+</header>
 
 {{#shouldShowReadiness}}
 <div class="slim-readiness">
@@ -25,17 +24,17 @@
 
 {{#hasProjects}}
 <div class="board-toolbar" data-board-controls>
-    <div class="board-filter-pills" role="tablist" aria-label="Filter projects by rollout state">
-        <button type="button" class="board-filter-pill active" data-board-filter="all">
+    <div class="board-filter-pills" aria-label="Filter projects by rollout state">
+        <button type="button" class="board-filter-pill active" data-board-filter="all" aria-pressed="true">
             All <span class="board-pill-count">{{projectCount}}</span>
         </button>
-        <button type="button" class="board-filter-pill" data-board-filter="needs-deploy">
-            Outdated / Undeployed <span class="board-pill-count{{#hasNeedsDeploy}} warn{{/hasNeedsDeploy}}">{{needsDeployCount}}</span>
+        <button type="button" class="board-filter-pill" data-board-filter="needs-deploy" aria-pressed="false">
+            Needs action <span class="board-pill-count{{#hasNeedsDeploy}} warn{{/hasNeedsDeploy}}">{{needsDeployCount}}</span>
         </button>
-        <button type="button" class="board-filter-pill" data-board-filter="attention">
-            Failed / Running <span class="board-pill-count{{#hasAttention}} danger{{/hasAttention}}">{{attentionCount}}</span>
+        <button type="button" class="board-filter-pill" data-board-filter="attention" aria-pressed="false">
+            Failed or running <span class="board-pill-count{{#hasAttention}} danger{{/hasAttention}}">{{attentionCount}}</span>
         </button>
-        <button type="button" class="board-filter-pill" data-board-filter="up-to-date">
+        <button type="button" class="board-filter-pill" data-board-filter="up-to-date" aria-pressed="false">
             Up to date <span class="board-pill-count">{{upToDateCount}}</span>
         </button>
     </div>
@@ -50,6 +49,10 @@
     </div>
 </div>
 
+<div class="board-summary">
+    <span data-board-result-count aria-live="polite">{{projectCount}} total</span>
+    <span>Current state · latest release · next action</span>
+</div>
 <div class="board-list" data-board-list>
     {{#projects}}
     <article
@@ -138,7 +141,7 @@
             </a>
             {{/canDeployLatest}}
             {{#shouldShowRedeployPrimary}}
-            <a class="button small" href="/releases/{{deployedReleaseId}}/deploy?environmentId={{environmentId}}">
+            <a class="button small quiet" href="/releases/{{deployedReleaseId}}/deploy?environmentId={{environmentId}}">
                 Redeploy
             </a>
             {{/shouldShowRedeployPrimary}}
@@ -146,7 +149,7 @@
             <a class="button small" href="/releases/new?projectId={{id}}">Make a release</a>
             {{/shouldShowMakeReleasePrimary}}
             {{#deploymentId}}
-            <a class="button small" href="/deployments/{{deploymentId}}">Logs</a>
+            <a class="button small quiet" href="/deployments/{{deploymentId}}">Logs</a>
             {{/deploymentId}}
             {{#hasMoreMenu}}
             <details class="board-more-menu" data-key="{{menuKey}}">
@@ -198,13 +201,13 @@
                         </a>
                         {{/canDeployLatest}}
                         {{#shouldShowRedeployPrimary}}
-                        <a class="button small" href="/releases/{{deployedReleaseId}}/deploy?environmentId={{environmentId}}">
+                        <a class="button small quiet" href="/releases/{{deployedReleaseId}}/deploy?environmentId={{environmentId}}">
                             Redeploy
                         </a>
                         {{/shouldShowRedeployPrimary}}
                         {{/isBroken}}
                         {{#deploymentId}}
-                        <a class="button small" href="/deployments/{{deploymentId}}">Logs</a>
+                        <a class="button small quiet" href="/deployments/{{deploymentId}}">Logs</a>
                         {{/deploymentId}}
                     </div>
                 </div>
@@ -245,11 +248,9 @@
 <p class="note">No projects configured yet.</p>
 {{/hasProjects}}
 
-<div class="section-head">
-    <h2>Recent deployments</h2>
-    <a href="/deployments">All deployments &rarr;</a>
-</div>
-<div class="table-wrap">
+<details class="details-panel release-details board-recent" data-key="board-recent-deployments">
+    <summary>Recent deployments <span class="release-details-count">{{deploymentCount}} shown · <a href="/deployments">all deployments &rarr;</a></span></summary>
+<div class="table-wrap release-details-body">
 <table>
     <thead>
         <tr>
@@ -277,3 +278,4 @@
     </tbody>
 </table>
 </div>
+</details>

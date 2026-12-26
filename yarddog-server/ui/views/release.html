@@ -19,34 +19,50 @@
         </div>
         {{#note}}<p class="release-page-note">{{.}}</p>{{/note}}
     </div>
-    {{#isProjectConfigured}}
-    {{#canDeploy}}
-    <div class="page-actions">
-        <a class="button primary" href="/releases/{{id}}/deploy">Deploy release</a>
-    </div>
-    {{/canDeploy}}
-    {{/isProjectConfigured}}
 </header>
 
 {{#error}}<p class="error">{{.}}</p>{{/error}}
 
+{{#environments}}
+{{#isSelected}}
+{{#isAllowed}}
+{{#isOpen}}
+<section class="next-step" aria-label="Next deployment step">
+    <div class="next-step-copy">
+        <strong>Next: {{stage}}</strong>
+        <span>
+            {{name}} is open for this release.
+            {{#lastDeploymentId}}Deploy the pinned packages and configuration again.{{/lastDeploymentId}}
+            {{^lastDeploymentId}}Deploy the pinned packages and configuration.{{/lastDeploymentId}}
+        </span>
+    </div>
+    <a class="button primary" href="/releases/{{releaseId}}/deploy?environmentId={{id}}">Deploy to {{name}}</a>
+</section>
+{{/isOpen}}
+{{/isAllowed}}
+{{/isSelected}}
+{{/environments}}
+
 {{#progress}}
-<div class="release-status-line">
-    {{#isComplete}}<span class="badge success">complete</span>{{/isComplete}}
-    {{^isComplete}}
-        {{#hasActive}}<span class="badge running">in progress</span>{{/hasActive}}
-        {{^hasActive}}
-            {{#hasNext}}<span class="badge running">ready</span>{{/hasNext}}
-            {{^hasNext}}<span class="badge queued">pending</span>{{/hasNext}}
-        {{/hasActive}}
-    {{/isComplete}}
-    <span><strong>{{pipelineName}}</strong> <span class="muted">{{progressLabel}}</span></span>
-</div>
+<section class="panel release-pipeline" aria-label="Pipeline progress: {{progressLabel}}">
+    {{#stages}}
+    <div class="release-pipeline-stage state-{{state}}" title="{{summary}}">
+        <span class="release-stage-marker" aria-hidden="true"></span>
+        <div class="release-stage-copy">
+            <strong>{{stage}}</strong>
+            <span>{{environmentName}} · {{state}}</span>
+            {{#isOutOfOrder}}<span class="badge tag">out of order</span>{{/isOutOfOrder}}
+            {{#deploymentId}}<a class="release-stage-link" href="/deployments/{{.}}">View deployment &rarr;</a>{{/deploymentId}}
+        </div>
+    </div>
+    {{#shouldShowArrow}}<div class="release-pipeline-connector" aria-hidden="true"></div>{{/shouldShowArrow}}
+    {{/stages}}
+</section>
 {{/progress}}
 
 <section class="panel release-pipeline-panel">
     <div class="panel-header">
-        <h2>Pipeline</h2>
+        <h2>Environments</h2>
         {{#isProjectConfigured}}<a href="/pipelines">Pipeline definition &rarr;</a>{{/isProjectConfigured}}
     </div>
     {{^isProjectConfigured}}
@@ -76,9 +92,9 @@
                 {{^lastDeploymentId}}<span class="muted">No deployment has started.</span>{{/lastDeploymentId}}
             </div>
             <div class="release-environment-actions">
-                {{#lastDeploymentId}}<a class="button small" href="/deployments/{{.}}">View deployment</a>{{/lastDeploymentId}}
+                {{#lastDeploymentId}}<a class="button small quiet" href="/deployments/{{.}}">View deployment</a>{{/lastDeploymentId}}
                 {{#isAllowed}}
-                <a class="button small{{#isOpen}} primary{{/isOpen}}" href="/releases/{{releaseId}}/deploy?environmentId={{id}}">
+                <a class="button small" href="/releases/{{releaseId}}/deploy?environmentId={{id}}">
                     {{#lastDeploymentId}}Redeploy{{/lastDeploymentId}}{{^lastDeploymentId}}Deploy{{/lastDeploymentId}}
                 </a>
                 {{/isAllowed}}
@@ -93,6 +109,19 @@
     {{/canDeploy}}
     {{/isProjectConfigured}}
 </section>
+
+<div class="release-summary">
+    <div class="release-summary-item">
+        <div class="release-summary-label">Pinned packages</div>
+        <div class="release-summary-value">{{packages.length}} total</div>
+        {{#packages}}<div class="release-summary-detail"><span class="mono-small">{{alias}}</span> · {{name}} · {{version}}</div>{{/packages}}
+    </div>
+    <div class="release-summary-item">
+        <div class="release-summary-label">Pinned configuration</div>
+        <div class="release-summary-value">{{configSummary}}</div>
+        {{#configHash}}<div class="release-summary-detail"><span class="mono-small">{{configHash}}</span> · {{#isConfigChanged}}changed since release{{/isConfigChanged}}{{^isConfigChanged}}unchanged since release{{/isConfigChanged}}</div>{{/configHash}}
+    </div>
+</div>
 
 <details class="details-panel release-details" data-key="release-packages">
     <summary>Packages <span class="release-details-count">{{packages.length}} pinned</span></summary>

@@ -1128,7 +1128,7 @@ async function deploymentPagesShowWhatHappenedAndEscapeWhatTheyShow(
         // a deployment shows its project and environment by name, the release, and what its step printed, which is
         // text that is escaped like any other
         assert.equal(detail.status, 200);
-        assert.match(detail.text, /<h1>\s*Fixture Project\s+to\s+Dev\s*<\/h1>/);
+        assert.match(detail.text, /<h1>\s*Fixture Project\s*<span class="deployment-heading-arrow" aria-hidden="true">&rarr;<\/span>\s*Dev\s*<\/h1>/);
         assert.match(detail.text, /app: fixture-package 9\.9\.9/);
         assert.match(detail.text, /Seed step/);
         assert.match(detail.text, /Command &amp; environment/);
@@ -1438,7 +1438,8 @@ async function boardAndTargetDetailPagesShowInventoryAndHistory(
 
         assert.equal(board.status, 200);
         assert.match(board.text, /<h1>Release board<\/h1>/);
-        assert.match(board.text, /class="inventory-strip"/);
+        assert.match(board.text, /data-board-result-count/);
+        assert.match(board.text, /Needs action <span class="board-pill-count/);
         assert.match(board.text, /class="slim-readiness"/);
         assert.match(board.text, /data-board-controls/);
         assert.match(board.text, /data-board-filter="needs-deploy"/);

@@ -1,6 +1,7 @@
 // progressive enhancement for server-rendered YardDog pages: local timestamps, theme and collapsible icon rail,
 // quick-jump navigation (/), instant table filters, copy buttons, inline two-step destructive confirmations, OIDC
-// provider presets and live callback URI preview, API key permission preview, and live auto-refresh on active runs.
+// provider presets and live callback URI preview, API key permission preview, output-first step diagnostic tabs,
+// and live auto-refresh on active runs.
 
 const refreshMilliseconds = 3000;
 const themeStorageKey = "yarddog-theme";
@@ -10,6 +11,7 @@ const boardViewState = {
     query: "",
     sort: "attention",
 };
+const stepTabViewState = new Map();
 
 // shows the times in the given part of the page in the viewer's own time zone, keeping the exact time as a tooltip
 function localizeTimes(root) {
@@ -609,6 +611,7 @@ function wireReleaseBoard(root) {
     const searchInput = controls.querySelector("[data-board-search]");
     const sortSelect = controls.querySelector("[data-board-sort]");
     const emptyNotice = root.querySelector("[data-board-empty]");
+    const resultCount = root.querySelector("[data-board-result-count]");
     const rows = [...list.querySelectorAll("[data-board-row]")];
 
     if (searchInput && searchInput.value !== boardViewState.query) {
@@ -642,7 +645,9 @@ function wireReleaseBoard(root) {
         let visibleCount = 0;
 
         for (const button of filterButtons) {
-            button.classList.toggle("active", button.dataset.boardFilter === boardViewState.filter);
+            const isActive = button.dataset.boardFilter === boardViewState.filter;
+            button.classList.toggle("active", isActive);
+            button.setAttribute("aria-pressed", String(isActive));
         }
 
         for (const row of rows) {
@@ -661,6 +666,9 @@ function wireReleaseBoard(root) {
 
         if (emptyNotice) {
             emptyNotice.hidden = visibleCount > 0;
+        }
+        if (resultCount) {
+            resultCount.textContent = `${visibleCount} of ${rows.length} projects`;
         }
     };
 
@@ -687,6 +695,42 @@ function wireReleaseBoard(root) {
 
     applySort();
     applyFilter();
+}
+
+// keeps output first and turns command, environment, and files into tabs only when JavaScript is available
+function wireStepDiagnosticTabs(root) {
+    for (const container of root.querySelectorAll("[data-step-tabs]")) {
+        const tabList = container.querySelector("[data-step-tablist]");
+
+        if (!tabList) {
+            continue;
+        }
+
+        const key = container.dataset.stepTabs;
+        const buttons = [...tabList.querySelectorAll("[data-step-tab]")];
+        const panels = [...container.querySelectorAll(":scope > [data-step-panel]")];
+        const storedName = stepTabViewState.get(key) ?? "output";
+        const selectedName = buttons.some((button) => button.dataset.stepTab === storedName) ? storedName : "output";
+
+        const activate = (name, shouldRemember) => {
+            for (const button of buttons) {
+                button.setAttribute("aria-selected", String(button.dataset.stepTab === name));
+            }
+            for (const panel of panels) {
+                panel.hidden = panel.dataset.stepPanel !== name;
+            }
+            if (shouldRemember) {
+                stepTabViewState.set(key, name);
+            }
+        };
+
+        for (const button of buttons) {
+            button.addEventListener("click", () => activate(button.dataset.stepTab, true));
+        }
+
+        tabList.hidden = false;
+        activate(selectedName, false);
+    }
 }
 
 // closes open board overflow menus when clicking outside or pressing Escape
@@ -721,6 +765,7 @@ function wireWithin(root) {
     wireOidcWorkbench(root);
     wireApiKeyWorkbench(root);
     wireReleaseBoard(root);
+    wireStepDiagnosticTabs(root);
 }
 
 // fetches the page again and puts its main part in place of the one shown, while the page has something running
