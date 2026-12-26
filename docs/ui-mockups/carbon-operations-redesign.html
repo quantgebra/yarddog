@@ -333,6 +333,49 @@
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
         }
+        .alignment-study { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+        .alignment-study > div:first-child { min-width: 0; }
+        .alignment-study strong { display: block; margin-bottom: 3px; font-size: 13px; }
+        .alignment-study span { color: var(--muted); font-size: 12px; }
+        .alignment-picker { display: flex; flex: 0 0 auto; gap: 4px; }
+        .project-row.single-stage,
+        .project-row.multi-stage { grid-template-columns: minmax(220px, 1.1fr) 180px minmax(260px, 1.4fr) 160px; }
+        .single-stage .stage-single { display: contents; }
+        .release-cell { min-width: 0; }
+        .release-cell .environment-main { align-items: flex-start; }
+        .latest-release { margin-top: 5px; color: var(--accent); }
+        .multi-stage .project-stage-track { display: grid; grid-column: 2 / 4; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+        .multi-stage .row-actions { grid-column: 4; }
+        .stage-cell { align-content: start; }
+        .stage-cell .environment-main { align-items: flex-start; }
+        .row-actions { max-width: 100%; }
+        .row-actions .button { max-width: 100%; white-space: normal; text-align: center; }
+        .yd-app.show-misalignment .project-row.single-stage { grid-template-columns: minmax(200px, 0.9fr) minmax(300px, 1.6fr) auto; }
+        .yd-app.show-misalignment .single-stage .stage-single { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; }
+        .yd-app.show-misalignment .project-row.multi-stage { grid-template-columns: minmax(200px, 0.8fr) minmax(0, 2fr) auto; }
+        .yd-app.show-misalignment .multi-stage .project-stage-track { grid-column: auto; }
+        .yd-app.show-misalignment .multi-stage .row-actions { grid-column: auto; }
+
+        @container (max-width: 1100px) {
+            .project-row.single-stage,
+            .project-row.multi-stage { grid-template-columns: minmax(180px, 1fr) 150px minmax(210px, 1.2fr) 140px; }
+            .yd-app.show-misalignment .project-row.single-stage { grid-template-columns: minmax(180px, 0.9fr) minmax(240px, 1.4fr) auto; }
+        }
+        @container (max-width: 760px) {
+            .alignment-study { align-items: flex-start; flex-direction: column; }
+            .alignment-picker { width: 100%; }
+            .alignment-picker .filter-tab { flex: 1; min-height: 44px; }
+            .project-row.single-stage,
+            .project-row.multi-stage,
+            .yd-app.show-misalignment .project-row.single-stage,
+            .yd-app.show-misalignment .project-row.multi-stage { grid-template-columns: 1fr; }
+            .single-stage .stage-single,
+            .yd-app.show-misalignment .single-stage .stage-single { display: grid; grid-template-columns: 1fr; gap: 10px; }
+            .multi-stage .project-stage-track,
+            .yd-app.show-misalignment .multi-stage .project-stage-track { grid-column: auto; grid-template-columns: 1fr; }
+            .multi-stage .row-actions,
+            .yd-app.show-misalignment .multi-stage .row-actions { grid-column: auto; }
+        }
     </style>
 </head>
 <body>
@@ -442,52 +485,78 @@
                             <div class="page-actions"><button class="button" type="button" data-demo-action="The create-release flow would open here.">Create release</button></div>
                         </header>
                         <div class="system-line"><span><span class="status success">All systems ready</span> · Config, credentials, SSH trust, and SSO</span><a href="#health" data-demo-action="The system readiness details would open here.">Review readiness →</a></div>
+                        <section class="alignment-study" aria-label="Board column alignment comparison">
+                            <div><strong>Column alignment</strong><span id="alignment-description" aria-live="polite">Shared project, environment, release, and action tracks create stable vertical key lines.</span></div>
+                            <div class="alignment-picker" aria-label="Alignment proposal">
+                                <button class="filter-tab" type="button" data-alignment="before" aria-pressed="false">Current problem</button>
+                                <button class="filter-tab" type="button" data-alignment="after" aria-pressed="true">Proposed grid</button>
+                            </div>
+                        </section>
                         <div class="filter-bar">
                             <div class="filter-tabs" aria-label="Filter projects">
-                                <button class="filter-tab" type="button" data-board-filter="all" aria-pressed="true">All <span class="filter-count">5</span></button>
-                                <button class="filter-tab" type="button" data-board-filter="action" aria-pressed="false">Needs action <span class="filter-count">3</span></button>
-                                <button class="filter-tab" type="button" data-board-filter="activity" aria-pressed="false">Failed or running <span class="filter-count">1</span></button>
+                                <button class="filter-tab" type="button" data-board-filter="all" aria-pressed="true">All <span class="filter-count">6</span></button>
+                                <button class="filter-tab" type="button" data-board-filter="action" aria-pressed="false">Needs action <span class="filter-count">4</span></button>
+                                <button class="filter-tab" type="button" data-board-filter="activity" aria-pressed="false">Failed or running <span class="filter-count">0</span></button>
                                 <button class="filter-tab" type="button" data-board-filter="current" aria-pressed="false">Up to date <span class="filter-count">2</span></button>
                             </div>
                             <div class="filter-fields"><input class="search-input" type="search" data-board-search placeholder="Filter projects…" aria-label="Filter projects"><select class="sort-select" data-board-sort aria-label="Sort projects"><option value="action">Needs action first</option><option value="name">Project A–Z</option></select></div>
                         </div>
-                        <div class="board-summary"><span id="board-result-count" aria-live="polite">5 projects</span><span>Current state · latest release · next action</span></div>
+                        <div class="board-summary"><span id="board-result-count" aria-live="polite">6 projects</span><span>Current state · latest release · next action</span></div>
                         <section class="project-list" id="project-list" aria-label="Project rollout state">
-                            <article class="project-row needs-action" data-project-state="action" data-project-name="Billing API">
-                                <div class="project-name"><a href="#release" data-screen-link="release">Billing API</a><span class="project-meta"><span class="mono">acme/billing-api</span> · staged-rollout</span><span class="project-meta">Latest <span class="mono">1.8.0-42-c91a3f2</span> · 18 min ago</span></div>
-                                <div class="environment"><div class="environment-label">Staging · Stage.Cluster</div><div class="environment-main"><span class="environment-version mono">1.8.0-42-c91a3f2</span><span class="status success">Up to date</span></div><div class="environment-detail"><a href="#deployment" data-screen-link="deployment">Latest run</a> · 4.4s</div></div>
-                                <div class="environment"><div class="environment-label">Production · Prod.Cluster</div><div class="environment-main"><span class="environment-version mono">1.7.4-39-8e20b14</span><span class="status action">Behind</span></div><div class="environment-detail">Ready to promote the tested release</div></div>
-                                <div class="row-actions"><button class="button primary" type="button" data-open-deploy="production">Promote 1.8.0</button><a class="text-link" href="#release" data-screen-link="release">Details</a></div>
+                            <article class="project-row single-stage needs-action" data-project-state="action" data-project-name="BearPond to Docker">
+                                <div class="project-name"><a href="#release" data-screen-link="release">BearPond to Docker</a><span class="tag">production</span><span class="project-meta"><span class="mono">bearpond</span> · oci.packrat.quantelligent.ai</span></div>
+                                <div class="stage-single">
+                                    <div class="environment"><div class="environment-label">production</div><div class="environment-version">Prod.Env</div></div>
+                                    <div class="environment release-cell"><div class="environment-main"><span class="environment-version mono">0.1.0-68-4574ea7</span><span class="status success">Deployed</span></div><div class="environment-detail">6.9s · Dec 24, 1:23 PM</div><div class="environment-detail latest-release">Latest <span class="mono">0.1.0-72-316a00b</span> · 14h ago</div></div>
+                                </div>
+                                <div class="row-actions"><button class="button primary" type="button" data-open-deploy="production">Deploy 0.1.0-72-316a00b</button><a class="text-link" href="#deployment" data-screen-link="deployment">Logs</a><button class="button quiet" type="button" data-demo-action="More project actions would open here." aria-label="More actions">•••</button></div>
                             </article>
-                            <article class="project-row needs-action" data-project-state="action activity" data-project-name="Order Worker">
-                                <div class="project-name"><a href="#release" data-screen-link="release">Order Worker</a><span class="project-meta"><span class="mono">acme/order-worker</span> · production</span><span class="project-meta">Latest <span class="mono">2.4.2</span> · 6 min ago</span></div>
-                                <div class="environment"><div class="environment-label">Staging · Stage.Cluster</div><div class="environment-main"><span class="environment-version mono">2.4.2</span><span class="status info">Running</span></div><div class="environment-detail"><a href="#deployment" data-screen-link="deployment">Follow live output →</a></div></div>
-                                <div class="environment"><div class="environment-label">Production · Prod.Cluster</div><div class="environment-main"><span class="environment-version mono">2.4.1</span><span class="status action">Behind</span></div><div class="environment-detail">Waits for staging to succeed</div></div>
-                                <div class="row-actions"><button class="button" type="button" data-demo-action="Production opens when the staging deployment succeeds.">View pipeline</button><a class="text-link" href="#release" data-screen-link="release">Details</a></div>
+                            <article class="project-row single-stage needs-action" data-project-state="action" data-project-name="Buckboard to Docker">
+                                <div class="project-name"><a href="#release" data-screen-link="release">Buckboard to Docker</a><span class="tag">production</span><span class="project-meta"><span class="mono">quantelligent/buckboard</span> · oci.packrat.quantelligent.ai</span></div>
+                                <div class="stage-single">
+                                    <div class="environment"><div class="environment-label">production</div><div class="environment-version">Prod.Env</div></div>
+                                    <div class="environment release-cell"><div class="environment-main"><span class="environment-version muted">Not deployed yet</span><span class="status">Empty</span></div><div class="environment-detail latest-release">Latest <span class="mono">0.1.0-5-561eb33</span> · 4d ago</div></div>
+                                </div>
+                                <div class="row-actions"><button class="button primary" type="button" data-open-deploy="production">Deploy 0.1.0-5-561eb33</button><button class="button quiet" type="button" data-demo-action="More project actions would open here." aria-label="More actions">•••</button></div>
                             </article>
-                            <article class="project-row needs-action" data-project-state="action" data-project-name="Search Indexer">
-                                <div class="project-name"><a href="#release" data-screen-link="release">Search Indexer</a><span class="project-meta"><span class="mono">Acme.Search.Indexer</span> · production</span><span class="project-meta">Latest <span class="mono">0.9.0</span> · 42 min ago</span></div>
-                                <div class="environment"><div class="environment-label">Staging · Stage.Cluster</div><div class="environment-main"><span class="environment-version mono">0.9.0</span><span class="status success">Verified</span></div><div class="environment-detail">Ready for production</div></div>
-                                <div class="environment"><div class="environment-label">Production · Prod.Cluster</div><div class="environment-main"><span class="environment-version muted">Not deployed</span></div><div class="environment-detail">First deployment of this project</div></div>
-                                <div class="row-actions"><button class="button primary" type="button" data-open-deploy="production">Deploy 0.9.0</button><a class="text-link" href="#release" data-screen-link="release">Details</a></div>
+                            <article class="project-row single-stage needs-action" data-project-state="action" data-project-name="Fairfax Futures Indicators">
+                                <div class="project-name"><a href="#release" data-screen-link="release">Fairfax Futures Indicators</a><span class="tag">fairfax-production</span><span class="project-meta"><span class="mono">com.fairfax:fairfax_futures_indicators</span> · maven.packrat.quantelligent.ai</span></div>
+                                <div class="stage-single">
+                                    <div class="environment"><div class="environment-label">production</div><div class="environment-version">Fairfax.Prod</div></div>
+                                    <div class="environment release-cell"><div class="environment-main"><span class="environment-version muted">Not deployed yet</span><span class="status">Empty</span></div><div class="environment-detail">No release has been made</div></div>
+                                </div>
+                                <div class="row-actions"><button class="button" type="button" data-demo-action="The new-release form would open here.">Make a release</button><button class="button quiet" type="button" data-demo-action="More project actions would open here." aria-label="More actions">•••</button></div>
                             </article>
-                            <article class="project-row" data-project-state="current" data-project-name="Ledger Service">
-                                <div class="project-name"><a href="#release" data-screen-link="release">Ledger Service</a><span class="project-meta"><span class="mono">com.example.ledger</span> · production</span><span class="project-meta">Latest <span class="mono">1.5.3</span> · yesterday</span></div>
-                                <div class="environment"><div class="environment-label">Staging · Stage.Cluster</div><div class="environment-main"><span class="environment-version mono">1.5.3</span><span class="status success">Up to date</span></div><div class="environment-detail">No action needed</div></div>
-                                <div class="environment"><div class="environment-label">Production · Prod.Cluster</div><div class="environment-main"><span class="environment-version mono">1.5.3</span><span class="status success">Up to date</span></div><div class="environment-detail"><a href="#deployment" data-screen-link="deployment">Latest run</a> · 8.1s</div></div>
-                                <div class="row-actions"><button class="button quiet" type="button" data-demo-action="The redeploy review would open here.">Redeploy</button><a class="text-link" href="#release" data-screen-link="release">Details</a></div>
+                            <article class="project-row multi-stage needs-action" data-project-state="action" data-project-name="Project Mobula to Local">
+                                <div class="project-name"><a href="#release" data-screen-link="release">Project Mobula to Local</a><span class="tag">development</span><span class="project-meta"><span class="mono">yacht-charter</span> · nuget.packrat.quantelligent.ai</span></div>
+                                <div class="project-stage-track">
+                                    <div class="environment stage-cell"><div class="environment-label">development · Dev.Env</div><div class="environment-main"><span class="environment-version muted">Not deployed yet</span><span class="status">Empty</span></div></div>
+                                    <div class="environment stage-cell"><div class="environment-label">staging · Stage.Env</div><div class="environment-main"><span class="environment-version muted">Not deployed yet</span><span class="status">Empty</span></div></div>
+                                    <div class="environment stage-cell"><div class="environment-label">production · Prod.Env</div><div class="environment-main"><span class="environment-version muted">Not deployed yet</span><span class="status">Empty</span></div></div>
+                                </div>
+                                <div class="row-actions"><button class="button quiet" type="button" data-demo-action="More project actions would open here." aria-label="More actions">•••</button></div>
                             </article>
-                            <article class="project-row" data-project-state="current" data-project-name="Storefront Web">
-                                <div class="project-name"><a href="#release" data-screen-link="release">Storefront Web</a><span class="project-meta"><span class="mono">acme/storefront-web</span> · production</span><span class="project-meta">Latest <span class="mono">3.12.0</span> · 2 days ago</span></div>
-                                <div class="environment"><div class="environment-label">Staging · Stage.Cluster</div><div class="environment-main"><span class="environment-version mono">3.12.0</span><span class="status success">Up to date</span></div><div class="environment-detail">No action needed</div></div>
-                                <div class="environment"><div class="environment-label">Production · Prod.Edge</div><div class="environment-main"><span class="environment-version mono">3.12.0</span><span class="status success">Up to date</span></div><div class="environment-detail"><a href="#deployment" data-screen-link="deployment">Latest run</a> · 5.7s</div></div>
-                                <div class="row-actions"><button class="button quiet" type="button" data-demo-action="The redeploy review would open here.">Redeploy</button><a class="text-link" href="#release" data-screen-link="release">Details</a></div>
+                            <article class="project-row single-stage" data-project-state="current" data-project-name="8BitRugby to Docker">
+                                <div class="project-name"><a href="#release" data-screen-link="release">8BitRugby to Docker</a><span class="tag">konrad-production</span><span class="project-meta"><span class="mono">konradzawadzki/8bitrugby</span> · konrad.oci.packrat.quantelligent.ai</span></div>
+                                <div class="stage-single">
+                                    <div class="environment"><div class="environment-label">production</div><div class="environment-version">Konrad.Prod.Env</div></div>
+                                    <div class="environment release-cell"><div class="environment-main"><span class="environment-version mono">1.0.0-31-d74c9d1</span><span class="status success">Up to date</span></div><div class="environment-detail"><a href="#deployment" data-screen-link="deployment">Latest run</a> · 3.5s · Dec 26, 12:54 PM</div></div>
+                                </div>
+                                <div class="row-actions"><button class="button quiet" type="button" data-demo-action="The redeploy review would open here.">Redeploy</button><a class="text-link" href="#deployment" data-screen-link="deployment">Logs</a><button class="button quiet" type="button" data-demo-action="More project actions would open here." aria-label="More actions">•••</button></div>
+                            </article>
+                            <article class="project-row single-stage" data-project-state="current" data-project-name="PackRat to Docker">
+                                <div class="project-name"><a href="#release" data-screen-link="release">PackRat to Docker</a><span class="tag">production</span><span class="project-meta"><span class="mono">quantgebra/packrat</span> · ghcr</span></div>
+                                <div class="stage-single">
+                                    <div class="environment"><div class="environment-label">production</div><div class="environment-version">Prod.Env</div></div>
+                                    <div class="environment release-cell"><div class="environment-main"><span class="environment-version mono">0.1.0-19-48c17da</span><span class="status success">Up to date</span></div><div class="environment-detail"><a href="#deployment" data-screen-link="deployment">Latest run</a> · 6.8s · Dec 26, 12:08 AM</div></div>
+                                </div>
+                                <div class="row-actions"><button class="button quiet" type="button" data-demo-action="The redeploy review would open here.">Redeploy</button><a class="text-link" href="#deployment" data-screen-link="deployment">Logs</a><button class="button quiet" type="button" data-demo-action="More project actions would open here." aria-label="More actions">•••</button></div>
                             </article>
                         </section>
                         <details class="disclosure recent-panel"><summary>Recent deployments<span class="disclosure-count">6 in the last 24 hours</span></summary><div class="disclosure-body table-scroll"><table class="data-table"><thead><tr><th>Status</th><th>Project</th><th>Version</th><th>Environment</th><th>Requested</th><th>By</th><th>Took</th></tr></thead><tbody>
-                            <tr><td><span class="status success">Success</span></td><td><a href="#release" data-screen-link="release">Storefront Web</a></td><td class="mono">3.12.0</td><td>Prod.Edge</td><td>12 min ago</td><td>Alex Rivera</td><td class="mono">5.7s</td></tr>
-                            <tr><td><span class="status success">Success</span></td><td><a href="#release" data-screen-link="release">Ledger Service</a></td><td class="mono">1.5.3</td><td>Prod.Cluster</td><td>28 min ago</td><td>Alex Rivera</td><td class="mono">8.1s</td></tr>
-                            <tr><td><span class="status info">Running</span></td><td><a href="#deployment" data-screen-link="deployment">Order Worker</a></td><td class="mono">2.4.2</td><td>Stage.Cluster</td><td>6 min ago</td><td>CI service</td><td class="mono">1m 12s</td></tr>
+                            <tr><td><span class="status success">Success</span></td><td><a href="#release" data-screen-link="release">PackRat to Docker</a></td><td class="mono">0.1.0-19-48c17da</td><td>Prod.Env</td><td>12 min ago</td><td>Alex Rivera</td><td class="mono">6.8s</td></tr>
+                            <tr><td><span class="status success">Success</span></td><td><a href="#release" data-screen-link="release">8BitRugby to Docker</a></td><td class="mono">1.0.0-31-d74c9d1</td><td>Konrad.Prod.Env</td><td>28 min ago</td><td>Alex Rivera</td><td class="mono">3.5s</td></tr>
+                            <tr><td><span class="status success">Success</span></td><td><a href="#deployment" data-screen-link="deployment">BearPond to Docker</a></td><td class="mono">0.1.0-68-4574ea7</td><td>Prod.Env</td><td>2 days ago</td><td>CI service</td><td class="mono">6.9s</td></tr>
                         </tbody></table></div></details>
                     </main>
 
@@ -576,6 +645,10 @@ docker compose -f compose.yaml up -d --remove-orphans</pre></div>
     const toast = document.getElementById("toast");
     const deployDialog = document.getElementById("deploy-dialog");
     const screenNames = ["board", "release", "deployment"];
+    const alignmentDescriptions = {
+        before: "Auto-width actions and nested stage grids move the environment and release columns from row to row.",
+        after: "Shared project, environment, release, and action tracks create stable vertical key lines.",
+    };
     let toastTimer;
     let boardFilter = "all";
 
@@ -607,6 +680,15 @@ docker compose -f compose.yaml up -d --remove-orphans</pre></div>
         if (shouldScroll) {
             document.querySelector(".preview-stage").scrollIntoView({ block: "start" });
         }
+    }
+
+    function selectAlignment(name) {
+        const selectedName = name === "before" ? "before" : "after";
+        app.classList.toggle("show-misalignment", selectedName === "before");
+        for (const button of document.querySelectorAll("[data-alignment]")) {
+            button.setAttribute("aria-pressed", String(button.dataset.alignment === selectedName));
+        }
+        document.getElementById("alignment-description").textContent = alignmentDescriptions[selectedName];
     }
 
     function applyBoardFilters() {
@@ -644,6 +726,9 @@ docker compose -f compose.yaml up -d --remove-orphans</pre></div>
             event.preventDefault();
             selectScreen(link.dataset.screenLink);
         });
+    }
+    for (const button of document.querySelectorAll("[data-alignment]")) {
+        button.addEventListener("click", () => selectAlignment(button.dataset.alignment));
     }
     for (const button of document.querySelectorAll("[data-viewport]")) {
         button.addEventListener("click", () => {

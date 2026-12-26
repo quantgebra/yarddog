@@ -3625,12 +3625,9 @@ details.board-more-menu > summary:hover {
     gap: 20px;
 }
 
-.board-row {
-    grid-template-columns: minmax(200px, 0.9fr) minmax(300px, 1.6fr) auto;
-}
-
+.board-row,
 .board-row.is-multistage {
-    grid-template-columns: minmax(200px, 0.8fr) minmax(0, 2fr);
+    grid-template-columns: minmax(220px, 1.1fr) 180px minmax(260px, 1.4fr) 160px;
 }
 
 .board-row:hover {
@@ -3671,8 +3668,7 @@ details.board-more-menu > summary:hover {
 }
 
 .board-stage-single {
-    grid-template-columns: 112px minmax(0, 1fr);
-    gap: 16px;
+    display: contents;
 }
 
 .board-env-kicker {
@@ -3705,8 +3701,17 @@ details.board-more-menu > summary:hover {
 
 .board-stages-track {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-column: 2 / 4;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: 20px;
+}
+
+.board-multistage-actions {
+    display: flex;
+    grid-column: 4;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
 }
 
 .board-mini-stage {
@@ -3737,12 +3742,25 @@ details.board-more-menu > summary:hover {
     gap: 8px;
 }
 
+.board-proj-actions .button {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+}
+
 .board-recent {
     margin-top: 24px;
 }
 
 .board-recent > summary .release-details-count a {
     font-weight: 500;
+}
+
+@media (max-width: 1200px) {
+    .board-row,
+    .board-row.is-multistage {
+        grid-template-columns: minmax(180px, 1fr) 150px minmax(210px, 1.2fr) 140px;
+    }
 }
 
 @media (max-width: 1060px) {
@@ -3752,6 +3770,18 @@ details.board-more-menu > summary:hover {
         gap: 16px;
     }
 
+    .board-stage-single {
+        display: grid;
+        grid-template-columns: 112px minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .board-stages-track,
+    .board-multistage-actions {
+        grid-column: auto;
+    }
+
+    .board-multistage-actions,
     .board-proj-actions {
         justify-content: flex-start;
     }
