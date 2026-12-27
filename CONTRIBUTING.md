@@ -1,48 +1,40 @@
 # Contributing to YardDog
 
-Thank you for your interest in contributing to YardDog!
+Thank you for your interest in YardDog!
 
-## Development Prerequisites
+## Open Source, Not Open Contribution
 
-- **Node.js** `>= 22.13.0` (Node 24 LTS recommended)
-- **pnpm** `10.x` (enabled via `corepack enable`)
-- **OpenSSH client** and **Git** (used by SSH target and Git config repository integration tests)
+YardDog follows an **open-source, not open-contribution** model (similar to projects such as SQLite):
 
-## Getting Started
+- **Apache-2.0 open source:** The complete source code is freely available under the [Apache License, Version 2.0](./LICENSE) for commercial, internal, and personal use, inspection, modification, and redistribution.
+- **Maintained in-house:** All code changes in this repository are authored and maintained internally by [Quantgebra](https://www.quantgebra.com) so architectural boundaries, security invariants, and code conventions remain cohesive without contributor license agreement (CLA) overhead.
+- **No external pull requests:** Because we do not merge external pull requests, please open an issue to report a bug or discuss a use case rather than spending time preparing unsolicited code changes.
+
+## How to Help: GitHub Issues
+
+Community feedback through **[GitHub Issues](https://github.com/quantgebra/yarddog/issues)** is warmly welcomed and directly informs what we fix and build next:
+
+- **Bug reports:** Please include the YardDog version (or container digest), host OS, database backend (SQLite or PostgreSQL), relevant redacted step diagnostics (`Output` and `Command & environment`), and minimal steps or sample `*.<kind>.json` definitions to reproduce the problem.
+- **Operational edge cases & documentation gaps:** Let us know if a configuration validation message, SSH/OIDC workflow, or documentation section was confusing or behaved unexpectedly.
+- **Feature & workflow requests:** Describe the deployment topology or operational problem you are trying to solve rather than only a specific UI button or flag, so we can design a solution that fits the overall model cleanly.
+
+## Security Vulnerabilities
+
+Please **do not** report suspected security vulnerabilities in public GitHub issues. Report them privately via [GitHub Private Vulnerability Reporting](https://github.com/quantgebra/yarddog/security/advisories/new) as described in [`SECURITY.md`](./SECURITY.md).
+
+## Building and Verifying From Source
+
+If you are auditing the source, testing locally, or maintaining your own fork under the Apache-2.0 license:
+
+- **Prerequisites:** Node.js `>= 22.13.0` (Node 24 LTS recommended), `pnpm` `10.x` (via `corepack enable`), `git`, and `openssh-client`.
 
 ```bash
 git clone https://github.com/quantgebra/yarddog.git
 cd yarddog
 corepack enable
 pnpm install
-```
 
-## Verification Before Opening a Pull Request
-
-Every pull request runs the full verification pipeline in GitHub Actions. Run the same checks locally from the
-repository root:
-
-```bash
 pnpm run check   # TypeScript typechecking + dependency-cruiser architecture rules
 pnpm test        # All Vitest behavior suites across the 6 workspace packages
-pnpm run build   # Compile dist/ JavaScript and .d.ts files for every publishable package
+pnpm run build   # Compile dist/ JavaScript and .d.ts files for every package
 ```
-
-## Architectural & Style Conventions
-
-- **One-way package layers:** Package boundaries and plugin isolation are enforced by
-  [`.dependency-cruiser.cjs`](.dependency-cruiser.cjs). Never introduce circular imports or upward dependencies from the
-  engine (`yarddog-config`, `yarddog-plugins`, `yarddog-runtime`) into the product (`yarddog-server`,
-  `yarddog-config-tool`).
-- **TypeScript style rules:** All TypeScript code in this repository follows the conventions documented in
-  [`AGENTS.md`](AGENTS.md) (named exports only, no barrel files, explicit type annotations, single-return functions,
-  declaration hats, and outside-transaction I/O).
-- **Behavior-focused tests:** Place new tests in the `tests/` folder of the lowest package that owns the behavior being
-  tested, using in-memory SQLite (`:memory:`) and temporary directories rather than mocking internal classes.
-- **No local publishing:** Never publish `@quantgebra/yarddog-*` packages from a developer machine; releases are built
-  and published exclusively by GitHub Actions with npm provenance attestations.
-
-## License
-
-By submitting a contribution, you agree that your contribution will be licensed under the
-[Apache License, Version 2.0](LICENSE).

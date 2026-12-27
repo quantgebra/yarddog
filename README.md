@@ -519,7 +519,7 @@ YardDog follows an **open-source, not open-contribution** model:
 
 - The full source code is freely available under the [Apache License 2.0](./LICENSE), while all code changes are authored and maintained in-house (no external pull requests and no CLA overhead).
 - Community feedback is warmly encouraged through **[GitHub Issues](https://github.com/quantgebra/yarddog/issues)** — including bug reports (with YardDog version, OS/database backend, and minimal reproduction steps), edge cases, operational feedback, and feature requests describing the deployment workflow or problem you are solving.
-- Please note that external pull requests are not accepted, so please open an issue to discuss ideas or bugs rather than spending time preparing unsolicited code changes.
+- Please note that external pull requests are not accepted, so please open an issue to discuss ideas or bugs rather than spending time preparing unsolicited code changes. See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for details on filing effective bug reports and workflow requests.
 
 ---
 
