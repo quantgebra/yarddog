@@ -3,11 +3,20 @@
 [← Back to README](../README.md)
 
 <a id="release-board"></a>
-## Release Board and Pipeline Rollout Matrix
+## Release Board Rollout Overview
 
-Single-screen operational rollout matrix across multi-stage and single-stage projects with a live system readiness strip, triage filter tabs, instant search, one-click `Deploy` / `Promote` / `Redeploy` actions, external package registry deep links (`↗`), and recent deployment history.
+Streamlined 4-column status board showing every project's latest release, last successful deployment per environment, and latest deployment activity, with attention-first sorting, triage filter pills (`Behind latest`, `Failed or running`, `Up to date`), and instant search.
 
-<img src="./images/board-overview.png" alt="YardDog — Release board and pipeline rollout matrix" width="100%">
+<img src="./images/release-board.png" alt="YardDog — Release board rollout status across projects and environments" width="100%">
+
+---
+
+<a id="project-overview"></a>
+## Project Deployment State and Release Progression
+
+Per-project operational workspace combining environment deployment state, recent releases with stage-by-stage pipeline progress and one-click `Deploy` actions, latest deployments, and package repository deep links (`↗`).
+
+<img src="./images/project-overview.png" alt="YardDog — Project overview with per-environment deployment state and release pipeline progress" width="100%">
 
 ---
 

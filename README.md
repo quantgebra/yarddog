@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="./docs/images/board-overview.png" alt="YardDog — Release board and pipeline rollout matrix" width="1440" style="max-width: 100%;">
+  <img src="./docs/images/release-board.png" alt="YardDog — Release board rollout status across projects and environments" width="1440" style="max-width: 100%;">
 </p>
 
 <p align="center">
@@ -60,6 +60,7 @@
   </a>
   <img src="https://img.shields.io/badge/TypeScript-5.x%20%7C%206.x-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/Node.js-22.13%2B-5FA04E?logo=nodedotjs&logoColor=white" alt="Node.js 22.13+">
+  <img src="https://img.shields.io/badge/HTTP-Express%205-000000?logo=express&logoColor=white" alt="Express 5">
   <img src="https://img.shields.io/badge/database-SQLite%20%7C%20PostgreSQL-4169E1?logo=postgresql&logoColor=white" alt="SQLite or PostgreSQL">
   <img src="https://img.shields.io/badge/AI-MCP%20%2B%20Skills-7C3AED" alt="MCP and Agent Skills">
   <img src="https://img.shields.io/badge/status-active-brightgreen" alt="Active status">
@@ -157,12 +158,13 @@ YardDog trades dynamic thousand-node cluster orchestration for deterministic, si
 - **Full `Command & environment` capture:** Every executed step records its target destination, working directory, copy-ready shell invocation, sorted environment variable table (with secrets masked as `***` and badged `secret`), and uploaded script previews alongside `stdout` and `stderr`.
 
 ### Identity, SSO & Fine-Grained RBAC
-- **Powered by [BarnOwl](https://github.com/quantgebra/barnowl):** Local Argon2id accounts with one-time invite links, multiple OIDC + PKCE providers (Authentik, Keycloak, Microsoft Entra ID, Auth0, custom), and automatic OIDC group-to-role mapping.
+- **Powered by [BarnOwl](https://github.com/quantgebra/barnowl-ts):** Local Argon2id accounts with one-time invite links, multiple OIDC + PKCE providers (Authentik, Keycloak, Microsoft Entra ID, Auth0, custom), and automatic OIDC group-to-role mapping.
 - **Scoped permissions:** `view`, `deploy` (make releases & deploy a project), `deploy-to` (deploy into an environment), `sync-config`, and `admin` — scoped globally, per config repository, per project, or per environment.
 - **Personal & service-account API keys (`yd_…`):** Create read-only (`view`-capped) or role-scoped bearer keys with optional expiration for CI pipelines and MCP assistants.
 
-### Compact Web UI, REST API & GitHub Actions
-- **High-density Release board (`/board`):** Single-screen rollout matrix with inline inventory chips, single-line system readiness strip, triage filter tabs (`Outdated / Undeployed`, `Failed / Running`, `Up to date`), instant search, `Deploy` / `Promote` / `Redeploy` actions, and direct external links (`↗`) to PackRat, GHCR, Maven Central, and NuGet.org.
+### Operational Web UI, REST API & GitHub Actions
+- **Streamlined Release board (`/board`) & Project workspace (`/projects/:id`):** At-a-glance rollout table (`Project`, `Latest release`, `Last successful deployment`, `Latest activity`) with attention-first sorting, triage filter pills (`Behind latest`, `Failed or running`, `Up to date`), instant search, and an exception-only system readiness strip — paired with per-project workspaces for release progression, one-click `Deploy` actions, and external registry deep links (`↗`) to PackRat, GHCR, Maven Central, and NuGet.org.
+- **Paginated operational history:** Server-side pagination and project-scoped filtering across Deployments (`/deployments`), Releases (`/releases`), and Process runs (`/process-runs`).
 - **Complete JSON REST API (`/api/*`):** Query inventory, register releases, trigger deployments, inspect step logs/execution metadata, and sync config repositories programmatically.
 - **Composite GitHub Actions:** Drop-in `.github/actions/create-release` and `.github/actions/sync-config` actions for CI/CD workflows.
 
@@ -172,7 +174,8 @@ YardDog trades dynamic thousand-node cluster orchestration for deterministic, si
 
 Explore the full high-DPI product walkthrough in [docs/screenshots.md](docs/screenshots.md):
 
-- [Release board and pipeline rollout matrix](docs/screenshots.md#release-board) — multi-stage and single-stage project rollouts, triage filters, system readiness strip, external registry links, and recent deployments.
+- [Release board rollout overview](docs/screenshots.md#release-board) — latest releases, last successful deployment per environment, latest activity, attention-first sorting, and triage filter pills.
+- [Project deployment state and release progression](docs/screenshots.md#project-overview) — per-environment deployment state, release pipeline progress, next-stage `Deploy` actions, and external registry deep links (`↗`).
 - [Deployment execution and secret-masked step diagnostics](docs/screenshots.md#deployment-execution) — live remote SSH `stdout` alongside the `Command & environment` tab with `***`-masked secrets and shell invocation.
 - [Immutable release snapshot and stage promotion gates](docs/screenshots.md#release-snapshot) — ordered stage gates, `sha256:…` OCI manifest digests, and captured configuration snapshots.
 - [Declarative pipeline stage DAGs](docs/screenshots.md#pipelines-dag) — server-rendered SVG graphs for linear and branching canary promotion pipelines.
@@ -355,8 +358,8 @@ yarddog/
 ├── yarddog-skills/         # Official LLM agent skills (`yarddog-config`, `yarddog-server`) and installer CLI
 ├── yarddog-server/         # Express HTTP server, server-rendered Web UI, REST API, `/mcp`, and `yarddog-auth` CLI
 ├── docker/                 # Hardened non-root Dockerfile (`libnss-wrapper`), entrypoint, healthcheck, compose.yaml
-├── scripts/                # Build import rewriter and CI-only npm provenance publisher
-├── docs/                   # OIDC setup guide and documentation screenshots
+├── scripts/                # Build import rewriter and CI-only npm OIDC provenance publisher
+├── docs/                   # UI design guidelines, OIDC setup guide, and documentation screenshots
 └── .github/
     ├── actions/            # Composite GitHub Actions (`create-release` and `sync-config`)
     └── workflows/          # Automated SQLite + PostgreSQL 16 verification, npm provenance, and GHCR builds
@@ -382,7 +385,7 @@ All six workspace packages are published to [npmjs.org](https://www.npmjs.com/) 
 - **Language & Runtime:** TypeScript 6 (`strict` mode, native ESM) on Node.js `>= 22.13.0` (Node 24 LTS in Docker and CI), executed in containers via `tsx`.
 - **Schema Validation:** [Zod v4](https://zod.dev/) for strict configuration file parsing, API payload validation, and MCP tool input schemas.
 - **Persistence:** [MikroORM v7](https://mikro-orm.io/) supporting both embedded **SQLite** (zero-config single-file default) and **PostgreSQL 16+**.
-- **Authentication & RBAC:** [`@quantgebra/barnowl-*`](https://github.com/quantgebra/barnowl) providing Argon2id local credentials, OpenID Connect + PKCE (`openid-client`), `yd_…` API keys, CSRF protection, and hierarchical grant rules.
+- **Authentication & RBAC:** [`@quantgebra/barnowl-*`](https://github.com/quantgebra/barnowl-ts) providing Argon2id local credentials, OpenID Connect + PKCE (`openid-client`), `yd_…` API keys, CSRF protection, and hierarchical grant rules.
 - **HTTP & Web UI:** Express 5 with strict Content-Security-Policy (`script-src 'self'`), server-rendered Mustache views, and zero-build progressive enhancement.
 - **Remote Execution & Git:** System `openssh-client` (`ssh`, `scp`, `ssh-keygen`, `ssh-keyscan`) and `git` invoked without shell interpolation, plus `async-mutex` for deadlock-free per-target lock ordering.
 - **Container Hardening:** Debian Bookworm Slim with `tini`, `libnss-wrapper` for arbitrary deployment-time non-root `UID:GID` mapping, dropped Linux capabilities (`cap_drop: ALL`), and read-only root filesystem support.
@@ -481,7 +484,7 @@ See [`docker/README.md`](./docker/README.md) for reverse-proxy setup, Linux volu
 
 All six `@quantgebra/yarddog-*` npm packages and the `ghcr.io/quantgebra/yarddog-server` container image share a single synchronized [Semantic Versioning](https://semver.org/) version number stamped across the monorepo:
 
-- **Main branch builds:** Every push to `main` passing SQLite and PostgreSQL CI publishes `${version}-dev.<revCount>.g<shortSha>` to npm under the `dev` dist-tag (with npm `--provenance` attestations) and pushes matching container tags to GHCR.
+- **Main branch builds:** Every push to `main` passing SQLite and PostgreSQL CI publishes `${version}-dev.<revCount>.g<shortSha>` to npm under the `dev` dist-tag via GitHub Actions OIDC Trusted Publishing (with npm `--provenance` attestations) and pushes matching container tags to GHCR.
 - **Prereleases & releases:** Git tags `vX.Y.Z-beta.N` / `vX.Y.Z-rc.N` publish under the matching dist-tag, and `vX.Y.Z` tags publish under `latest`. Local workstation publishing is disabled by policy.
 
 ---
@@ -502,7 +505,7 @@ YardDog is in **active development (`0.1.x`)** and runs production self-hosted d
 * [x] OpenSSH target execution with managed keys, explicit `known_hosts` trust, and secret-masked logs + `Command & environment` capture
 * [x] Built-in OCI Docker Compose, Maven, NuGet (PackRat & NuGet.org), directory, and confined script plugins with external registry deep links
 * [x] Local Argon2id auth, OIDC + PKCE SSO, group-to-role mapping, `yd_…` API keys, and scoped RBAC via BarnOwl
-* [x] Compact Release board UI, REST API, Streamable HTTP `/mcp` server, and `/.well-known/agent-skills/index.json` discovery
+* [x] Operational Release board, paginated history, REST API, Streamable HTTP `/mcp` server, and `/.well-known/agent-skills/index.json` discovery
 * [x] Hardened rootless Docker image with deployment-time `YARDDOG_UID` / `YARDDOG_GID` (`libnss-wrapper`) support
 * [ ] Outbound lifecycle event webhooks for deployment notifications and centralized alerting integrations
 * [ ] Scheduled log and unused snapshot retention policies
@@ -545,7 +548,9 @@ Production hardening checklist:
 - **Repository & Issues:** [github.com/quantgebra/yarddog](https://github.com/quantgebra/yarddog)
 - **npm Packages:** [`@quantgebra/yarddog-server`](https://www.npmjs.com/package/@quantgebra/yarddog-server) · [`@quantgebra/yarddog-config-tool`](https://www.npmjs.com/package/@quantgebra/yarddog-config-tool) · [`@quantgebra/yarddog-skills`](https://www.npmjs.com/package/@quantgebra/yarddog-skills) · [`@quantgebra/yarddog-config`](https://www.npmjs.com/package/@quantgebra/yarddog-config) · [`@quantgebra/yarddog-plugins`](https://www.npmjs.com/package/@quantgebra/yarddog-plugins) · [`@quantgebra/yarddog-runtime`](https://www.npmjs.com/package/@quantgebra/yarddog-runtime)
 - **Container Image:** [`ghcr.io/quantgebra/yarddog-server`](https://github.com/quantgebra/yarddog/pkgs/container/yarddog-server)
-- **Documentation:** [Screenshot Gallery](docs/screenshots.md) · [Docker Deployment Guide](./docker/README.md) · [Authentik OIDC Guide](./docs/authentik-oidc.md) · [Create Release GitHub Action](./.github/actions/create-release/README.md) · [Sync Config GitHub Action](./.github/actions/sync-config/README.md)
-- **Related Projects:** [PackRat](https://github.com/quantgebra/packrat) (self-hosted Maven, npm, NuGet, PyPI, OCI & generic artifact repository) · [BarnOwl](https://github.com/quantgebra/barnowl) (authentication, OIDC, API keys & RBAC toolkit)
+- **Documentation:** [Screenshot Gallery](docs/screenshots.md) · [Docker Deployment Guide](./docker/README.md) · [Authentik OIDC Guide](./docs/authentik-oidc.md) · [UI Design Guidelines](./docs/ui-design-guidelines.md) · [Create Release GitHub Action](./.github/actions/create-release/README.md) · [Sync Config GitHub Action](./.github/actions/sync-config/README.md)
+- **Related Projects:** [PackRat](https://github.com/quantgebra/packrat) (self-hosted Maven, npm, NuGet, PyPI, OCI & generic artifact repository) · [BearPond](https://github.com/quantgebra/bearpond) (self-hosted transactional data lake & sync client) · [BarnOwl (`barnowl-ts`)](https://github.com/quantgebra/barnowl-ts) (authentication, OIDC, API keys & RBAC toolkit)
 
-Copyright &copy; Quantgebra. Licensed under Apache-2.0.
+---
+
+Copyright &copy; 2026 Quantgebra. Licensed under Apache-2.0.
