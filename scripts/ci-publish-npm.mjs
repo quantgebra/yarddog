@@ -271,9 +271,37 @@ function packWorkspacePackage(tempDir, packageDir, packageName) {
 }
 
 // =====================================================================================================================
-// publishes the packed tarball to npm with public access, dist-tag, and provenance attestation
+// detects from the GitHub Actions event payload whether the repository is still private (npm provenance requires public)
+function isPrivateGitHubRepository() {
+    let result = false;
+    const eventPath = process.env.GITHUB_EVENT_PATH ?? "";
+
+    if (eventPath !== "" && fs.existsSync(eventPath)) {
+        try {
+            const payload = JSON.parse(fs.readFileSync(eventPath, "utf8"));
+            result = payload?.repository?.private === true;
+        }
+        catch {
+            result = false;
+        }
+    }
+
+    return result;
+}
+
+// =====================================================================================================================
+// publishes the packed tarball to npm with public access, dist-tag, and provenance attestation when public
 function publishTarball(tarballPath, packageName, releaseTarget, publishEnv) {
-    const isProvenanceEnabled = process.env.NPM_PROVENANCE !== "false";
+    let isProvenanceEnabled = true;
+
+    if (process.env.NPM_PROVENANCE === "false") {
+        isProvenanceEnabled = false;
+    }
+    else if (process.env.NPM_PROVENANCE !== "true" && isPrivateGitHubRepository()) {
+        console.log("Repository is currently private; omitting --provenance until repository is public.");
+        isProvenanceEnabled = false;
+    }
+
     const publishArgs = [
         "publish",
         tarballPath,
