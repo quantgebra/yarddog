@@ -359,7 +359,7 @@ yarddog/
 ├── yarddog-server/         # Express HTTP server, server-rendered Web UI, REST API, `/mcp`, and `yarddog-auth` CLI
 ├── docker/                 # Hardened non-root Dockerfile (`libnss-wrapper`), entrypoint, healthcheck, compose.yaml
 ├── scripts/                # Build import rewriter and CI-only npm OIDC provenance publisher
-├── docs/                   # UI design guidelines, OIDC setup guide, and documentation screenshots
+├── docs/                   # OIDC setup guide and documentation screenshots
 └── .github/
     ├── actions/            # Composite GitHub Actions (`create-release` and `sync-config`)
     └── workflows/          # Automated SQLite + PostgreSQL 16 verification, npm provenance, and GHCR builds
@@ -548,7 +548,7 @@ Production hardening checklist:
 - **Repository & Issues:** [github.com/quantgebra/yarddog](https://github.com/quantgebra/yarddog)
 - **npm Packages:** [`@quantgebra/yarddog-server`](https://www.npmjs.com/package/@quantgebra/yarddog-server) · [`@quantgebra/yarddog-config-tool`](https://www.npmjs.com/package/@quantgebra/yarddog-config-tool) · [`@quantgebra/yarddog-skills`](https://www.npmjs.com/package/@quantgebra/yarddog-skills) · [`@quantgebra/yarddog-config`](https://www.npmjs.com/package/@quantgebra/yarddog-config) · [`@quantgebra/yarddog-plugins`](https://www.npmjs.com/package/@quantgebra/yarddog-plugins) · [`@quantgebra/yarddog-runtime`](https://www.npmjs.com/package/@quantgebra/yarddog-runtime)
 - **Container Image:** [`ghcr.io/quantgebra/yarddog-server`](https://github.com/quantgebra/yarddog/pkgs/container/yarddog-server)
-- **Documentation:** [Screenshot Gallery](docs/screenshots.md) · [Docker Deployment Guide](./docker/README.md) · [Authentik OIDC Guide](./docs/authentik-oidc.md) · [UI Design Guidelines](./docs/ui-design-guidelines.md) · [Create Release GitHub Action](./.github/actions/create-release/README.md) · [Sync Config GitHub Action](./.github/actions/sync-config/README.md)
+- **Documentation:** [Screenshot Gallery](docs/screenshots.md) · [Docker Deployment Guide](./docker/README.md) · [Authentik OIDC Guide](./docs/authentik-oidc.md) · [Create Release GitHub Action](./.github/actions/create-release/README.md) · [Sync Config GitHub Action](./.github/actions/sync-config/README.md)
 - **Related Projects:** [PackRat](https://github.com/quantgebra/packrat) (self-hosted Maven, npm, NuGet, PyPI, OCI & generic artifact repository) · [BearPond](https://github.com/quantgebra/bearpond) (self-hosted transactional data lake & sync client) · [BarnOwl (`barnowl-ts`)](https://github.com/quantgebra/barnowl-ts) (authentication, OIDC, API keys & RBAC toolkit)
 
 ---

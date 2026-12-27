@@ -25,7 +25,8 @@ yarn-error.log*
 .idea/
 .vscode/
 AGENTS.md
-/.agents/skills
+/.agents/
+/docs/ui-mockups/
 reports/
 
 .DS_Store
