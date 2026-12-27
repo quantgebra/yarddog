@@ -1,9 +1,10 @@
-import type { EntityManager } from "@mikro-orm/core";
+import type { EntityManager, FilterQuery } from "@mikro-orm/core";
 import { EntitySchema } from "@mikro-orm/core";
 import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
 import type { ConfigOrigin } from "@quantgebra/yarddog-runtime/deploy/ConfigOrigin.ts";
 import { ReleasePackageRecord } from "@quantgebra/yarddog-runtime/deploy/ReleasePackageRecord.ts";
 import type { ReleasePackageInput } from "@quantgebra/yarddog-runtime/deploy/ReleasePackageRecord.ts";
+import * as recordSearchModule from "@quantgebra/yarddog-runtime/RecordSearch.ts";
 
 // =====================================================================================================================
 // what a new release is made of
@@ -70,28 +71,51 @@ export class ReleaseRecord {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the most recent releases, the latest first, optionally only those of one project, with their packages
+    // the most recent releases, latest first, optionally narrowed to one project and search text, with their packages
     public static async listRecent(
         entityManager: EntityManager,
         projectId: string | undefined,
         limit: number,
+        offset: number = 0,
+        search?: string,
     ): Promise<ReleaseRecord[]> {
-        const where: { projectId?: string } = {};
-
-        if (projectId !== undefined) {
-            where.projectId = projectId;
-        }
-
+        const where: FilterQuery<ReleaseRecord> = await ReleaseRecord.whereOf(entityManager, projectId, search);
         const result: ReleaseRecord[] = await entityManager.find(
             ReleaseRecord,
             where,
             {
-                orderBy: { createdAt: "desc" },
+                orderBy: { createdAt: "desc", id: "desc" },
                 limit,
+                offset,
             },
         );
 
         await ReleaseRecord.withPackagesOfAll(entityManager, result);
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // how many releases fit the project and search filters
+    public static async countRecent(
+        entityManager: EntityManager,
+        projectId: string | undefined,
+        search?: string,
+    ): Promise<number> {
+        const where: FilterQuery<ReleaseRecord> = await ReleaseRecord.whereOf(entityManager, projectId, search);
+        const result: number = await entityManager.count(ReleaseRecord, where);
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // ids of releases whose version contains the search text, used when searching deployment history
+    public static async listIdsMatchingVersion(entityManager: EntityManager, search: string): Promise<string[]> {
+        const records: ReleaseRecord[] = await entityManager.find(
+            ReleaseRecord,
+            { version: recordSearchModule.textContains(entityManager, search) },
+        );
+        const result: string[] = records.map((record) => record.id);
 
         return result;
     }
@@ -115,7 +139,7 @@ export class ReleaseRecord {
         if (projectIds.length > 0) {
             const placeholders: string = projectIds.map(() => "?").join(", ");
             const rows: { id: string }[] = await entityManager.getConnection().execute(
-                "select id from (select id, row_number() over (partition by project_id order by created_at desc) "
+                "select id from (select id, row_number() over (partition by project_id order by created_at desc, id desc) "
                 + `as position from "release" where project_id in (${placeholders})) as ranked where position = 1`,
                 projectIds,
                 "all",
@@ -170,6 +194,35 @@ export class ReleaseRecord {
         }
 
         return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // combines the project filter with release, author, and package search
+    private static async whereOf(
+        entityManager: EntityManager,
+        projectId: string | undefined,
+        search: string | undefined,
+    ): Promise<FilterQuery<ReleaseRecord>> {
+        const where: FilterQuery<ReleaseRecord> = {};
+
+        if (projectId !== undefined) {
+            where.projectId = projectId;
+        }
+
+        if (search !== undefined && search !== "") {
+            const packageReleaseIds: string[] = await ReleasePackageRecord.listReleaseIdsMatching(
+                entityManager,
+                search,
+            );
+            where.$or = [
+                { version: recordSearchModule.textContains(entityManager, search) },
+                { projectName: recordSearchModule.textContains(entityManager, search) },
+                { createdByName: recordSearchModule.textContains(entityManager, search) },
+                { id: { $in: packageReleaseIds } },
+            ];
+        }
+
+        return where;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

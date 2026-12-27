@@ -19,6 +19,7 @@ import type { PackageVersions } from "@quantgebra/yarddog-runtime/deploy/Package
 import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
 import { Process } from "@quantgebra/yarddog-config/automation/config/Process.ts";
 import { ProcessRunRequest } from "@quantgebra/yarddog-runtime/automation/ProcessRunRequest.ts";
+import { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
 import type { ProcessRunResponse } from "@quantgebra/yarddog-runtime/automation/ProcessRunResponse.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
 import { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
@@ -77,6 +78,7 @@ async function runScenarios(): Promise<void> {
         await packageRepositoryPagesShowPackagesAndTheirVersions(deployServer);
         await packageCatalogGivesUpOnARepositoryThatDoesNotAnswer(deployServer);
         await boardAndTargetDetailPagesShowInventoryAndHistory(deployServer, seededRuns);
+        await historyPagesArePaginatedAndSearched(deployServer);
     }
     finally {
         await deployServer.close();
@@ -1071,10 +1073,11 @@ async function userInterfaceIsServedBesideTheApiWhenThereIsAFolderForIt(deploySe
         const api: ApiAnswer = await getPage(withUi, "/api/health");
         const noUi: ApiAnswer = await get(withoutUi, "/deployments");
 
-        // the home page is the list of deployments
+        // the home page is the release board
         assert.equal(home.status, 200);
         assert.match(String(home.body), /text\/html/);
-        assert.match(home.text, /<h1>Deployments<\/h1>/);
+        assert.match(home.text, /<h1>Release board<\/h1>/);
+        assert.match(home.text, /<a class="brand" href="\/board">/);
         assert.match(home.text, /<a href="\/projects">Projects<\/a>/);
         assert.equal(script.status, 200);
         assert.match(String(script.body), /javascript/);
@@ -1182,6 +1185,12 @@ async function otherPagesShowTheConfigurationAndTheRuns(
         assert.match(run.text, /http test/);
         assert.match(projects.text, /Fixture Project/);
         assert.match(project.text, /<h1>Fixture Project<\/h1>/);
+        assert.match(project.text, /<a href="\/board" class="current">Release board<\/a>/);
+        assert.match(project.text, /<a href="\/board">Release board<\/a> &rsaquo; <span>Fixture Project<\/span>/);
+        assert.match(project.text, /<h2>Deployment state<\/h2>/);
+        assert.match(project.text, /Last successful/);
+        assert.match(project.text, /Latest activity/);
+        assert.match(project.text, /Latest release <a href="\/releases\/[0-9a-f-]{36}">9\.9\.9<\/a>/);
         assert.match(project.text, /<h2>Packages<\/h2>/);
         assert.match(project.text, /<h2>Processes<\/h2>/);
         assert.doesNotMatch(project.text, /Packages &amp; processes/);
@@ -1439,15 +1448,18 @@ async function boardAndTargetDetailPagesShowInventoryAndHistory(
         assert.equal(board.status, 200);
         assert.match(board.text, /<h1>Release board<\/h1>/);
         assert.match(board.text, /data-board-result-count/);
-        assert.match(board.text, /Needs action <span class="board-pill-count/);
-        assert.match(board.text, /class="slim-readiness"/);
+        assert.match(board.text, /Behind latest <span class="board-pill-count/);
         assert.match(board.text, /data-board-controls/);
         assert.match(board.text, /data-board-filter="needs-deploy"/);
-        assert.match(board.text, /class="board-more-menu"/);
-        assert.match(board.text, /class="board-multistage-actions"/);
+        assert.match(board.text, /<span>Latest release<\/span>/);
+        assert.match(board.text, /<span>Last successful deployment<\/span>/);
+        assert.match(board.text, /<span>Latest activity<\/span>/);
         assert.match(board.text, /Fixture Project/);
         assert.match(board.text, /9\.9\.9/);
         assert.match(board.text, new RegExp(`href="/deployments/${seededRuns.succeededDeploymentId}"`));
+        assert.doesNotMatch(board.text, /class="board-more-menu"/);
+        assert.doesNotMatch(board.text, /class="board-proj-actions"/);
+        assert.doesNotMatch(board.text, /Recent deployments/);
 
         assert.equal(targetDetail.status, 200);
         assert.match(targetDetail.text, /<h1>web-1<\/h1>/);
@@ -1456,6 +1468,126 @@ async function boardAndTargetDetailPagesShowInventoryAndHistory(
         assert.doesNotMatch(targetDetail.text, /web-1\.example|deploy@/);
         assert.equal(missingTarget.status, 404);
         assert.match(missingTarget.text, /There is no target here\./);
+    }
+    finally {
+        await httpServer.stop();
+    }
+
+    console.log("PASS\n");
+}
+
+// =====================================================================================================================
+async function historyPagesArePaginatedAndSearched(deployServer: DeployServer): Promise<void> {
+    console.log("26. releases, deployments, and process runs are paginated and searched on the server");
+
+    const process: Process<unknown> = deployServer.automationServer.processes.getById(
+        fixtureIdsModule.FIXTURE_PROCESS_ID,
+    );
+
+    await deployServer.entityManager.transactional(async (entityManager: EntityManager): Promise<void> => {
+        for (let index: number = 0; index < 30; index++) {
+            const requestedAt: Date = new Date(Date.UTC(2026, 5, 1, 0, index));
+            const endedAt: Date = new Date(Date.UTC(2026, 5, 1, 1, index));
+            const releaseId: string = `pagination-release-${index}`;
+            const runId: string = `pagination-run-${index}`;
+            const deploymentId: string = `pagination-deployment-${index}`;
+            const version: string = index === 29 ? "find-me-release" : `pagination-${index}`;
+            const packageName: string = index === 29 ? "unique-search-package" : "ordinary-package";
+
+            ReleaseRecord.create(
+                entityManager,
+                {
+                    id: releaseId,
+                    projectId: fixtureIdsModule.FIXTURE_PROJECT_ID,
+                    version,
+                    createdAt: requestedAt,
+                    createdBy: "pagination-user",
+                    createdByName: "Pagination User",
+                    note: null,
+                    configHash: "",
+                    packages: [
+                        {
+                            alias: "app",
+                            packageName,
+                            packageRepositoryId: fixtureIdsModule.PACKAGE_REPOSITORY_ID,
+                            packageVersion: version,
+                        },
+                    ],
+                },
+            );
+            const processRun: ProcessRun = ProcessRun.create(
+                entityManager,
+                {
+                    runId,
+                    startedAt: requestedAt,
+                    process,
+                    source: "pagination-source",
+                    requestedBy: "pagination-user",
+                    requestedByName: "Pagination User",
+                    requestedAt,
+                    labels: {},
+                    logDirectory: "",
+                },
+            );
+            processRun.succeed(endedAt);
+            const deployment: DeploymentRecord = DeploymentRecord.create(
+                entityManager,
+                {
+                    id: deploymentId,
+                    releaseId,
+                    processRunId: runId,
+                    projectId: fixtureIdsModule.FIXTURE_PROJECT_ID,
+                    environmentId: fixtureIdsModule.DEV_ENVIRONMENT_ID,
+                    stage: "dev",
+                    source: "pagination-source",
+                    requestedBy: "pagination-user",
+                    requestedByName: "Pagination User",
+                    requestedAt,
+                },
+            );
+            deployment.succeed(endedAt);
+        }
+    });
+
+    const httpServer: HttpServer = await startedWithTheUserInterface(deployServer);
+
+    try {
+        const releasesSecond: ApiAnswer = await getPage(httpServer, "/releases?page=2&pageSize=25");
+        const deploymentsSecond: ApiAnswer = await getPage(httpServer, "/deployments?page=2&pageSize=25");
+        const runsSecond: ApiAnswer = await getPage(httpServer, "/process-runs?page=2&pageSize=25");
+        const releasesBeyondEnd: ApiAnswer = await getPage(httpServer, "/releases?page=999&pageSize=25");
+        const releaseSearch: ApiAnswer = await getPage(httpServer, "/releases?q=find-me-release");
+        const deploymentSearch: ApiAnswer = await getPage(httpServer, "/deployments?q=find-me-release");
+        const runSearch: ApiAnswer = await getPage(httpServer, "/process-runs?q=Seeded+process");
+        const filteredSecond: ApiAnswer = await getPage(
+            httpServer,
+            `/releases?projectId=${fixtureIdsModule.FIXTURE_PROJECT_ID}&page=2&pageSize=25`,
+        );
+
+        assert.equal(releasesSecond.status, 200);
+        assert.match(releasesSecond.text, /Showing 26–31 of 31/);
+        assert.match(releasesSecond.text, /aria-current="page">2<\/a>/);
+        assert.doesNotMatch(releasesSecond.text, /find-me-release/);
+        assert.match(deploymentsSecond.text, /Showing 26–32 of 32/);
+        assert.match(deploymentsSecond.text, /aria-current="page">2<\/a>/);
+        assert.match(runsSecond.text, /Showing 26–31 of 31/);
+        assert.match(runsSecond.text, /aria-current="page">2<\/a>/);
+        assert.match(releasesBeyondEnd.text, /Showing 26–31 of 31/);
+        assert.match(releasesBeyondEnd.text, /aria-current="page">2<\/a>/);
+
+        assert.match(releaseSearch.text, /find-me-release/);
+        assert.match(releaseSearch.text, /unique-search-package/);
+        assert.doesNotMatch(releaseSearch.text, /ordinary-package/);
+        assert.match(deploymentSearch.text, /find-me-release/);
+        assert.doesNotMatch(deploymentSearch.text, /pagination-deployment-0</);
+        assert.match(runSearch.text, /Seeded process/);
+        assert.doesNotMatch(runSearch.text, /pagination-source/);
+        assert.match(
+            filteredSecond.text,
+            new RegExp(
+                `href="/releases\\?projectId=${fixtureIdsModule.FIXTURE_PROJECT_ID}&amp;page=1&amp;pageSize=25"`,
+            ),
+        );
     }
     finally {
         await httpServer.stop();

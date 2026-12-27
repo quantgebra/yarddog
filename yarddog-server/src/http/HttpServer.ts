@@ -385,7 +385,7 @@ export class HttpServer {
 
         if (renderer !== null) {
             result.get("/", (_request: express.Request, response: express.Response) => {
-                response.redirect("/deployments");
+                response.redirect("/board");
             });
 
             for (const pages of this.createPages(renderer, skillsArchive, mcpTools)) {

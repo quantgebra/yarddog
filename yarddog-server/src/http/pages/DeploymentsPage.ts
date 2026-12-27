@@ -5,6 +5,8 @@ import type { DeploymentFilter } from "@quantgebra/yarddog-runtime/deploy/Deploy
 import * as pageFormatModule from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import type { OptionView, OriginView, TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
+import * as paginationModule from "@quantgebra/yarddog-server/http/pages/Pagination.ts";
+import type { PaginationInput, PaginationView, PaginationWindow } from "@quantgebra/yarddog-server/http/pages/Pagination.ts";
 import { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
 import * as runViewsModule from "@quantgebra/yarddog-server/http/pages/RunViews.ts";
@@ -12,10 +14,6 @@ import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus
 import type { RunView, StepView } from "@quantgebra/yarddog-server/http/pages/RunViews.ts";
 import { StepRun } from "@quantgebra/yarddog-runtime/automation/StepRun.ts";
 import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
-
-// =====================================================================================================================
-// how many deployments the list shows
-const LISTED_DEPLOYMENT_COUNT: number = 100;
 
 // =====================================================================================================================
 // a project or an environment of a deployment: the id it was recorded under, its name while the configuration still has
@@ -55,7 +53,15 @@ type DeploymentListModel = {
     projects: OptionView[];
     environments: OptionView[];
     deployments: DeploymentRowView[];
-    limit: number;
+    query: string;
+    pagination: PaginationView;
+};
+
+// =====================================================================================================================
+// the rows and pagination of one deployment-list request
+type DeploymentListData = {
+    rows: DeploymentRowView[];
+    pagination: PaginationView;
 };
 
 // =====================================================================================================================
@@ -121,20 +127,26 @@ export class DeploymentsPage extends PageResource {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // GET /: the most recent deployments that fit the filters in the query
+    // GET /: one page of deployments that fit the filters and search text
     private async list(request: express.Request, response: express.Response): Promise<void> {
         const projectId: string | undefined = this.queryText(request, "projectId");
         const environmentId: string | undefined = this.queryText(request, "environmentId");
         const status: RunStatus | undefined = this.queryStatus(request);
+        const query: string = this.queryText(request, "q")?.trim() ?? "";
+        const input: PaginationInput = paginationModule.paginationInputOf(
+            this.queryText(request, "page"),
+            this.queryText(request, "pageSize"),
+        );
         const filter: DeploymentFilter = {
             projectId,
             environmentId,
             status,
-            limit: LISTED_DEPLOYMENT_COUNT,
+            search: query === "" ? undefined : query,
+            limit: input.pageSize,
         };
         const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);
-        const rows: DeploymentRowView[] = await requestEntityManager.transactional(
-            (entityManager: EntityManager) => this.rowsOf(entityManager, filter),
+        const listData: DeploymentListData = await requestEntityManager.transactional(
+            (entityManager: EntityManager) => this.listDataOf(entityManager, filter, input),
         );
         const model: DeploymentListModel = {
             statuses: pageFormatModule.optionsFor(
@@ -158,8 +170,9 @@ export class DeploymentsPage extends PageResource {
                 })),
                 environmentId,
             ),
-            deployments: rows,
-            limit: LISTED_DEPLOYMENT_COUNT,
+            deployments: listData.rows,
+            query,
+            pagination: listData.pagination,
         };
 
         this.send(
@@ -168,10 +181,41 @@ export class DeploymentsPage extends PageResource {
             {
                 title: "Deployments",
                 section: "deployments",
-                isLive: rows.some((item) => item.status === "queued" || item.status === "running"),
+                isLive: listData.rows.some((item) => item.status === "queued" || item.status === "running"),
             },
             model,
         );
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // counts and reads one page, including release versions in search, and retains every filter in the page links
+    private async listDataOf(
+        entityManager: EntityManager,
+        filter: DeploymentFilter,
+        input: PaginationInput,
+    ): Promise<DeploymentListData> {
+        if (filter.search !== undefined) {
+            filter.releaseIds = await ReleaseRecord.listIdsMatchingVersion(entityManager, filter.search);
+        }
+
+        const totalCount: number = await DeploymentRecord.countRecent(entityManager, filter);
+        const window: PaginationWindow = paginationModule.paginationWindowOf(input, totalCount);
+        filter.limit = window.pageSize;
+        filter.offset = window.offset;
+        const rows: DeploymentRowView[] = await this.rowsOf(entityManager, filter);
+        const filters: URLSearchParams = paginationModule.paginationParametersOf({
+            projectId: filter.projectId,
+            environmentId: filter.environmentId,
+            status: filter.status,
+            q: filter.search,
+        });
+        const pagination: PaginationView = paginationModule.paginationViewOf(window, "/deployments", filters);
+        const result: DeploymentListData = {
+            rows,
+            pagination,
+        };
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

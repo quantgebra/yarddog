@@ -1,7 +1,7 @@
 <header class="board-header">
     <div>
         <h1>Release board</h1>
-        <div class="board-subtitle">What needs attention, across every project.</div>
+        <div class="board-subtitle">Latest releases, successful deployments, and current activity across every project.</div>
     </div>
     {{#canMakeReleases}}
     <div class="page-actions">
@@ -29,7 +29,7 @@
             All <span class="board-pill-count">{{projectCount}}</span>
         </button>
         <button type="button" class="board-filter-pill" data-board-filter="needs-deploy" aria-pressed="false">
-            Needs action <span class="board-pill-count{{#hasNeedsDeploy}} warn{{/hasNeedsDeploy}}">{{needsDeployCount}}</span>
+            Behind latest <span class="board-pill-count{{#hasNeedsDeploy}} warn{{/hasNeedsDeploy}}">{{needsDeployCount}}</span>
         </button>
         <button type="button" class="board-filter-pill" data-board-filter="attention" aria-pressed="false">
             Failed or running <span class="board-pill-count{{#hasAttention}} danger{{/hasAttention}}">{{attentionCount}}</span>
@@ -40,10 +40,10 @@
     </div>
     <div class="board-toolbar-right">
         <div class="board-search-box">
-            <input type="search" data-board-search placeholder="Filter projects, packages, versions…" aria-label="Filter projects">
+            <input type="search" data-board-search placeholder="Filter projects, releases, or environments…" aria-label="Filter projects">
         </div>
         <select class="board-sort-select" data-board-sort aria-label="Sort projects">
-            <option value="attention">Sort: Needs deploy first</option>
+            <option value="attention">Sort: Attention first</option>
             <option value="alpha">Sort: Name (A–Z)</option>
         </select>
     </div>
@@ -51,12 +51,18 @@
 
 <div class="board-summary">
     <span data-board-result-count aria-live="polite">{{projectCount}} total</span>
-    <span>Current state · latest release · next action</span>
+    <span>Select a project to review releases and deployment actions</span>
+</div>
+<div class="board-list-head" aria-hidden="true">
+    <span>Project</span>
+    <span>Latest release</span>
+    <span>Last successful deployment</span>
+    <span>Latest activity</span>
 </div>
 <div class="board-list" data-board-list>
     {{#projects}}
     <article
-        class="board-row tone-{{visualTone}}{{#isMultiStage}} is-multistage{{/isMultiStage}}{{#isBroken}} is-disabled-config{{/isBroken}}"
+        class="board-row tone-{{visualTone}}{{#isBroken}} is-disabled-config{{/isBroken}}"
         data-board-row
         data-category="{{filterCategory}}"
         data-name="{{name}}"
@@ -67,176 +73,55 @@
             <div class="board-proj-title-line">
                 {{^isBroken}}<a class="board-proj-name" href="/projects/{{id}}">{{name}}</a>{{/isBroken}}
                 {{#isBroken}}<span class="board-proj-name">{{name}}</span><span class="badge failure">config error</span>{{/isBroken}}
-                {{#pipelineName}}<span class="badge tag">{{.}}</span>{{/pipelineName}}
             </div>
-            {{#packages.length}}
-            <div class="board-proj-pkg-line">
-                {{#packages}}
-                <span>{{packageName}}{{#repositoryName}} <span class="muted">({{.}})</span>{{/repositoryName}}</span>{{#externalUrl}}<a class="board-ext-icon" href="{{.}}" target="_blank" rel="noopener noreferrer" title="Open package in repository">&#8599;</a>{{/externalUrl}}{{^isLast}}, {{/isLast}}
-                {{/packages}}
+            {{#pipelineName}}<div class="board-project-meta">Pipeline: {{.}}</div>{{/pipelineName}}
+            {{#packageDescriptions.length}}
+            <div class="board-project-packages">
+                {{#packageDescriptions}}<span>{{.}}</span>{{/packageDescriptions}}
             </div>
-            {{/packages.length}}
-            {{#isMultiStage}}
+            {{/packageDescriptions.length}}
+            {{#problem}}<div class="error board-row-error mono-small">{{.}}</div>{{/problem}}
+        </div>
+
+        <div class="board-latest-release">
             {{#latestReleaseVersion}}
-            <div class="board-deploy-meta board-multistage-latest">
-                latest release <a href="/releases/{{latestReleaseId}}">{{latestReleaseVersion}}</a>{{#latestReleaseAge}} <span class="muted">({{.}})</span>{{/latestReleaseAge}}{{#latestExternalUrl}}<a class="board-ext-icon" href="{{.}}" target="_blank" rel="noopener noreferrer" title="Open version in repository">&#8599;</a>{{/latestExternalUrl}}
-            </div>
+            <a class="board-ver-code" href="/releases/{{latestReleaseId}}">{{latestReleaseVersion}}</a>
+            {{#latestReleaseAge}}<div class="board-deploy-meta">{{.}}</div>{{/latestReleaseAge}}
             {{/latestReleaseVersion}}
-            {{/isMultiStage}}
-            {{#problem}}
-            <div class="error board-row-error mono-small">{{.}}</div>
-            {{/problem}}
+            {{^latestReleaseVersion}}<span class="muted">No releases yet</span>{{/latestReleaseVersion}}
         </div>
 
-        {{#isSingleStage}}
-        {{#singleStage}}
-        <div class="board-stage-single">
-            <div class="board-env-pill">
-                <span class="board-env-kicker">{{stage}}</span>
-                <span class="board-env-name">{{environmentName}}</span>
-            </div>
-            <div class="board-version-flow">
-                {{#hasDeployment}}
-                <div class="board-deployed-box">
-                    <div class="board-deployed-ver-line">
-                        <a class="board-ver-code" href="/deployments/{{deploymentId}}">
-                            {{#version}}{{.}}{{/version}}{{^version}}{{deploymentId}}{{/version}}
-                        </a>
-                        <span class="badge {{singleStageBadgeClass}}">{{singleStageBadgeLabel}}</span>
-                        {{#deployedExternalUrl}}<a class="board-ext-icon" href="{{.}}" target="_blank" rel="noopener noreferrer" title="Open deployed version in repository">&#8599;</a>{{/deployedExternalUrl}}
-                    </div>
-                    <div class="board-deploy-meta">
-                        {{took}} &middot; {{#requested}}{{> time}}{{/requested}}
-                    </div>
-                </div>
-                {{/hasDeployment}}
-                {{^hasDeployment}}
-                <div class="board-deployed-box">
-                    <div class="board-deployed-ver-line">
-                        <span class="muted">Not deployed yet</span>
-                        <span class="badge queued">empty</span>
-                    </div>
-                </div>
-                {{/hasDeployment}}
-
-                {{#canDeployLatest}}
-                <div class="board-pending-callout">
-                    <span class="board-pending-arrow" aria-hidden="true">&rarr;</span>
-                    <span>latest <a href="/releases/{{promoteReleaseId}}"><strong>{{promoteVersion}}</strong></a></span>
-                    {{#latestAge}}<span class="board-pending-age">({{.}})</span>{{/latestAge}}
-                    {{#latestExternalUrl}}<a class="board-ext-icon" href="{{.}}" target="_blank" rel="noopener noreferrer" title="Open latest version in repository">&#8599;</a>{{/latestExternalUrl}}
-                </div>
-                {{/canDeployLatest}}
-            </div>
-        </div>
-
-        <div class="board-proj-actions">
-            {{#isBroken}}
-            <a class="button small" href="/config">Inspect config</a>
-            {{/isBroken}}
-            {{^isBroken}}
-            {{#canDeployLatest}}
-            <a class="button small primary" href="/releases/{{promoteReleaseId}}/deploy?environmentId={{environmentId}}">
-                {{deployActionVerb}} {{promoteVersion}}
-            </a>
-            {{/canDeployLatest}}
-            {{#shouldShowRedeployPrimary}}
-            <a class="button small quiet" href="/releases/{{deployedReleaseId}}/deploy?environmentId={{environmentId}}">
-                Redeploy
-            </a>
-            {{/shouldShowRedeployPrimary}}
-            {{#shouldShowMakeReleasePrimary}}
-            <a class="button small" href="/releases/new?projectId={{id}}">Make a release</a>
-            {{/shouldShowMakeReleasePrimary}}
-            {{#deploymentId}}
-            <a class="button small quiet" href="/deployments/{{deploymentId}}">Logs</a>
-            {{/deploymentId}}
-            {{#hasMoreMenu}}
-            <details class="board-more-menu" data-key="{{menuKey}}">
-                <summary title="More release and deployment actions" aria-label="More actions">&ctdot;</summary>
-                <div class="board-menu-popover">
-                    {{#shouldShowRedeployInMenu}}
-                    <a href="/releases/{{deployedReleaseId}}/deploy?environmentId={{environmentId}}">Redeploy {{version}}</a>
-                    {{/shouldShowRedeployInMenu}}
-                    <a href="/releases?projectId={{id}}">Deploy another version&hellip;</a>
-                    {{#canMakeReleases}}
-                    <a href="/releases/new?projectId={{id}}">Make a release&hellip;</a>
-                    {{/canMakeReleases}}
-                    <a href="/projects/{{id}}">Project details</a>
-                </div>
-            </details>
-            {{/hasMoreMenu}}
-            {{/isBroken}}
-        </div>
-        {{/singleStage}}
-        {{/isSingleStage}}
-
-        {{^isSingleStage}}
-        <div class="board-stages-track">
+        <div class="board-deployed-environments">
             {{#stages}}
-            <div class="board-mini-stage{{miniStageClass}}">
-                <div class="board-mini-stage-top">
-                    <span class="board-env-kicker">{{stage}} &middot; {{environmentName}}</span>
-                    <span class="badge {{multiStageBadgeClass}}">{{multiStageBadgeLabel}}</span>
+            <div class="board-environment-state">
+                <div class="board-environment-heading">
+                    <span class="board-env-name">{{environmentName}}</span>
+                    <span class="board-stage-name">{{stage}}</span>
                 </div>
-                <div class="board-mini-stage-bottom">
-                    <div>
-                        {{#hasDeployment}}
-                        <a class="board-ver-code" href="/deployments/{{deploymentId}}">
-                            {{#version}}{{.}}{{/version}}{{^version}}{{deploymentId}}{{/version}}
-                        </a>
-                        <div class="board-deploy-meta">
-                            {{took}} &middot; {{#requested}}{{> time}}{{/requested}}
-                        </div>
-                        {{/hasDeployment}}
-                        {{^hasDeployment}}
-                        <div class="muted">Not deployed yet</div>
-                        {{/hasDeployment}}
-                    </div>
-                    <div class="board-proj-actions">
-                        {{^isBroken}}
-                        {{#canDeployLatest}}
-                        <a class="button small primary" href="/releases/{{promoteReleaseId}}/deploy?environmentId={{environmentId}}">
-                            {{deployActionVerb}} {{promoteVersion}}
-                        </a>
-                        {{/canDeployLatest}}
-                        {{#shouldShowRedeployPrimary}}
-                        <a class="button small quiet" href="/releases/{{deployedReleaseId}}/deploy?environmentId={{environmentId}}">
-                            Redeploy
-                        </a>
-                        {{/shouldShowRedeployPrimary}}
-                        {{/isBroken}}
-                        {{#deploymentId}}
-                        <a class="button small quiet" href="/deployments/{{deploymentId}}">Logs</a>
-                        {{/deploymentId}}
-                    </div>
+                {{#hasDeployment}}
+                <div class="board-environment-release">
+                    {{#releaseId}}<a class="board-ver-code" href="/releases/{{.}}">{{version}}</a>{{/releaseId}}
+                    {{^releaseId}}<a class="board-ver-code" href="/deployments/{{deploymentId}}">{{deploymentId}}</a>{{/releaseId}}
+                    {{#isUpToDate}}<span class="badge success">current</span>{{/isUpToDate}}
                 </div>
+                <div class="board-deploy-meta"><a href="/deployments/{{deploymentId}}">{{#deployed}}{{> time}}{{/deployed}}</a></div>
+                {{/hasDeployment}}
+                {{^hasDeployment}}<div class="muted">No successful deployment</div>{{/hasDeployment}}
             </div>
-            {{#shouldShowArrow}}<div class="board-mini-arrow" aria-hidden="true">&rarr;</div>{{/shouldShowArrow}}
             {{/stages}}
+            {{^stages}}<span class="muted">No environments configured</span>{{/stages}}
         </div>
-        <div class="board-multistage-actions">
-            {{#isBroken}}
-            <div class="board-proj-actions">
-                <a class="button small" href="/config">Inspect config</a>
-            </div>
-            {{/isBroken}}
-            {{#hasMoreMenu}}
-            <div class="board-multistage-menu">
-                <details class="board-more-menu" data-key="{{menuKey}}">
-                    <summary title="More release and deployment actions" aria-label="More actions">&ctdot;</summary>
-                    <div class="board-menu-popover">
-                        <a href="/releases?projectId={{id}}">Releases &amp; other versions&hellip;</a>
-                        {{#canMakeReleases}}
-                        <a href="/releases/new?projectId={{id}}">Make a release&hellip;</a>
-                        {{/canMakeReleases}}
-                        <a href="/projects/{{id}}">Project details</a>
-                    </div>
-                </details>
-            </div>
-            {{/hasMoreMenu}}
+
+        <div class="board-latest-activity">
+            {{#latestActivity}}
+            <div class="board-activity-status"><span class="badge {{status}}">{{status}}</span></div>
+            {{#version}}<a class="board-ver-code" href="/deployments/{{deploymentId}}">{{.}}</a>{{/version}}
+            {{^version}}<a class="board-ver-code" href="/deployments/{{deploymentId}}">{{deploymentId}}</a>{{/version}}
+            <div class="board-activity-target">{{environmentName}} <span class="muted">({{stage}})</span></div>
+            <div class="board-deploy-meta">{{#requested}}{{> time}}{{/requested}} &middot; {{requestedByName}}</div>
+            {{/latestActivity}}
+            {{^latestActivity}}<span class="muted">No deployment activity</span>{{/latestActivity}}
         </div>
-        {{/isSingleStage}}
     </article>
     {{/projects}}
 </div>
@@ -249,35 +134,3 @@
 {{^hasProjects}}
 <p class="note">No projects configured yet.</p>
 {{/hasProjects}}
-
-<details class="details-panel release-details board-recent" data-key="board-recent-deployments">
-    <summary>Recent deployments <span class="release-details-count">{{deploymentCount}} shown · <a href="/deployments">all deployments &rarr;</a></span></summary>
-<div class="table-wrap release-details-body">
-<table>
-    <thead>
-        <tr>
-            <th>Status</th><th>Project</th><th>Version</th><th>Environment</th><th>Requested</th><th>By</th><th>Took</th>
-        </tr>
-    </thead>
-    <tbody>
-    {{#recentDeployments}}
-    <tr>
-        <td><a href="/deployments/{{id}}"><span class="badge {{status}}">{{status}}</span></a></td>
-        <td>
-            {{#projectId}}<a href="/projects/{{.}}">{{projectName}}</a>{{/projectId}}
-            {{^projectId}}{{projectName}}{{/projectId}}
-        </td>
-        <td class="mono">{{#version}}{{.}}{{/version}}{{^version}}<span class="muted">-</span>{{/version}}</td>
-        <td>{{environmentName}} <span class="muted">({{stage}})</span></td>
-        <td class="mono-small">{{#requested}}{{> time}}{{/requested}}</td>
-        <td>{{requestedByName}}</td>
-        <td class="mono-small">{{took}}</td>
-    </tr>
-    {{/recentDeployments}}
-    {{^recentDeployments}}
-    <tr><td colspan="7" class="note">No deployments yet.</td></tr>
-    {{/recentDeployments}}
-    </tbody>
-</table>
-</div>
-</details>

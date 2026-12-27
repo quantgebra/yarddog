@@ -4,6 +4,7 @@ import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { AuthorizationTarget } from "@quantgebra/yarddog-runtime/authorization/AuthorizationTarget.ts";
 import * as actorsModule from "@quantgebra/yarddog-server/http/auth/Actors.ts";
 import type { ConfigSource } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
+import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
 import * as pageFormatModule from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import type { TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
@@ -42,6 +43,16 @@ type StageView = {
     environmentName: string;
     isFirst: boolean;
     after: string;
+    hasDeployment: boolean;
+    deploymentId: string | null;
+    releaseId: string | null;
+    version: string | null;
+    deployed: TimeView | null;
+    isUpToDate: boolean;
+    latestActivityId: string | null;
+    latestActivityStatus: RunStatus | null;
+    latestActivityVersion: string | null;
+    latestActivityRequested: TimeView | null;
 };
 
 // =====================================================================================================================
@@ -92,6 +103,8 @@ type ProjectDeploymentView = {
 type ProjectModel = {
     id: string;
     name: string;
+    latestReleaseId: string | null;
+    latestReleaseVersion: string | null;
     packages: ProjectPackageView[];
     packageCount: number;
     pipelineName: string;
@@ -201,7 +214,7 @@ export class ProjectsPage extends PageResource {
                 "project",
                 {
                     title: project.name,
-                    section: "projects",
+                    section: "board",
                     isLive: hasLiveDeployment || hasLiveRelease,
                 },
                 model,
@@ -231,6 +244,21 @@ export class ProjectsPage extends PageResource {
         const releases: ReleaseRecord[] =
             await ReleaseRecord.listRecent(entityManager, project.id, LISTED_DEPLOYMENT_COUNT);
         const releaseIds: string[] = releases.map((item) => item.id);
+        const latestAttempts: DeploymentRecord[] = await DeploymentRecord.listLatestByProjects(
+            entityManager,
+            [project.id],
+        );
+        const latestSuccesses: DeploymentRecord[] = await DeploymentRecord.listLatestByProjects(
+            entityManager,
+            [project.id],
+            "success",
+        );
+        const stageReleaseIds: string[] = [...latestAttempts, ...latestSuccesses]
+            .map((deployment) => deployment.releaseId);
+        const releasesById: Map<string, ReleaseRecord> = await ReleaseRecord.listByIds(
+            entityManager,
+            [...deployments.map((deployment) => deployment.releaseId), ...stageReleaseIds],
+        );
         const releaseDeployments: DeploymentRecord[] =
             await DeploymentRecord.listByReleases(entityManager, releaseIds);
         const deploymentsByRelease: Map<string, DeploymentRecord[]> =
@@ -270,9 +298,12 @@ export class ProjectsPage extends PageResource {
                 canDeployNext: canMake && progress.hasNext,
             };
         });
+        const latestRelease: ReleaseRecord | null = releases[0] ?? null;
         const result: ProjectModel = {
             id: project.id,
             name: project.name,
+            latestReleaseId: latestRelease?.id ?? null,
+            latestReleaseVersion: latestRelease?.version ?? null,
             packages,
             packageCount: packages.length,
             pipelineName: project.pipeline.name,
@@ -281,25 +312,78 @@ export class ProjectsPage extends PageResource {
             canMakeReleases: canMake,
             processes,
             processCount: processes.length,
-            stages: project.pipeline.stages.map((stage: PipelineStage) => ({
-                name: stage.name,
-                environmentName: project.environmentOf(stage.name).name,
-                isFirst: stage.after.length === 0,
-                after: stage.after.join(", "),
-            })),
+            stages: this.stageViewsOf(
+                project,
+                latestRelease,
+                latestAttempts,
+                latestSuccesses,
+                releasesById,
+            ),
             deployments: [],
         };
-
-        const releasesById: Map<string, ReleaseRecord> = await ReleaseRecord.listByIds(
-            entityManager,
-            deployments.map((deployment) => deployment.releaseId),
-        );
 
         for (const deployment of deployments) {
             const releaseRecord: ReleaseRecord | null = releasesById.get(deployment.releaseId) ?? null;
 
             result.deployments.push(this.describeDeployment(deployment, releaseRecord));
         }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // combines pipeline configuration with the last success and latest request of each environment
+    private stageViewsOf(
+        project: Project<Release>,
+        latestRelease: ReleaseRecord | null,
+        latestAttempts: DeploymentRecord[],
+        latestSuccesses: DeploymentRecord[],
+        releasesById: Map<string, ReleaseRecord>,
+    ): StageView[] {
+        const latestByEnvironment: Map<string, DeploymentRecord> = new Map(
+            latestAttempts.map((deployment) => [deployment.environmentId, deployment]),
+        );
+        const successfulByEnvironment: Map<string, DeploymentRecord> = new Map(
+            latestSuccesses.map((deployment) => [deployment.environmentId, deployment]),
+        );
+        const result: StageView[] = project.pipeline.stages.map((stage: PipelineStage) => {
+            const environment: Environment = project.environmentOf(stage.name);
+            const latestAttempt: DeploymentRecord | undefined = latestByEnvironment.get(environment.id);
+            const successfulDeployment: DeploymentRecord | undefined = successfulByEnvironment.get(environment.id);
+            let successfulRelease: ReleaseRecord | undefined = undefined;
+
+            if (successfulDeployment !== undefined) {
+                successfulRelease = releasesById.get(successfulDeployment.releaseId);
+            }
+
+            const isUpToDate: boolean = successfulDeployment !== undefined
+                && latestRelease !== null
+                && successfulDeployment.releaseId === latestRelease.id;
+            let latestActivityVersion: string | null = null;
+
+            if (latestAttempt !== undefined) {
+                latestActivityVersion = releasesById.get(latestAttempt.releaseId)?.version ?? null;
+            }
+
+            return {
+                name: stage.name,
+                environmentName: environment.name,
+                isFirst: stage.after.length === 0,
+                after: stage.after.join(", "),
+                hasDeployment: successfulDeployment !== undefined,
+                deploymentId: successfulDeployment?.id ?? null,
+                releaseId: successfulRelease?.id ?? null,
+                version: successfulRelease?.version ?? null,
+                deployed: pageFormatModule.formatTime(
+                    successfulDeployment?.endedAt ?? successfulDeployment?.requestedAt ?? null,
+                ),
+                isUpToDate,
+                latestActivityId: latestAttempt?.id ?? null,
+                latestActivityStatus: latestAttempt?.status ?? null,
+                latestActivityVersion,
+                latestActivityRequested: pageFormatModule.formatTime(latestAttempt?.requestedAt ?? null),
+            };
+        });
 
         return result;
     }

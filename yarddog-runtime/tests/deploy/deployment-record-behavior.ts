@@ -213,7 +213,10 @@ async function latestSuccessfulReleaseIgnoresFailuresAndRunningDeployments(
     );
     await storedDeployment(
         entityManager,
-        deployment("deployment-failed", "release-1", "test"),
+        {
+            ...deployment("deployment-failed", "release-1", "test"),
+            requestedAt: new Date("2026-04-01T00:00:00.000Z"),
+        },
         (record: DeploymentRecord) => record.fail(new Error("later but failed"), new Date("2026-04-01T00:00:00.000Z")),
     );
     await storedDeployment(entityManager, deployment("deployment-running", "release-1", "test"));
@@ -224,6 +227,19 @@ async function latestSuccessfulReleaseIgnoresFailuresAndRunningDeployments(
     );
     assert.equal(await ReleaseRecord.findLatestSuccessful(entityManager.fork(), "project-1", "never-deployed"), null);
     assert.equal(await ReleaseRecord.findLatestSuccessful(entityManager.fork(), "project-2", "test"), null);
+
+    const latestAttempts: DeploymentRecord[] = await DeploymentRecord.listLatestByProjects(
+        entityManager.fork(),
+        ["project-1"],
+    );
+    const latestSuccesses: DeploymentRecord[] = await DeploymentRecord.listLatestByProjects(
+        entityManager.fork(),
+        ["project-1"],
+        "success",
+    );
+
+    assert.equal(latestAttempts.find((record) => record.environmentId === "test")?.id, "deployment-failed");
+    assert.equal(latestSuccesses.find((record) => record.environmentId === "test")?.id, "deployment-newer");
     console.log("PASS\n");
 }
 

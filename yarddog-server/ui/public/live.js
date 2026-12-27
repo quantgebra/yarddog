@@ -598,7 +598,7 @@ function openKeys(root) {
     return new Set([...root.querySelectorAll("details[open][data-key]")].map((element) => element.dataset.key));
 }
 
-// wires triage filter pills, instant search, sort order, and overflow menus on the release board (/board)
+// wires triage filter pills, instant search, and sort order on the release board (/board)
 function wireReleaseBoard(root) {
     const controls = root.querySelector("[data-board-controls]");
     const list = root.querySelector("[data-board-list]");
@@ -733,25 +733,6 @@ function wireStepDiagnosticTabs(root) {
     }
 }
 
-// closes open board overflow menus when clicking outside or pressing Escape
-function wireBoardMenuDismiss() {
-    document.addEventListener("click", (event) => {
-        for (const menu of document.querySelectorAll("details.board-more-menu[open]")) {
-            if (!menu.contains(event.target)) {
-                menu.removeAttribute("open");
-            }
-        }
-    });
-
-    document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") {
-            for (const menu of document.querySelectorAll("details.board-more-menu[open]")) {
-                menu.removeAttribute("open");
-            }
-        }
-    });
-}
-
 // wires all enhancements within a root container
 function wireWithin(root) {
     localizeTimes(root);
@@ -872,7 +853,6 @@ wireThemeToggle();
 wireRailToggle();
 wireSidebarJump();
 wireMenuToggle();
-wireBoardMenuDismiss();
 wireWithin(document);
 
 if (document.body.dataset.live === "true") {

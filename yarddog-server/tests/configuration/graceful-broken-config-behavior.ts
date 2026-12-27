@@ -368,8 +368,6 @@ async function assertPagesRenderValidBrokenAndHistoricalNames(baseUrl: string): 
     assert.match(boardHtml, /config error/);
     assert.match(boardHtml, /is-disabled-config/);
     assert.match(boardHtml, /local-dev-env/);
-    assert.match(boardHtml, /Retired Analytics/);
-    assert.match(boardHtml, /retired-prod-env/);
     assert.doesNotMatch(boardHtml, new RegExp(BROKEN_PROJECT_ID));
     assert.doesNotMatch(boardHtml, new RegExp(BROKEN_ENV_ID));
     assert.doesNotMatch(boardHtml, new RegExp(DELETED_PROJECT_ID));

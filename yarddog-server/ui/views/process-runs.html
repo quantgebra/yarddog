@@ -1,8 +1,10 @@
 <h1>Process runs</h1>
-<div class="subtitle">
-    The most recent runs of processes, with or without a deployment (at most {{limit}}).
-</div>
-<form class="filters" method="get" action="/process-runs">
+<div class="subtitle">Process history, latest run first.</div>
+<form class="filters list-filters" method="get" action="/process-runs">
+    {{#pagination}}<input type="hidden" name="pageSize" value="{{pageSize}}">{{/pagination}}
+    <label class="filter-search">Search
+        <input type="search" name="q" value="{{query}}" placeholder="Process, source, or requester…">
+    </label>
     <label>Status
         <select name="status" data-autosubmit>
             {{#statuses}}
@@ -10,7 +12,7 @@
             {{/statuses}}
         </select>
     </label>
-    <noscript><button>Show</button></noscript>
+    <button type="submit">Apply</button>
 </form>
 <div class="table-wrap">
 <table>
@@ -31,3 +33,4 @@
     </tbody>
 </table>
 </div>
+{{> pagination}}

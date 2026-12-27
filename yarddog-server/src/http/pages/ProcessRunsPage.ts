@@ -3,6 +3,8 @@ import type * as express from "express";
 import * as pageFormatModule from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import type { OptionView, TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
+import * as paginationModule from "@quantgebra/yarddog-server/http/pages/Pagination.ts";
+import type { PaginationInput, PaginationView, PaginationWindow } from "@quantgebra/yarddog-server/http/pages/Pagination.ts";
 import { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
 import type { ProcessRunFilter } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
 import * as runViewsModule from "@quantgebra/yarddog-server/http/pages/RunViews.ts";
@@ -10,10 +12,6 @@ import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus
 import type { RunView, StepView } from "@quantgebra/yarddog-server/http/pages/RunViews.ts";
 import { StepRun } from "@quantgebra/yarddog-runtime/automation/StepRun.ts";
 import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
-
-// =====================================================================================================================
-// how many process runs the list shows
-const LISTED_RUN_COUNT: number = 100;
 
 // =====================================================================================================================
 // one row of the list of process runs
@@ -31,7 +29,15 @@ type RunRowView = {
 type RunListModel = {
     statuses: OptionView[];
     runs: RunRowView[];
-    limit: number;
+    query: string;
+    pagination: PaginationView;
+};
+
+// =====================================================================================================================
+// the rows and pagination of one process-run-list request
+type RunListData = {
+    runs: RunRowView[];
+    pagination: PaginationView;
 };
 
 // =====================================================================================================================
@@ -70,17 +76,23 @@ export class ProcessRunsPage extends PageResource {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // GET /: the most recent process runs that fit the filters in the query
+    // GET /: one page of process runs that fit the filters and search text
     private async list(request: express.Request, response: express.Response): Promise<void> {
         const status: RunStatus | undefined = this.queryStatus(request);
+        const query: string = this.queryText(request, "q")?.trim() ?? "";
+        const input: PaginationInput = paginationModule.paginationInputOf(
+            this.queryText(request, "page"),
+            this.queryText(request, "pageSize"),
+        );
         const filter: ProcessRunFilter = {
             processId: this.queryText(request, "processId"),
             status,
-            limit: LISTED_RUN_COUNT,
+            search: query === "" ? undefined : query,
+            limit: input.pageSize,
         };
         const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);
-        const runs: ProcessRun[] = await requestEntityManager.transactional(
-            (entityManager: EntityManager) => ProcessRun.listRecent(entityManager, filter),
+        const listData: RunListData = await requestEntityManager.transactional(
+            (entityManager: EntityManager) => this.listDataOf(entityManager, filter, input),
         );
         const model: RunListModel = {
             statuses: pageFormatModule.optionsFor(
@@ -90,15 +102,9 @@ export class ProcessRunsPage extends PageResource {
                 })),
                 status,
             ),
-            runs: runs.map((run) => ({
-                runId: run.runId,
-                status: run.status,
-                processName: run.processName,
-                source: run.source,
-                started: pageFormatModule.formatTime(run.startedAt),
-                took: pageFormatModule.formatDuration(run.startedAt, run.endedAt),
-            })),
-            limit: LISTED_RUN_COUNT,
+            runs: listData.runs,
+            query,
+            pagination: listData.pagination,
         };
 
         this.send(
@@ -107,10 +113,44 @@ export class ProcessRunsPage extends PageResource {
             {
                 title: "Process runs",
                 section: "process-runs",
-                isLive: runs.some((run) => run.status === "queued" || run.status === "running"),
+                isLive: listData.runs.some((run) => run.status === "queued" || run.status === "running"),
             },
             model,
         );
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // counts and reads one page, then builds links that retain the filters and search text
+    private async listDataOf(
+        entityManager: EntityManager,
+        filter: ProcessRunFilter,
+        input: PaginationInput,
+    ): Promise<RunListData> {
+        const totalCount: number = await ProcessRun.countRecent(entityManager, filter);
+        const window: PaginationWindow = paginationModule.paginationWindowOf(input, totalCount);
+        filter.limit = window.pageSize;
+        filter.offset = window.offset;
+        const processRuns: ProcessRun[] = await ProcessRun.listRecent(entityManager, filter);
+        const runs: RunRowView[] = processRuns.map((run) => ({
+            runId: run.runId,
+            status: run.status,
+            processName: run.processName,
+            source: run.source,
+            started: pageFormatModule.formatTime(run.startedAt),
+            took: pageFormatModule.formatDuration(run.startedAt, run.endedAt),
+        }));
+        const filters: URLSearchParams = paginationModule.paginationParametersOf({
+            processId: filter.processId,
+            status: filter.status,
+            q: filter.search,
+        });
+        const pagination: PaginationView = paginationModule.paginationViewOf(window, "/process-runs", filters);
+        const result: RunListData = {
+            runs,
+            pagination,
+        };
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

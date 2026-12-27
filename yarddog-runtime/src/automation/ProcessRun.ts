@@ -1,15 +1,18 @@
-import type { EntityManager } from "@mikro-orm/core";
+import type { EntityManager, FilterQuery } from "@mikro-orm/core";
 import { EntitySchema } from "@mikro-orm/core";
 import type { Process } from "@quantgebra/yarddog-config/automation/config/Process.ts";
 import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
 import { StepRun } from "@quantgebra/yarddog-runtime/automation/StepRun.ts";
+import * as recordSearchModule from "@quantgebra/yarddog-runtime/RecordSearch.ts";
 
 // =====================================================================================================================
 // which process runs to list: the most recent ones, optionally only those of one process or with one status
 export type ProcessRunFilter = {
     processId?: string | undefined;
     status?: RunStatus | undefined;
+    search?: string | undefined;
     limit: number;
+    offset?: number | undefined;
 };
 
 // =====================================================================================================================
@@ -56,24 +59,27 @@ export class ProcessRun {
     // -----------------------------------------------------------------------------------------------------------------
     // the most recent process runs that fit the filter, the latest first, without their step runs
     public static async listRecent(entityManager: EntityManager, filter: ProcessRunFilter): Promise<ProcessRun[]> {
-        const where: { processId?: string; status?: RunStatus } = {};
-
-        if (filter.processId !== undefined) {
-            where.processId = filter.processId;
-        }
-
-        if (filter.status !== undefined) {
-            where.status = filter.status;
-        }
-
-        return entityManager.find(
+        const where: FilterQuery<ProcessRun> = ProcessRun.whereOf(entityManager, filter);
+        const result: ProcessRun[] = await entityManager.find(
             ProcessRun,
             where,
             {
-                orderBy: { startedAt: "desc" },
+                orderBy: { startedAt: "desc", runId: "desc" },
                 limit: filter.limit,
+                offset: filter.offset ?? 0,
             },
         );
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // how many process runs fit the filters, without the page limit
+    public static async countRecent(entityManager: EntityManager, filter: ProcessRunFilter): Promise<number> {
+        const where: FilterQuery<ProcessRun> = ProcessRun.whereOf(entityManager, filter);
+        const result: number = await entityManager.count(ProcessRun, where);
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -96,6 +102,30 @@ export class ProcessRun {
         await StepRun.failRunning(entityManager, message, endedAt);
 
         return runs.length;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // combines process and status filters with process, source, and requester search
+    private static whereOf(entityManager: EntityManager, filter: ProcessRunFilter): FilterQuery<ProcessRun> {
+        const where: FilterQuery<ProcessRun> = {};
+
+        if (filter.processId !== undefined) {
+            where.processId = filter.processId;
+        }
+
+        if (filter.status !== undefined) {
+            where.status = filter.status;
+        }
+
+        if (filter.search !== undefined && filter.search !== "") {
+            where.$or = [
+                { processName: recordSearchModule.textContains(entityManager, filter.search) },
+                { source: recordSearchModule.textContains(entityManager, filter.search) },
+                { requestedByName: recordSearchModule.textContains(entityManager, filter.search) },
+            ];
+        }
+
+        return where;
     }
 
     // =================================================================================================================

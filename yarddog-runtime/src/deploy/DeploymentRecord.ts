@@ -1,7 +1,8 @@
-import type { EntityManager } from "@mikro-orm/core";
+import type { EntityManager, FilterQuery } from "@mikro-orm/core";
 import { EntitySchema } from "@mikro-orm/core";
 import type { ConfigOrigin } from "@quantgebra/yarddog-runtime/deploy/ConfigOrigin.ts";
 import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
+import * as recordSearchModule from "@quantgebra/yarddog-runtime/RecordSearch.ts";
 
 // =====================================================================================================================
 // which deployments to list: the most recent ones, optionally only those of one project or environment, or with one
@@ -10,7 +11,10 @@ export type DeploymentFilter = {
     projectId?: string | undefined;
     environmentId?: string | undefined;
     status?: RunStatus | undefined;
+    search?: string | undefined;
+    releaseIds?: string[] | undefined;
     limit: number;
+    offset?: number | undefined;
 };
 
 // =====================================================================================================================
@@ -75,28 +79,27 @@ export class DeploymentRecord {
         entityManager: EntityManager,
         filter: DeploymentFilter,
     ): Promise<DeploymentRecord[]> {
-        const where: { projectId?: string; environmentId?: string; status?: RunStatus } = {};
-
-        if (filter.projectId !== undefined) {
-            where.projectId = filter.projectId;
-        }
-
-        if (filter.environmentId !== undefined) {
-            where.environmentId = filter.environmentId;
-        }
-
-        if (filter.status !== undefined) {
-            where.status = filter.status;
-        }
-
-        return entityManager.find(
+        const where: FilterQuery<DeploymentRecord> = DeploymentRecord.whereOf(entityManager, filter);
+        const result: DeploymentRecord[] = await entityManager.find(
             DeploymentRecord,
             where,
             {
-                orderBy: { requestedAt: "desc" },
+                orderBy: { requestedAt: "desc", id: "desc" },
                 limit: filter.limit,
+                offset: filter.offset ?? 0,
             },
         );
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // how many deployments fit the filters, without the page limit
+    public static async countRecent(entityManager: EntityManager, filter: DeploymentFilter): Promise<number> {
+        const where: FilterQuery<DeploymentRecord> = DeploymentRecord.whereOf(entityManager, filter);
+        const result: number = await entityManager.count(DeploymentRecord, where);
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -176,22 +179,28 @@ export class DeploymentRecord {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the most recent deployment of each of the projects to each environment that it was deployed to, read in two
-    // queries however many there are: the first picks their ids, which a query of the entity manager cannot do, and
-    // the second reads them. It reads what is stored, so it is for pages, which change nothing first.
+    // the most recent deployment of each of the projects to each environment, optionally only with one status, read in
+    // two queries however many projects there are. Requests are ordered by request time, successful deployments by
+    // completion time, and the id makes equal timestamps deterministic.
     public static async listLatestByProjects(
         entityManager: EntityManager,
         projectIds: string[],
+        status?: RunStatus,
     ): Promise<DeploymentRecord[]> {
         let result: DeploymentRecord[] = [];
 
         if (projectIds.length > 0) {
             const placeholders: string = projectIds.map(() => "?").join(", ");
+            const statusClause: string = status === undefined ? "" : " and status = ?";
+            const parameters: string[] = status === undefined ? projectIds : [...projectIds, status];
+            const orderClause: string = status === undefined
+                ? "requested_at desc, id desc"
+                : "coalesce(ended_at, requested_at) desc, requested_at desc, id desc";
             const rows: { id: string }[] = await entityManager.getConnection().execute(
-                "select id from (select id, row_number() over "
-                + "(partition by project_id, environment_id order by requested_at desc) as position "
-                + `from "deployment" where project_id in (${placeholders})) as ranked where position = 1`,
-                projectIds,
+                "select id from (select id, row_number() over (partition by project_id, environment_id "
+                + `order by ${orderClause}) as position `
+                + `from "deployment" where project_id in (${placeholders})${statusClause}) as ranked where position = 1`,
+                parameters,
                 "all",
                 entityManager.getTransactionContext(),
             );
@@ -220,6 +229,36 @@ export class DeploymentRecord {
             },
             { orderBy: { endedAt: "desc" } },
         );
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // combines project, environment, and status filters with project, release, environment, and requester search
+    private static whereOf(entityManager: EntityManager, filter: DeploymentFilter): FilterQuery<DeploymentRecord> {
+        const where: FilterQuery<DeploymentRecord> = {};
+
+        if (filter.projectId !== undefined) {
+            where.projectId = filter.projectId;
+        }
+
+        if (filter.environmentId !== undefined) {
+            where.environmentId = filter.environmentId;
+        }
+
+        if (filter.status !== undefined) {
+            where.status = filter.status;
+        }
+
+        if (filter.search !== undefined && filter.search !== "") {
+            where.$or = [
+                { projectName: recordSearchModule.textContains(entityManager, filter.search) },
+                { environmentName: recordSearchModule.textContains(entityManager, filter.search) },
+                { stage: recordSearchModule.textContains(entityManager, filter.search) },
+                { requestedByName: recordSearchModule.textContains(entityManager, filter.search) },
+                { releaseId: { $in: filter.releaseIds ?? [] } },
+            ];
+        }
+
+        return where;
     }
 
     // =================================================================================================================

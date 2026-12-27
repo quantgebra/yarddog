@@ -1,6 +1,7 @@
 import * as crypto from "node:crypto";
 import type { EntityManager } from "@mikro-orm/core";
 import { EntitySchema } from "@mikro-orm/core";
+import * as recordSearchModule from "@quantgebra/yarddog-runtime/RecordSearch.ts";
 
 // =====================================================================================================================
 // what one package of a new release is made of; the release that it belongs to is given beside it
@@ -87,6 +88,25 @@ export class ReleasePackageRecord {
         for (const record of records) {
             result.get(record.releaseId)?.push(record);
         }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // ids of releases whose package alias, name, version, or digest contains the search text
+    public static async listReleaseIdsMatching(entityManager: EntityManager, search: string): Promise<string[]> {
+        const records: ReleasePackageRecord[] = await entityManager.find(
+            ReleasePackageRecord,
+            {
+                $or: [
+                    { alias: recordSearchModule.textContains(entityManager, search) },
+                    { packageName: recordSearchModule.textContains(entityManager, search) },
+                    { packageVersion: recordSearchModule.textContains(entityManager, search) },
+                    { packageDigest: recordSearchModule.textContains(entityManager, search) },
+                ],
+            },
+        );
+        const result: string[] = [...new Set(records.map((record) => record.releaseId))];
 
         return result;
     }

@@ -1,0 +1,26 @@
+{{#pagination}}
+{{#hasMultiplePages}}
+<nav class="pagination" aria-label="List pagination">
+    <div class="pagination-summary" aria-live="polite">
+        Showing {{firstItem}}–{{lastItem}} of {{totalCount}}
+    </div>
+    <form class="pagination-size" method="get" action="{{path}}">
+        {{#hiddenInputs}}<input type="hidden" name="{{name}}" value="{{value}}">{{/hiddenInputs}}
+        <label>Rows per page
+            <select name="pageSize" data-autosubmit>
+                {{#sizes}}<option value="{{size}}"{{#isSelected}} selected{{/isSelected}}>{{size}}</option>{{/sizes}}
+            </select>
+        </label>
+        <noscript><button type="submit">Apply</button></noscript>
+    </form>
+    <div class="pagination-links">
+        {{#hasPrevious}}<a class="pagination-direction" href="{{previousUrl}}" rel="prev">Previous</a>{{/hasPrevious}}
+        {{#pages}}
+        {{#isEllipsis}}<span class="pagination-ellipsis" aria-hidden="true">{{label}}</span>{{/isEllipsis}}
+        {{^isEllipsis}}<a class="pagination-page{{#isCurrent}} current{{/isCurrent}}" href="{{url}}"{{#isCurrent}} aria-current="page"{{/isCurrent}}>{{label}}</a>{{/isEllipsis}}
+        {{/pages}}
+        {{#hasNext}}<a class="pagination-direction" href="{{nextUrl}}" rel="next">Next</a>{{/hasNext}}
+    </div>
+</nav>
+{{/hasMultiplePages}}
+{{/pagination}}

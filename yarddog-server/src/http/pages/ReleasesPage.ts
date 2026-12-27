@@ -13,6 +13,8 @@ import type { OptionView, OriginView, TimeView } from "@quantgebra/yarddog-serve
 import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import type { PackageVersions } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
+import * as paginationModule from "@quantgebra/yarddog-server/http/pages/Pagination.ts";
+import type { PaginationInput, PaginationView, PaginationWindow } from "@quantgebra/yarddog-server/http/pages/Pagination.ts";
 import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import * as releaseProgressModule from "@quantgebra/yarddog-server/http/pages/ReleaseProgress.ts";
@@ -21,10 +23,6 @@ import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.
 import type { ReleaseParameters } from "@quantgebra/yarddog-runtime/deploy/ReleaseService.ts";
 import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
 import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
-
-// =====================================================================================================================
-// how many releases the list shows
-const LISTED_RELEASE_COUNT: number = 100;
 
 // =====================================================================================================================
 // the status that a refusal is shown with
@@ -78,7 +76,15 @@ type ReleaseListModel = {
     projects: OptionView[];
     releases: ReleaseRowView[];
     canMakeReleases: boolean;
-    limit: number;
+    query: string;
+    pagination: PaginationView;
+};
+
+// =====================================================================================================================
+// the rows and pagination of one release-list request
+type ReleaseListData = {
+    rows: ReleaseRowView[];
+    pagination: PaginationView;
 };
 
 // =====================================================================================================================
@@ -230,15 +236,20 @@ export class ReleasesPage extends PageResource {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // GET /: the most recent releases, which can be narrowed to one project
+    // GET /: one page of releases, narrowed by project and search text
     private async list(request: express.Request, response: express.Response): Promise<void> {
         const actor: Actor | null = actorsModule.actorOf(this.deployServer, response);
         const projectId: string | undefined = this.queryText(request, "projectId");
-        const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);
-        const rows: ReleaseRowView[] = await requestEntityManager.transactional(
-            (entityManager: EntityManager) => this.rowsOf(entityManager, projectId),
+        const query: string = this.queryText(request, "q")?.trim() ?? "";
+        const input: PaginationInput = paginationModule.paginationInputOf(
+            this.queryText(request, "page"),
+            this.queryText(request, "pageSize"),
         );
-        const isLive: boolean = rows.some((row) => row.progress !== null && row.progress.hasActive);
+        const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);
+        const listData: ReleaseListData = await requestEntityManager.transactional(
+            (entityManager: EntityManager) => this.listDataOf(entityManager, projectId, query, input),
+        );
+        const isLive: boolean = listData.rows.some((row) => row.progress !== null && row.progress.hasActive);
         const model: ReleaseListModel = {
             projects: pageFormatModule.optionsFor(
                 this.deployServer.projects.all().map((project) => ({
@@ -247,9 +258,10 @@ export class ReleasesPage extends PageResource {
                 })),
                 projectId,
             ),
-            releases: rows,
+            releases: listData.rows,
             canMakeReleases: actor !== null && this.projectsOf(actor).length > 0,
-            limit: LISTED_RELEASE_COUNT,
+            query,
+            pagination: listData.pagination,
         };
 
         this.send(
@@ -265,13 +277,44 @@ export class ReleasesPage extends PageResource {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the most recent releases as the list shows them, optionally of one project, read in the transaction of the
-    // request
-    private async rowsOf(entityManager: EntityManager, projectId: string | undefined): Promise<ReleaseRowView[]> {
+    // counts and reads one page, then builds links that retain the project and search filters
+    private async listDataOf(
+        entityManager: EntityManager,
+        projectId: string | undefined,
+        query: string,
+        input: PaginationInput,
+    ): Promise<ReleaseListData> {
+        const search: string | undefined = query === "" ? undefined : query;
+        const totalCount: number = await ReleaseRecord.countRecent(entityManager, projectId, search);
+        const window: PaginationWindow = paginationModule.paginationWindowOf(input, totalCount);
+        const rows: ReleaseRowView[] = await this.rowsOf(entityManager, projectId, search, window);
+        const filters: URLSearchParams = paginationModule.paginationParametersOf({
+            projectId,
+            q: query,
+        });
+        const pagination: PaginationView = paginationModule.paginationViewOf(window, "/releases", filters);
+        const result: ReleaseListData = {
+            rows,
+            pagination,
+        };
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // the most recent matching releases as the list shows them, read in the transaction of the request
+    private async rowsOf(
+        entityManager: EntityManager,
+        projectId: string | undefined,
+        search: string | undefined,
+        window: PaginationWindow,
+    ): Promise<ReleaseRowView[]> {
         const releases: ReleaseRecord[] = await ReleaseRecord.listRecent(
             entityManager,
             projectId,
-            LISTED_RELEASE_COUNT,
+            window.pageSize,
+            window.offset,
+            search,
         );
         const releaseIds: string[] = releases.map((item) => item.id);
         const releaseDeployments: DeploymentRecord[] =

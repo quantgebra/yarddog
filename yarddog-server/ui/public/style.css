@@ -4436,3 +4436,284 @@ details.step-file {
         margin-bottom: 10px;
     }
 }
+
+
+/* release board: project identity, latest release, successful deployments, and latest activity */
+.board-list-head,
+.board-row,
+.board-row.is-multistage {
+    display: grid;
+    grid-template-columns: minmax(200px, 1fr) minmax(130px, 0.65fr) minmax(260px, 1.35fr) minmax(210px, 1fr);
+    gap: 20px;
+}
+
+.board-list-head {
+    padding: 0 16px 8px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.board-row {
+    align-items: start;
+}
+
+.board-proj-identity,
+.board-latest-release,
+.board-deployed-environments,
+.board-latest-activity {
+    min-width: 0;
+}
+
+.board-project-meta,
+.board-project-packages,
+.board-stage-name,
+.board-activity-target {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.board-project-meta {
+    margin-top: 5px;
+}
+
+.board-project-packages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+}
+
+.board-latest-release,
+.board-latest-activity {
+    overflow-wrap: anywhere;
+}
+
+.board-deployed-environments {
+    display: grid;
+    gap: 12px;
+}
+
+.board-environment-state + .board-environment-state {
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.board-environment-heading,
+.board-environment-release {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.board-environment-heading {
+    margin-bottom: 4px;
+}
+
+.board-env-name {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.board-stage-name::before {
+    content: "· ";
+}
+
+.board-activity-status {
+    margin-bottom: 6px;
+}
+
+.board-activity-target {
+    margin-top: 4px;
+}
+
+.project-configuration-heading {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+/* database-backed list filters and pagination */
+form.filters .filter-search {
+    flex: 1 1 260px;
+}
+
+form.filters .filter-search input {
+    width: 100%;
+}
+
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    margin-top: 16px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.pagination-summary {
+    margin-right: auto;
+}
+
+.pagination-size {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pagination-size label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pagination-links {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.pagination-page,
+.pagination-direction {
+    min-width: 32px;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    text-align: center;
+}
+
+.pagination-page:hover,
+.pagination-direction:hover {
+    border-color: var(--border);
+    background: var(--surface-2);
+}
+
+.pagination-page.current {
+    border-color: var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 600;
+}
+
+.pagination-ellipsis {
+    padding: 6px 4px;
+}
+
+@media (max-width: 1200px) {
+    .board-list-head,
+    .board-row,
+    .board-row.is-multistage {
+        grid-template-columns: minmax(170px, 1fr) minmax(110px, 0.6fr) minmax(220px, 1.25fr) minmax(170px, 0.9fr);
+        gap: 16px;
+    }
+}
+
+@media (max-width: 1060px) {
+    .board-list-head {
+        display: none;
+    }
+
+    .board-row,
+    .board-row.is-multistage {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .board-latest-release,
+    .board-deployed-environments,
+    .board-latest-activity {
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+    }
+
+    .board-latest-release::before,
+    .board-deployed-environments::before,
+    .board-latest-activity::before {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .board-latest-release::before {
+        content: "Latest release";
+    }
+
+    .board-deployed-environments::before {
+        content: "Last successful deployment";
+    }
+
+    .board-latest-activity::before {
+        content: "Latest activity";
+    }
+}
+
+@media (max-width: 640px) {
+    .board-row,
+    .board-row.is-multistage {
+        padding: 18px 14px;
+    }
+
+    .pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .pagination-summary {
+        margin-right: 0;
+    }
+
+    .pagination-links {
+        flex-wrap: wrap;
+    }
+
+    .pagination-page,
+    .pagination-direction {
+        min-height: 40px;
+    }
+}
+
+
+.project-deployment-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+}
+
+.project-deployment-state {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-2);
+}
+
+.project-deployment-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-bottom: 14px;
+}
+
+.project-deployment-label {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.project-deployment-activity {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.project-deployment-activity .badge {
+    margin-right: 6px;
+}
