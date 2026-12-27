@@ -1,6 +1,6 @@
 # UI Design Guidelines
 
-A working distillation of Apple’s Human Interface Guidelines, Google Material Design 3, Microsoft Fluent 2, and IBM Carbon. Use this document to guide YardDog’s interface design and as source material for a future reusable design skill.
+A working distillation of Apple’s Human Interface Guidelines, Google Material Design 3, Microsoft Fluent 2, and IBM Carbon. Use this document to guide YardDog’s interface design and as source material for the reusable `ui-design` skill.
 
 This is a set of design principles, not a replacement for the official documentation or a component specification. Resolve detailed component, accessibility, and platform questions against the lead design system and the project’s actual frontend stack.
 
@@ -132,6 +132,10 @@ Rows that represent the same kind of object must share column tracks. Content le
 
 Use a table when the main task is comparing values across many rows. Use a structured row or list when each item contains a small workflow, nested stages, or richer actions. In either case, maintain shared alignment.
 
+Do not lay out unbounded collections as card tiles. Use a dense, filterable table for comparable records or a stacked list when each item carries rich multi-line metadata. Give records dedicated detail pages so collection rows remain compact, and add server-side search, filtering, and pagination when collections can grow beyond a comfortably scanned page.
+
+Keep one domain concept per table. Do not merge unrelated entities under overloaded column headers; give each concept its own section and columns that accurately describe it.
+
 ### Progressive disclosure
 
 Show the information needed for a decision first. Reveal implementation detail when it becomes relevant.
@@ -177,6 +181,22 @@ Disabled controls should remain understandable. If the reason is not obvious, pr
 - Provide clear progress and completion feedback for long-running work.
 
 Do not make users memorize identifiers or copy information between screens when the workflow can carry it forward.
+
+### Inventory and action workflows
+
+Use a consistent inventory-to-action workflow across YardDog and related products:
+
+- Give every creatable inventory one clearly labeled primary action, such as “Create API key,” in the page header. Offer the same action in the empty state.
+- Use a dedicated page for multi-field create, import, edit, and launch workflows. New entities use dedicated creation pages by default, including initially small forms, leaving room for validation, guidance, advanced options, previews, security notices, and future fields without changing the interaction later.
+- Put list and detail page actions in the page or relevant section header, linking to the dedicated action page. Single-click, field-free row or header actions such as Delete, Remove, and Try again may remain compact inline button forms.
+- Reserve dialogs for lightweight actions such as renaming, simple confirmation, or adding an existing object to a relationship. A dialog is appropriate only when the task has very few simple fields, no significant security or permission implications, and a real need to keep the inventory visible.
+- Keep substantial action forms out of table rows, read-only detail pages, and modals.
+- Structure a dedicated action page as a breadcrumb back to its parent, a clear heading, a vertical form with persistent labels and helper text, and a bottom action row with one primary submit action and Cancel. Reveal only fields relevant to the selected mode, and use tabs only for closely related modes such as Generate and Import.
+- Return Cancel to the originating inventory or detail page, preserving its filters and page where practical.
+- After successful creation, show clear confirmation and an obvious path to the created object. Present one-time credentials and required next steps without making the user search the inventory.
+- Keep validation failures on the action page, return an appropriate HTTP error status such as `400`, `409`, or `422`, preserve safe entered values, and explain corrections beside the relevant fields. Never echo passwords, tokens, private keys, or other secrets back into the page.
+
+Dedicated action pages trade an extra navigation step for a focused, accessible workflow that adapts to narrow screens and consequential configuration. Inventory and detail pages remain places to inspect and manage existing objects; action pages are places to complete a focused input task.
 
 ## 12. Make feedback purposeful and timely
 
@@ -230,6 +250,16 @@ YardDog should feel calm without concealing operational reality.
 - Make logs and diagnostic evidence easy to reach from the affected step.
 - Design for repeated expert use while keeping occasional use understandable.
 - Validate layouts with realistic long names, multiple stages, mixed statuses, missing data, and narrow screens.
+
+### YardDog implementation conventions
+
+These conventions bind changes under `yarddog-server/ui/` and `yarddog-server/src/http/pages/`:
+
+- Build dedicated action pages with `.form-page`, `.form-page-head`, `.form-stack`, `.form-hint`, and `.form-actions`. Use `.form-tabs` only for closely related modes, and place Cancel in the bottom action row.
+- Use `.table-wrap` for dense inventories and `.filter-bar` with `data-filter-table` for client-side filtering of bounded collections. Use a stacked list such as `.ssh-key-list` when rich multi-line metadata makes a table unsuitable. Move filtering and pagination server-side when collections can grow substantially.
+- Show pipeline progression where releases are listed: reached stages, active deployments, and next deployable stages. Handle both linear and branching directed acyclic graph pipelines accurately.
+- Preserve the Safety Amber Industrial palette in light and dark modes through CSS custom properties in `style.css`. Use tabular monospace for identifiers, versions, hashes, and timestamps where it improves comparison.
+- Keep external CDNs out of the product. Server-rendered Mustache templates must provide working navigation, forms, and essential workflows with JavaScript disabled; JavaScript enhances filtering, previews, disclosures, and live updates.
 
 The clickable design exploration lives at `docs/ui-mockups/carbon-operations-redesign.html`.
 
@@ -286,9 +316,11 @@ Use this sequence for a new screen or redesign:
 - [ ] The implementation was exercised at representative desktop and mobile sizes.
 - [ ] Detailed component decisions were checked against the lead system’s current documentation.
 
-## 18. Seed for a future design skill
+## 18. Reusable design skill
 
-A future skill built from this guide should accept:
+The user-scope `ui-design` skill makes this guidance available across projects. It first reads the project’s own rules, product context, and existing interface conventions, then applies the relevant parts of this guide. YardDog-specific implementation rules remain local to YardDog and serve as examples elsewhere rather than being imposed on other products.
+
+The skill accepts:
 
 - product positioning and target users;
 - primary workflows and information density;
