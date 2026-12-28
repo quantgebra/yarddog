@@ -15,8 +15,8 @@
   <a href="https://www.npmjs.com/package/@quantgebra/yarddog-server">
     <img src="https://img.shields.io/npm/v/@quantgebra/yarddog-server?label=npm&logo=npm&logoColor=white" alt="npm version">
   </a>
-  <a href="https://github.com/quantgebra/yarddog/actions/workflows/ci-and-publish.yaml">
-    <img src="https://img.shields.io/github/actions/workflow/status/quantgebra/yarddog/ci-and-publish.yaml?branch=main&label=CI&logo=githubactions&logoColor=white" alt="CI Status">
+  <a href="https://github.com/quantgebra/yarddog/actions/workflows/ci.yaml">
+    <img src="https://img.shields.io/github/actions/workflow/status/quantgebra/yarddog/ci.yaml?branch=main&label=CI&logo=githubactions&logoColor=white" alt="CI Status">
   </a>
   <a href="./LICENSE">
     <img src="https://img.shields.io/badge/license-Apache--2.0-blue?logo=apache&logoColor=white" alt="Apache-2.0 License">
@@ -378,7 +378,7 @@ yarddog/
 ├── yarddog-server/         # Layered Express HTTP server, Web UI, REST API, worker hub, `/mcp`, and `yarddog-auth`
 ├── tools/                  # Architectural downward-layer, DAG, barrel, and subfolder verifier (`check:layers`)
 ├── docker/                 # Hardened non-root Dockerfile (`libnss-wrapper`), entrypoint, healthcheck, compose.yaml
-├── scripts/                # Build import rewriter and CI-only npm OIDC provenance publisher
+├── scripts/                # Dist ESM relative-import rewriter for workspace package builds
 ├── docs/                   # Release management architecture, OIDC setup guide, and documentation screenshots
 └── .github/
     ├── actions/            # Composite GitHub Actions (`create-release` and `sync-config`)
@@ -506,8 +506,8 @@ See [`docker/README.md`](./docker/README.md) for reverse-proxy setup, Linux volu
 
 All six `@quantgebra/yarddog-*` npm packages and the `ghcr.io/quantgebra/yarddog-server` container image share a single synchronized [Semantic Versioning](https://semver.org/) version number stamped across the monorepo:
 
-- **Main branch builds:** Every push to `main` passing SQLite and PostgreSQL CI publishes `${version}-dev.<revCount>.g<shortSha>` to npm under the `dev` dist-tag via GitHub Actions OIDC Trusted Publishing (with npm `--provenance` attestations) and pushes matching container tags to GHCR.
-- **Prereleases &amp; releases:** Git tags `vX.Y.Z-beta.N` / `vX.Y.Z-rc.N` publish under the matching dist-tag, and `vX.Y.Z` tags publish under `latest`. Local workstation publishing is disabled by policy. See [`docs/release-management.md`](./docs/release-management.md) for the multi-stage PackRat staging and OIDC promotion architecture.
+- **Main branch builds:** Every push to `main` passing SQLite and PostgreSQL CI builds once into PackRat (`<major>.<minor>.<patch>` npm packages and OCI image) with full GitHub build provenance and registers the digest-pinned release in YardDog.
+- **Public releases (`promote.yaml`):** Promoting a vetted version dispatches `promote.yaml`, which downloads the exact SHA-512-verified `.tgz` archives from PackRat, publishes them to `npmjs.org` via GitHub Actions OIDC Trusted Publishing (`--provenance`), copies the exact OCI manifest to `ghcr.io`, and cuts Git tag `v<version>` + GitHub Release notes. Local workstation publishing is disabled by policy. See [`docs/release-management.md`](./docs/release-management.md) for the multi-stage PackRat staging and OIDC promotion architecture.
 
 ---
 

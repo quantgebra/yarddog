@@ -1,0 +1,106 @@
+name: CI and Publish to PackRat
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (layers, typecheck, SQLite, Postgres 16, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: yarddog
+          POSTGRES_PASSWORD: yarddog_test_password
+          POSTGRES_DB: yarddog_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U yarddog -d yarddog_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Enable Corepack and pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Configure PackRat npm registry
+        uses: quantgebra/yarddog-workflows/.github/actions/setup-packrat-npm@main
+        with:
+          packrat-url: ${{ secrets.PACKRAT_URL }}
+          packrat-api-key: ${{ secrets.PACKRAT_API_KEY }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check layers, TypeScript types, and dependency rules
+        run: pnpm run check
+
+      - name: Run behavior tests (SQLite)
+        run: pnpm test
+
+      - name: Run behavior tests (PostgreSQL 16)
+        env:
+          TEST_DATABASE_URL: postgresql://yarddog:yarddog_test_password@127.0.0.1:5432/yarddog_test
+        run: pnpm test
+
+      - name: Build distributable packages
+        run: pnpm run build
+
+  publish-packages:
+    name: Publish packages to PackRat
+    needs:
+      - verify
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    uses: quantgebra/yarddog-workflows/.github/workflows/publish-packages.yaml@main
+    with:
+      packages: "yarddog-config yarddog-plugins yarddog-config-tool yarddog-runtime yarddog-skills yarddog-server"
+      version_manifest: "yarddog-config/package.json"
+      build_info_path: "yarddog-server/build-info.json"
+    secrets:
+      PACKRAT_URL: ${{ secrets.PACKRAT_URL }}
+      PACKRAT_API_KEY: ${{ secrets.PACKRAT_API_KEY }}
+
+  publish-oci:
+    name: Publish OCI image to PackRat & register YardDog release
+    needs:
+      - publish-packages
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    uses: quantgebra/yarddog-workflows/.github/workflows/publish-oci.yaml@main
+    with:
+      version: ${{ needs.publish-packages.outputs.version }}
+      oci_repository: ${{ vars.PACKRAT_OCI_REPO || 'yarddog/yarddog-server' }}
+      yarddog_project: ${{ vars.YARDDOG_PROJECT || 'YardDog to Docker' }}
+      yarddog_deploy_to: ${{ vars.YARDDOG_DEPLOY_TO || '' }}
+    secrets:
+      PACKRAT_URL: ${{ secrets.PACKRAT_URL }}
+      PACKRAT_OCI_REGISTRY: ${{ secrets.PACKRAT_OCI_REGISTRY }}
+      PACKRAT_API_KEY: ${{ secrets.PACKRAT_API_KEY }}
+      YARDDOG_URL: ${{ secrets.YARDDOG_URL }}
+      YARDDOG_API_KEY: ${{ secrets.YARDDOG_API_KEY }}

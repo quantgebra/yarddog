@@ -13,7 +13,7 @@ ARG NODE_VERSION=24
 FROM node:${NODE_VERSION}-bookworm-slim AS dependencies
 RUN corepack enable
 WORKDIR /app
-COPY .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY yarddog-config/package.json yarddog-config/
 COPY yarddog-plugins/package.json yarddog-plugins/
 COPY yarddog-runtime/package.json yarddog-runtime/
@@ -21,7 +21,9 @@ COPY yarddog-skills/package.json yarddog-skills/
 COPY yarddog-server/package.json yarddog-server/
 COPY yarddog-config-tool/package.json yarddog-config-tool/
 # workspace sources import their peer dependencies through the application root
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile --prod --node-linker=hoisted
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    --mount=type=secret,id=npmrc,target=/root/.npmrc,required=false \
+    pnpm install --frozen-lockfile --prod --node-linker=hoisted
 
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 
