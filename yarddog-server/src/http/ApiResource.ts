@@ -1,5 +1,5 @@
 import * as express from "express";
-import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
+import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
 import type { DeployError, DeployErrorReason } from "@quantgebra/yarddog-runtime/deploy/DeployError.ts";
 import type { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
 

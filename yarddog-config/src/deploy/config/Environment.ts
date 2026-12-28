@@ -1,9 +1,9 @@
 import * as z from "zod";
-import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import type { CredentialSource } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
-import * as variablesModule from "@quantgebra/yarddog-config/automation/config/Variables.ts";
-import { VariablesJsonSchema } from "@quantgebra/yarddog-config/automation/config/Variables.ts";
-import type { ResolvedVariables, VariableValue } from "@quantgebra/yarddog-config/automation/config/Variables.ts";
+import type { CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
+import * as variablesModule from "@quantgebra/workdog-config/core/variables.js";
+import { VariablesJsonSchema } from "@quantgebra/workdog-config/core/variables.js";
+import type { ResolvedVariables, VariableValue } from "@quantgebra/workdog-config/core/variables.js";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 
 // =====================================================================================================================
 // one environment file: its id, its name, its variables, and the names of the targets in it. Where an environment comes

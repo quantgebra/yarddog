@@ -1,6 +1,6 @@
 import * as z from "zod";
-import * as parseConfigModule from "@quantgebra/yarddog-config/utils/parseConfig.ts";
-import type { PluginRegistry } from "@quantgebra/yarddog-config/plugins/PluginRegistry.ts";
+import * as parseConfigModule from "@quantgebra/workdog-config/core/parse-config.js";
+import type { PluginRegistry } from "@quantgebra/workdog-config/core/plugin-registry.js";
 import type {
     PackageRepository,
     PackageRepositoryJsonType,

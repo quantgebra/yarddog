@@ -1,22 +1,23 @@
-import * as z from "zod";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { ConfigFiles } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
 import {
-    ConfigRepository,
-    ConfigRepositoryJsonSchema,
-} from "@quantgebra/yarddog-config/deploy/config/ConfigRepository.ts";
+    ConfigRepositories as WorkDogConfigRepositories,
+    ConfigRepositoriesJsonSchema as WorkDogConfigRepositoriesJsonSchema,
+} from "@quantgebra/workdog-config/core/config-directory.js";
+import type {
+    ConfigRepositoriesJsonType as WorkDogConfigRepositoriesJsonType,
+    ConfigSourceLocation,
+} from "@quantgebra/workdog-config/core/config-directory.js";
+import { ConfigError } from "@quantgebra/workdog-config/core/config-error.js";
+import * as parseConfigModule from "@quantgebra/workdog-config/core/parse-config.js";
+import { ConfigDirectory, ConfigFiles } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
+import type { ConfigFileKind } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
+import { ConfigRepository } from "@quantgebra/yarddog-config/deploy/config/ConfigRepository.ts";
 import type { ConfigRepositoryJsonType } from "@quantgebra/yarddog-config/deploy/config/ConfigRepository.ts";
-import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
-import * as parseConfigModule from "@quantgebra/yarddog-config/utils/parseConfig.ts";
 
-// =====================================================================================================================
-// the file that lists the config repositories of a server
-export const ConfigRepositoriesJsonSchema = z.strictObject({
-    repositories: z.array(ConfigRepositoryJsonSchema).min(1),
-});
+export const ConfigRepositoriesJsonSchema = WorkDogConfigRepositoriesJsonSchema;
 
-export type ConfigRepositoriesJsonType = z.infer<typeof ConfigRepositoriesJsonSchema>;
+export type ConfigRepositoriesJsonType = WorkDogConfigRepositoriesJsonType;
 
 // =====================================================================================================================
 // where a configuration file is: the config repository it is in, and its path inside it with forward slashes
@@ -26,17 +27,20 @@ export type ConfigSource = {
 };
 
 // =====================================================================================================================
+// either a YardDog ConfigRepositories or WorkDog's generic ConfigRepositories<ConfigFileKind>
+export type AnyConfigRepositories = ConfigRepositories | WorkDogConfigRepositories<ConfigFileKind>;
+
+// =====================================================================================================================
 // the config repositories of a server. Together their files are one configuration: names are unique per kind across all
-// of them, so a project in one repository can use an environment or a pipeline from another, and two files that define
-// the same thing are a problem wherever they are.
+// of them, so a project in one repository can use an environment or a pipeline from another
 export class ConfigRepositories {
 
     // =================================================================================================================
     // CLASS
     // =================================================================================================================
+
     // -----------------------------------------------------------------------------------------------------------------
-    // reads the list of config repositories from a file; relative paths in it start at the folder of the file. A file
-    // that is not valid, or that names two repositories alike, is an error that names the file.
+    // reads the list of config repositories from a file; relative paths in it start at the folder of the file
     public static fromFile(listPath: string): ConfigRepositories {
         const absolutePath: string = path.resolve(listPath);
         let repositoriesJson: ConfigRepositoriesJsonType;
@@ -71,12 +75,13 @@ export class ConfigRepositories {
             names.add(repository.name);
         }
 
-        return new ConfigRepositories(repositories);
+        const result: ConfigRepositories = new ConfigRepositories(repositories);
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the config repositories that a path stands for: a list file, or a single folder, which is a config repository
-    // named after the folder
+    // the config repositories that a path stands for: a list file, or a single folder
     public static fromPath(somePath: string): ConfigRepositories {
         let result: ConfigRepositories;
         const absolutePath: string = path.resolve(somePath);
@@ -95,47 +100,68 @@ export class ConfigRepositories {
     // the one config repository that is a folder, named after the folder
     public static fromDirectory(directory: string): ConfigRepositories {
         const absolutePath: string = path.resolve(directory);
+        const result: ConfigRepositories = new ConfigRepositories([
+            new ConfigRepository(path.basename(absolutePath), "directory", absolutePath),
+        ]);
 
-        return new ConfigRepositories([new ConfigRepository(path.basename(absolutePath), "directory", absolutePath)]);
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // normalizes either a YardDog ConfigRepositories or a WorkDog ConfigRepositories<ConfigFileKind>
+    public static fromAny(repositories: AnyConfigRepositories): ConfigRepositories {
+        let result: ConfigRepositories;
+
+        if (repositories instanceof ConfigRepositories) {
+            result = repositories;
+        }
+        else {
+            const converted: ConfigRepository[] = repositories.all().map(
+                (item) => new ConfigRepository(item.name, item.type, item.root, item.id),
+            );
+            result = new ConfigRepositories(converted);
+        }
+
+        return result;
     }
 
     // =================================================================================================================
     // INSTANCE
     // =================================================================================================================
-    // the config repositories, in the order of the list
-    private readonly repositories: ConfigRepository[];
+    // the YardDog config repositories, in the order of the list
+    private readonly repositories: readonly ConfigRepository[];
+    // the underlying WorkDog ConfigRepositories delegate
+    private readonly workdogDelegate: WorkDogConfigRepositories<ConfigFileKind>;
 
     // -----------------------------------------------------------------------------------------------------------------
-    constructor(repositories: ConfigRepository[]) {
+    constructor(repositories: readonly ConfigRepository[]) {
         this.repositories = [...repositories];
+        this.workdogDelegate = new WorkDogConfigRepositories<ConfigFileKind>(
+            ConfigDirectory.KINDS,
+            repositories.map((item) => item.toWorkDogRepository()),
+        );
     }
 
     // -----------------------------------------------------------------------------------------------------------------
     // every config repository, in the order of the list
     public all(): ConfigRepository[] {
-        return [...this.repositories];
+        const result: ConfigRepository[] = [...this.repositories];
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
     // the paths of the config repositories, for error messages
     public describe(): string {
-        return this.repositories.map((repository) => repository.root).join(", ");
+        const result: string = this.workdogDelegate.describe();
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
     // the id of the config repository that a configuration file is in; null for a file in none of them
     public repositoryIdOf(file: string): string | null {
-        let result: string | null = null;
-
-        for (const repository of this.repositories) {
-            const relativePath: string = path.relative(repository.root, file);
-            const isOutside: boolean = relativePath.startsWith("..") || path.isAbsolute(relativePath);
-            const isInside: boolean = relativePath !== "" && !isOutside;
-
-            if (isInside && result === null) {
-                result = repository.id;
-            }
-        }
+        const result: string | null = this.workdogDelegate.repositoryIdOf(file);
 
         return result;
     }
@@ -143,18 +169,7 @@ export class ConfigRepositories {
     // -----------------------------------------------------------------------------------------------------------------
     // the root folder of the config repository that a configuration file is in; null for a file in none of them
     public rootOf(file: string): string | null {
-        let result: string | null = null;
-
-        for (const repository of this.repositories) {
-            const relativePath: string = path.relative(repository.root, file);
-            const isOutside: boolean = relativePath.startsWith("..") || path.isAbsolute(relativePath);
-            const isInside: boolean = relativePath !== "" && !isOutside;
-            const shouldSelect: boolean = isInside && result === null;
-
-            if (shouldSelect) {
-                result = repository.root;
-            }
-        }
+        const result: string | null = this.workdogDelegate.rootOf(file);
 
         return result;
     }
@@ -163,40 +178,30 @@ export class ConfigRepositories {
     // which config repository a configuration file is in, and where inside it; null for a file in none of them
     public locate(file: string): ConfigSource | null {
         let result: ConfigSource | null = null;
+        const located: ConfigSourceLocation | null = this.workdogDelegate.locate(file);
 
-        for (const repository of this.repositories) {
-            const relativePath: string = path.relative(repository.root, file);
-            const isOutside: boolean = relativePath.startsWith("..") || path.isAbsolute(relativePath);
-            const isInside: boolean = relativePath !== "" && !isOutside;
-
-            if (isInside && result === null) {
-                result = {
-                    repositoryName: repository.name,
-                    file: relativePath.split(path.sep).join("/"),
-                };
-            }
+        if (located !== null) {
+            result = {
+                repositoryName: located.repositoryName,
+                file: located.file,
+            };
         }
 
         return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // finds the configuration files of every config repository, which together are the files of the configuration; a
-    // folder that does not exist is an error that names the config repository
+    // finds the configuration files of every config repository
     public async scan(): Promise<ConfigFiles> {
-        const scannedFiles: ConfigFiles[] = [];
+        const scanned: WorkDogConfigRepositories<ConfigFileKind> = this.workdogDelegate;
+        const result: ConfigFiles = ConfigFiles.mergeAll([await scanned.scan()]);
 
-        for (const repository of this.repositories) {
-            try {
-                scannedFiles.push(await repository.directory.scan());
-            }
-            catch (error) {
-                const reason: string = error instanceof Error ? error.message : String(error);
+        return result;
+    }
 
-                throw new ConfigError("invalid", `Config repository "${repository.name}": ${reason}`);
-            }
-        }
-
-        return ConfigFiles.merge(scannedFiles);
+    // -----------------------------------------------------------------------------------------------------------------
+    // returns the equivalent WorkDog ConfigRepositories<ConfigFileKind>
+    public toWorkDogRepositories(): WorkDogConfigRepositories<ConfigFileKind> {
+        return this.workdogDelegate;
     }
 }

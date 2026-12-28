@@ -1,10 +1,10 @@
 import type * as express from "express";
+import type { Process } from "@quantgebra/workdog-config/automation/process.js";
+import type { Step } from "@quantgebra/workdog-config/automation/step.js";
+import type { TargetFilter } from "@quantgebra/workdog-config/targets/target-filter.js";
 import type { ConfigSource } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
-import type { Process } from "@quantgebra/yarddog-config/automation/config/Process.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
-import type { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
-import type { TargetFilter } from "@quantgebra/yarddog-config/automation/config/TargetFilter.ts";
+import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
 
 // =====================================================================================================================
 // a step of a process as the page shows it, with the targets it runs on in words

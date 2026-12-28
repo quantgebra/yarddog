@@ -3,8 +3,8 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { CredentialStore } from "@quantgebra/yarddog-runtime/credentials/CredentialStore.ts";
-import type { StoredCredential } from "@quantgebra/yarddog-runtime/credentials/CredentialStore.ts";
+import { CredentialStore } from "@quantgebra/workdog-runtime/credentials/credential-store.js";
+import type { StoredCredential } from "@quantgebra/workdog-runtime/credentials/credential-store.js";
 
 // =====================================================================================================================
 async function runScenarios(): Promise<void> {

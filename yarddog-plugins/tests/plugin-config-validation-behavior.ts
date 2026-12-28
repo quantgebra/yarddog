@@ -2,14 +2,14 @@ import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as crypto from "node:crypto";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
-import { StepJsonSchema } from "@quantgebra/yarddog-config/automation/config/Step.ts";
+import { StepJsonSchema } from "@quantgebra/workdog-config/automation/step.js";
 import {
     NugetPackageRepositoryPlugin,
 } from "@quantgebra/yarddog-plugins/quantgebra/package-repository/nuget/NugetPackageRepositoryPlugin.ts";
-import type { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
-import { SshTargetType } from "@quantgebra/yarddog-config/automation/config/SshTargetType.ts";
-import { Target, TargetJsonSchema } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import type { TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import type { SshTarget } from "@quantgebra/workdog-config/targets/ssh-target.js";
+import { SshTargetType } from "@quantgebra/workdog-config/targets/ssh-target-type.js";
+import { Target, TargetJsonSchema } from "@quantgebra/workdog-config/targets/target.js";
+import type { TargetJsonType } from "@quantgebra/workdog-config/targets/target.js";
 import { ProjectJsonSchema } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 
 test("the config envelope rejects the old layout", envelopeRejectsTheOldLayout);
@@ -43,7 +43,7 @@ function packageRepositoryPluginValidatesItsInstanceConfig(): void {
             plugin: "nuget",
             instance: { credential: "packrat" },
         }),
-        /^Error: Package repository "artifacts" \(plugin nuget\): url: /,
+        /^ConfigError: Package repository "artifacts" \(plugin nuget\): url: /,
     );
     assert.throws(
         () => plugin.createFromJson({
@@ -63,11 +63,11 @@ function sshTargetValidatesItsInstanceConfig(): void {
     // the user and the host are both needed, since nothing of the ssh settings of the machine is used
     assert.throws(
         () => type.createFromJson(sshTargetJson("web-1", {})),
-        /^Error: Target "web-1" \(type ssh\): user: .*; host: /,
+        /^ConfigError: Target "web-1" \(type ssh\): user: .*; host: /,
     );
     assert.throws(
         () => type.createFromJson(sshTargetJson("web-1", { host: "web-1.example" })),
-        /^Error: Target "web-1" \(type ssh\): user: /,
+        /^ConfigError: Target "web-1" \(type ssh\): user: /,
     );
 }
 
@@ -110,7 +110,7 @@ function sshTargetBuildsItsDestinationPortAndCredential(): void {
     for (const bad of badSettings) {
         assert.throws(
             () => type.createFromJson(sshTargetJson("web-3", { user: "u", host: "h", ...bad })),
-            /^Error: Target "web-3" \(type ssh\): (user|host|port|credential): /,
+            /^ConfigError: Target "web-3" \(type ssh\): (user|host|port|credential): /,
         );
     }
 }

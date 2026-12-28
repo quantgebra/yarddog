@@ -1,30 +1,31 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as url from "node:url";
+import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import { Database } from "@quantgebra/yarddog-server/Database.ts";
 import { GrantRule } from "@quantgebra/yarddog-server/permissions/GrantRule.ts";
 import type { GrantRuleJsonType } from "@quantgebra/yarddog-server/permissions/GrantRule.ts";
-import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 
 // =====================================================================================================================
 // how Express trusts X-Forwarded-* headers from reverse proxies: false (never), true, a hop count, or subnet names/CIDRs
 export type TrustProxySetting = boolean | number | string;
 
 // =====================================================================================================================
-// where the deploy server finds what it is made of: the plugins, the config repositories with the targets,
-// environments, pipelines, processes and projects in them, and the database that holds the records (a SQLite file by
-// default, ":memory:" in tests, or a postgres:// / postgresql:// URL for PostgreSQL)
+// where the deploy server finds what it is made of: the plugins, the config repositories, the database, and the data
+// subdirectories
 export class DeployServerConfig {
 
     // =================================================================================================================
     // CLASS
     // =================================================================================================================
+
     // -----------------------------------------------------------------------------------------------------------------
     // the folder that holds everything the server writes: YARDDOG_DATA, which defaults to yarddog-data in the folder
-    // the server runs in. Its records database, config snapshots and step logs are in it unless they are set
-    // separately, so that one volume is all that a container needs to keep.
+    // the server runs in
     public static dataDirectoryFrom(environment: NodeJS.ProcessEnv): string {
-        return path.resolve(environment.YARDDOG_DATA?.trim() || "yarddog-data");
+        const result: string = path.resolve(environment.YARDDOG_DATA?.trim() || "yarddog-data");
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -51,14 +52,11 @@ export class DeployServerConfig {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the built-in plugins folder and, inside YARDDOG_DATA, the database (unless PostgreSQL is configured), the
-    // snapshots of releases' configuration, the logs of steps, and the ssh, git and credentials folders, plus where
-    // the http server listens (YARDDOG_HOST, YARDDOG_PORT). Config repositories and auth settings live in the database.
+    // builds DeployServerConfig from YARDDOG_* environment variables
     public static fromEnvironment(environment: NodeJS.ProcessEnv): DeployServerConfig {
         const dataDirectory: string = DeployServerConfig.dataDirectoryFrom(environment);
         const databasePath: string = DeployServerConfig.databasePathFrom(environment);
-
-        return new DeployServerConfig(
+        const result: DeployServerConfig = new DeployServerConfig(
             DeployServerConfig.pluginsDirectory(),
             new ConfigRepositories([]),
             databasePath,
@@ -73,7 +71,11 @@ export class DeployServerConfig {
             DeployServerConfig.httpPortFrom(environment),
             DeployServerConfig.trustProxyFrom(environment),
             DeployServerConfig.isInsecureHttpAllowedFrom(environment),
+            path.join(dataDirectory, "action-cache"),
+            DeployServerConfig.publicUrlFrom(environment),
         );
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -88,8 +90,7 @@ export class DeployServerConfig {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // where the server scans for built-in plugins: the sibling yarddog-plugins/src folder in a workspace checkout, or
-    // the installed @quantgebra/yarddog-plugins package's compiled dist folder
+    // where the server scans for built-in plugins
     private static pluginsDirectory(): string {
         let result: string;
         const monorepoPluginsSrc: string = url.fileURLToPath(new URL("../../yarddog-plugins/src", import.meta.url));
@@ -106,9 +107,7 @@ export class DeployServerConfig {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the host that the http server listens on: YARDDOG_HOST without the spaces around it, which must not be empty, and
-    // which defaults to the loopback address, so that a server that has not been told otherwise is not reachable from
-    // other machines
+    // the host that the http server listens on: YARDDOG_HOST, 127.0.0.1 by default
     private static httpHostFrom(environment: NodeJS.ProcessEnv): string {
         const result: string = (environment.YARDDOG_HOST ?? "127.0.0.1").trim();
 
@@ -120,7 +119,7 @@ export class DeployServerConfig {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the port that the http server listens on: YARDDOG_PORT, a whole number from 0 to 65535, 8420 by default
+    // the port that the http server listens on: YARDDOG_PORT, 8420 by default
     private static httpPortFrom(environment: NodeJS.ProcessEnv): number {
         const text: string = (environment.YARDDOG_PORT ?? "8420").trim();
         const isWholeNumber: boolean = /^\d+$/.test(text);
@@ -138,8 +137,7 @@ export class DeployServerConfig {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // how Express trusts X-Forwarded-* headers: YARDDOG_TRUST_PROXY, false by default ("1" for one reverse proxy hop,
-    // "true", "false", or an Express subnet name / CIDR list such as "loopback" or "172.16.0.0/12")
+    // how Express trusts X-Forwarded-* headers: YARDDOG_TRUST_PROXY, false by default
     private static trustProxyFrom(environment: NodeJS.ProcessEnv): TrustProxySetting {
         let result: TrustProxySetting;
         const text: string = (environment.YARDDOG_TRUST_PROXY ?? "").trim();
@@ -166,8 +164,7 @@ export class DeployServerConfig {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // whether session cookies may omit the Secure attribute for local plain-HTTP use: YARDDOG_ALLOW_INSECURE_HTTP,
-    // false by default so production deployments require HTTPS
+    // whether session cookies may omit the Secure attribute for local plain-HTTP use: YARDDOG_ALLOW_INSECURE_HTTP
     private static isInsecureHttpAllowedFrom(environment: NodeJS.ProcessEnv): boolean {
         let result: boolean;
         const text: string = (environment.YARDDOG_ALLOW_INSECURE_HTTP ?? "").trim().toLowerCase();
@@ -188,6 +185,41 @@ export class DeployServerConfig {
         return result;
     }
 
+    // -----------------------------------------------------------------------------------------------------------------
+    // optional canonical public server URL (YARDDOG_PUBLIC_URL) shown in worker installation instructions
+    private static publicUrlFrom(environment: NodeJS.ProcessEnv): string | null {
+        let result: string | null = null;
+        const text: string = (environment.YARDDOG_PUBLIC_URL ?? "").trim();
+
+        if (text !== "") {
+            let parsed: URL;
+
+            try {
+                parsed = new URL(text);
+            }
+            catch {
+                throw new Error(
+                    `Invalid http server settings: YARDDOG_PUBLIC_URL: must be an http:// or https:// URL, `
+                    + `not "${text}".`,
+                );
+            }
+
+            const isHttp: boolean = parsed.protocol === "http:" || parsed.protocol === "https:";
+            const hasCredentials: boolean = parsed.username !== "" || parsed.password !== "";
+
+            if (!isHttp || hasCredentials) {
+                throw new Error(
+                    "Invalid http server settings: YARDDOG_PUBLIC_URL: must be an http:// or https:// URL without "
+                    + "embedded credentials.",
+                );
+            }
+
+            result = parsed.toString().replace(/\/+$/, "");
+        }
+
+        return result;
+    }
+
     // =================================================================================================================
     // INSTANCE
     // =================================================================================================================
@@ -195,28 +227,21 @@ export class DeployServerConfig {
     public readonly pluginsDirectory: string;
     // the config repositories whose files are the configuration the server reads
     public readonly configRepositories: ConfigRepositories;
-    // the records database location: a SQLite file path, ":memory:", or a postgres:// / postgresql:// connection URL
+    // the records database location
     public readonly databasePath: string;
-    // whether people must log in; only tests make a server without authentication, on which every request is made by
-    // the system, which may do everything
+    // whether people must log in
     public readonly isAuthEnabled: boolean;
-    // where the files of the releases' configuration snapshots are written to run from; null for a folder among the
-    // system's temporary files that goes with the server, as tests have
+    // where the files of the releases' configuration snapshots are written to run from
     public readonly snapshotDirectory: string | null;
-    // where the logs of steps are written; null for the folder yarddog-logs in the folder the server runs in, as tests
-    // have
+    // where the logs of steps are written
     public readonly logDirectory: string | null;
-    // where the ssh settings and the keys that the server made are kept (config, known_hosts, keys/); null for no such
-    // folder, as tests have
+    // where the ssh settings and the keys that the server made are kept
     public readonly sshDirectory: string | null;
-    // where git repositories of the configuration are kept (what was fetched, a folder for each commit in use, and
-    // access tokens); null for no such folder, as tests have, in which case git repositories cannot be used
+    // where git repositories of the configuration are kept
     public readonly gitDirectory: string | null;
-    // where the credentials that package repositories log in with are kept (a file for each, which only the server can
-    // read); null for no such folder, as tests have, in which case a package repository cannot log in
+    // where the credentials that package repositories log in with are kept
     public readonly credentialsDirectory: string | null;
-    // the rules that a server starts with when its database keeps no settings yet: the default rules, or the ones that
-    // a test gives
+    // the rules that a server starts with when its database keeps no settings yet
     public readonly startingRules: GrantRuleJsonType[];
     // the address that the http server in front of the deploy server listens on
     public readonly httpHost: string;
@@ -226,6 +251,10 @@ export class DeployServerConfig {
     public readonly trustProxy: TrustProxySetting;
     // whether session cookies may omit the Secure attribute for local plain-HTTP development
     public readonly isInsecureHttpAllowed: boolean;
+    // where resolved npm/git/local action bundles are cached; null for an ephemeral temporary folder in tests
+    public readonly actionCacheDirectory: string | null;
+    // optional canonical external server URL (YARDDOG_PUBLIC_URL) used in worker setup instructions
+    public readonly publicUrl: string | null;
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(
@@ -243,6 +272,8 @@ export class DeployServerConfig {
         httpPort: number = 8420,
         trustProxy: TrustProxySetting = false,
         isInsecureHttpAllowed: boolean = false,
+        actionCacheDirectory: string | null = null,
+        publicUrl: string | null = null,
     ) {
         this.pluginsDirectory = pluginsDirectory;
         this.configRepositories = configRepositories;
@@ -258,5 +289,7 @@ export class DeployServerConfig {
         this.httpPort = httpPort;
         this.trustProxy = trustProxy;
         this.isInsecureHttpAllowed = isInsecureHttpAllowed;
+        this.actionCacheDirectory = actionCacheDirectory;
+        this.publicUrl = publicUrl;
     }
 }

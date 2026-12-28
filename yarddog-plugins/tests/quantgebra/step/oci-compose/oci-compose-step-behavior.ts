@@ -3,9 +3,10 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
-import type { BasicCredentials } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
-import type { Step, StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
+import type { ResolvedActionBundle } from "@quantgebra/workdog-config/actions/action-reference.js";
+import type { Step, StepOwner } from "@quantgebra/workdog-config/automation/step.js";
+import type { Command } from "@quantgebra/workdog-config/core/command.js";
+import type { BasicCredentials, CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
 import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
 import {
@@ -73,12 +74,20 @@ class PackagesRelease implements ReleaseSubject {
     // =================================================================================================================
     // version label of the release
     public readonly version: string = "R-1";
+    public readonly credentialSource: CredentialSource | null = null;
+    public readonly subjectVariables: Readonly<Record<string, string>> = {};
+    public readonly priorOutputs: Readonly<Record<string, string>> = {};
     // packages of the release
     private readonly packages: ReleasePackage[];
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(packages: ReleasePackage[]) {
         this.packages = packages;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public resolveAction(): ResolvedActionBundle {
+        throw new Error("unused in package step test");
     }
 
     // -----------------------------------------------------------------------------------------------------------------

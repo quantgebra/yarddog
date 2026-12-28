@@ -4717,3 +4717,68 @@ form.filters .filter-search input {
 .project-deployment-activity .badge {
     margin-right: 6px;
 }
+
+.step-summary-markdown {
+    margin: 6px 0 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    line-height: 1.55;
+    overflow-x: auto;
+}
+
+.step-summary-markdown h1,
+.step-summary-markdown h2,
+.step-summary-markdown h3,
+.step-summary-markdown h4 {
+    margin: 12px 0 8px;
+}
+
+.step-summary-markdown h1:first-child,
+.step-summary-markdown h2:first-child,
+.step-summary-markdown h3:first-child {
+    margin-top: 0;
+}
+
+.step-summary-markdown table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+}
+
+.step-summary-markdown th,
+.step-summary-markdown td {
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    text-align: left;
+}
+
+.worker-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.worker-stat-card {
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+}
+
+.worker-stat-label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+}
+
+.worker-stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+}

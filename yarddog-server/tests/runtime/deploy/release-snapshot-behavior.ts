@@ -16,7 +16,7 @@ import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Envir
 import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import type { ReleaseConfiguration } from "@quantgebra/yarddog-runtime/deploy/ReleaseConfiguration.ts";
-import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 import { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
 import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
 import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";

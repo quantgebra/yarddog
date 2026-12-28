@@ -4,10 +4,10 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
-import type { TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
-import { SshTargetExecutor } from "@quantgebra/yarddog-runtime/automation/targets/SshTargetExecutor.ts";
+import { Command } from "@quantgebra/workdog-config/core/command.js";
+import { SshTarget } from "@quantgebra/workdog-config/targets/ssh-target.js";
+import type { TargetJsonType } from "@quantgebra/workdog-config/targets/target.js";
+import { SshTargetExecutor } from "@quantgebra/workdog-runtime/workers/ssh-target-executor.js";
 
 // what runs commands on an ssh target
 const EXECUTOR: SshTargetExecutor = new SshTargetExecutor();
@@ -32,7 +32,10 @@ function optionsFor(sshDirectory: string, key: string, portFlag: string, port: n
 
 // =====================================================================================================================
 // runs the action with an ssh directory of its own that has the keys with the given names, and removes it afterwards
-async function withSshDirectory<T>(keys: string[], action: (sshDirectory: string) => Promise<T>): Promise<T> {
+async function withSshDirectory<T>(
+    keys: string[],
+    action: (sshDirectory: string, stepScriptPath: string) => Promise<T>,
+): Promise<T> {
     const sshDirectory: string = await fs.mkdtemp(path.join(os.tmpdir(), "ssh-directory-test-"));
 
     try {
@@ -42,7 +45,11 @@ async function withSshDirectory<T>(keys: string[], action: (sshDirectory: string
             await fs.writeFile(path.join(sshDirectory, "keys", key), "private key");
         }
 
-        return await action(sshDirectory);
+        const stepScriptPath: string = path.join(sshDirectory, "step.sh");
+
+        await fs.writeFile(stepScriptPath, "#!/usr/bin/env bash\necho ok\n");
+
+        return await action(sshDirectory, stepScriptPath);
     }
     finally {
         await fs.rm(sshDirectory, {
@@ -131,25 +138,28 @@ async function runOn(
 async function scriptFileIsCopiedAndRun(): Promise<void> {
     console.log("1. a script is copied into the run's folder in the work directory and run through ssh as user@host");
 
-    await withSshDirectory(["default"], async (sshDirectory) => {
+    await withSshDirectory(["default"], async (sshDirectory, stepScriptPath) => {
         const target: SshTarget = new SshTarget(sshTargetJson, "deploy", "web.example", 22, null);
-        const command: Command = new Command("bash", ["/local/steps/hello/step.sh"], { A: "1" });
+        const command: Command = new Command("bash", [stepScriptPath], { A: "1" });
         const recording: Recording = await runOn(target, command, sshDirectory, "deploy-1");
         const sshOptions: string = optionsFor(sshDirectory, "default", "-p", 22);
         const scpOptions: string = optionsFor(sshDirectory, "default", "-P", 22);
 
         assert.deepEqual(recording.calls, [
-            `ssh ${sshOptions} deploy@web.example rm -f '/srv/app/deploy-1/.yarddog/scripts/step.sh' `
-                + "&& mkdir -p '/srv/app/deploy-1/.yarddog/scripts'",
-            `scp ${scpOptions} /local/steps/hello/step.sh `
-                + "deploy@web.example:/srv/app/deploy-1/.yarddog/scripts/step.sh",
+            `ssh ${sshOptions} deploy@web.example mkdir -p '/srv/app/deploy-1/.workdog/scripts' `
+                + "'/srv/app/deploy-1/.workdog/io'",
+            `ssh ${sshOptions} deploy@web.example rm -f '/srv/app/deploy-1/.workdog/scripts/step.sh'`,
+            `scp ${scpOptions} ${stepScriptPath} `
+                + "deploy@web.example:/srv/app/deploy-1/.workdog/scripts/step.sh",
             `ssh ${sshOptions} deploy@web.example bash -s`,
         ]);
         assert.match(recording.stdin, /cd '\/srv\/app\/deploy-1'/);
+        assert.match(recording.stdin, /export WORKDOG_WORK_DIR="\$PWD"/);
+        assert.match(recording.stdin, /export WORKDOG_TARGET_DIR="\$\(dirname "\$PWD"\)"/);
         assert.match(recording.stdin, /export YARDDOG_WORK_DIR="\$PWD"/);
         assert.match(recording.stdin, /export YARDDOG_TARGET_DIR="\$\(dirname "\$PWD"\)"/);
         assert.match(recording.stdin, /export A='1'/);
-        assert.match(recording.stdin, /bash '\.yarddog\/scripts\/step\.sh'/);
+        assert.match(recording.stdin, /bash '\.workdog\/scripts\/step\.sh'/);
     });
     console.log("PASS\n");
 }
@@ -158,9 +168,9 @@ async function scriptFileIsCopiedAndRun(): Promise<void> {
 async function nothingOfTheSshSettingsOfTheMachineIsUsed(): Promise<void> {
     console.log("2. the ssh settings of the machine are ignored, and the port is the target's: -p for ssh, -P for scp");
 
-    await withSshDirectory(["default"], async (sshDirectory) => {
+    await withSshDirectory(["default"], async (sshDirectory, stepScriptPath) => {
         const target: SshTarget = new SshTarget(sshTargetJson, "deploy", "web.example", 2222, null);
-        const command: Command = new Command("bash", ["/local/step.sh"], {});
+        const command: Command = new Command("bash", [stepScriptPath], {});
         const recording: Recording = await runOn(target, command, sshDirectory, "r");
 
         assert.equal(target.resourceId(), "deploy@web.example");
@@ -170,10 +180,10 @@ async function nothingOfTheSshSettingsOfTheMachineIsUsed(): Promise<void> {
 
         assert.equal(
             recording.calls[0],
-            `ssh ${sshOptions} deploy@web.example rm -f '/srv/app/r/.yarddog/scripts/step.sh' `
-                + "&& mkdir -p '/srv/app/r/.yarddog/scripts'",
+            `ssh ${sshOptions} deploy@web.example mkdir -p '/srv/app/r/.workdog/scripts' `
+                + "'/srv/app/r/.workdog/io'",
         );
-        assert.ok(recording.calls[1]?.startsWith(`scp ${scpOptions} /local/step.sh`));
+        assert.ok(recording.calls[2]?.startsWith(`scp ${scpOptions} ${stepScriptPath}`));
 
         // none of the places that ssh reads its own settings from is used
         for (const call of recording.calls) {
@@ -197,15 +207,15 @@ async function relativeWorkDirectoryAndRunFolderAreChecked(): Promise<void> {
         tags: [],
     };
 
-    await withSshDirectory(["default"], async (sshDirectory) => {
+    await withSshDirectory(["default"], async (sshDirectory, stepScriptPath) => {
         const target: SshTarget = new SshTarget(relativeTargetJsonType, "deploy", "web", 22, null);
-        const command: Command = new Command("bash", ["/local/step.sh"], {});
+        const command: Command = new Command("bash", [stepScriptPath], {});
         const recording: Recording = await runOn(target, command, sshDirectory, "d1");
 
         assert.ok(
             recording.calls[0]?.endsWith(
-                "deploy@web rm -f 'yarddog-work/web-1/d1/.yarddog/scripts/step.sh' "
-                + "&& mkdir -p 'yarddog-work/web-1/d1/.yarddog/scripts'",
+                "deploy@web mkdir -p 'yarddog-work/web-1/d1/.workdog/scripts' "
+                + "'yarddog-work/web-1/d1/.workdog/io'",
             ),
         );
 
@@ -280,11 +290,11 @@ async function theKeyIsTheOneTheTargetNamesOrTheDefaultOne(): Promise<void> {
 async function uploadsAreSentWithScpBeforeTheScriptRuns(): Promise<void> {
     console.log("6. each upload replaces what is at its place in the run's folder and is sent with scp -r");
 
-    await withSshDirectory(["default"], async (sshDirectory) => {
+    await withSshDirectory(["default"], async (sshDirectory, stepScriptPath) => {
         const target: SshTarget = new SshTarget(sshTargetJson, "deploy", "web.example", 22, null);
         const command: Command = new Command(
             "bash",
-            ["/local/step.sh"],
+            [stepScriptPath],
             {},
             [],
             [
@@ -299,9 +309,10 @@ async function uploadsAreSentWithScpBeforeTheScriptRuns(): Promise<void> {
         const scpOptions: string = optionsFor(sshDirectory, "default", "-P", 22);
 
         assert.deepEqual(recording.calls, [
-            `ssh ${sshOptions} deploy@web.example rm -f '/srv/app/deploy-1/.yarddog/scripts/step.sh' `
-                + "&& mkdir -p '/srv/app/deploy-1/.yarddog/scripts'",
-            `scp ${scpOptions} /local/step.sh deploy@web.example:/srv/app/deploy-1/.yarddog/scripts/step.sh`,
+            `ssh ${sshOptions} deploy@web.example mkdir -p '/srv/app/deploy-1/.workdog/scripts' `
+                + "'/srv/app/deploy-1/.workdog/io'",
+            `ssh ${sshOptions} deploy@web.example rm -f '/srv/app/deploy-1/.workdog/scripts/step.sh'`,
+            `scp ${scpOptions} ${stepScriptPath} deploy@web.example:/srv/app/deploy-1/.workdog/scripts/step.sh`,
             `ssh ${sshOptions} deploy@web.example rm -rf '/srv/app/deploy-1/local-artifact/app' `
                 + "&& mkdir -p '/srv/app/deploy-1/local-artifact'",
             `scp ${scpOptions} -r /packages/app/1.0 deploy@web.example:/srv/app/deploy-1/local-artifact/app`,
@@ -313,13 +324,13 @@ async function uploadsAreSentWithScpBeforeTheScriptRuns(): Promise<void> {
 
 // =====================================================================================================================
 async function unsafeIdentifiersUploadsAndUnmaskedStdoutMirroringArePrevented(): Promise<void> {
-    await withSshDirectory(["default"], async (sshDirectory) => {
+    await withSshDirectory(["default"], async (sshDirectory, stepScriptPath) => {
         const validTarget: SshTarget = new SshTarget(sshTargetJson, "deploy", "web.example", 22, null);
 
         await assert.rejects(
             withStandInSsh(() => EXECUTOR.run(
                 new SshTarget(sshTargetJson, "-oProxyCommand=evil", "web.example", 22, null),
-                new Command("bash", ["/local/step.sh"], {}),
+                new Command("bash", [stepScriptPath], {}),
                 { runDirectory: "r", sshDirectory },
             )),
             /invalid SSH user or host/,
@@ -327,7 +338,7 @@ async function unsafeIdentifiersUploadsAndUnmaskedStdoutMirroringArePrevented():
         await assert.rejects(
             withStandInSsh(() => EXECUTOR.run(
                 new SshTarget(sshTargetJson, "deploy", "-oProxyCommand=evil", 22, null),
-                new Command("bash", ["/local/step.sh"], {}),
+                new Command("bash", [stepScriptPath], {}),
                 { runDirectory: "r", sshDirectory },
             )),
             /invalid SSH user or host/,
@@ -335,7 +346,7 @@ async function unsafeIdentifiersUploadsAndUnmaskedStdoutMirroringArePrevented():
         await assert.rejects(
             withStandInSsh(() => EXECUTOR.run(
                 validTarget,
-                new Command("bash", ["/local/step.sh"], { "BAD=1; id #": "x" }),
+                new Command("bash", [stepScriptPath], { "BAD=1; id #": "x" }),
                 { runDirectory: "r", sshDirectory },
             )),
             /Invalid environment variable name/,
@@ -343,7 +354,7 @@ async function unsafeIdentifiersUploadsAndUnmaskedStdoutMirroringArePrevented():
         await assert.rejects(
             withStandInSsh(() => EXECUTOR.run(
                 validTarget,
-                new Command("bash", ["/local/step.sh"], { LD_PRELOAD: "/tmp/evil.so" }),
+                new Command("bash", [stepScriptPath], { LD_PRELOAD: "/tmp/evil.so" }),
                 { runDirectory: "r", sshDirectory },
             )),
             /Invalid environment variable name/,
@@ -351,7 +362,7 @@ async function unsafeIdentifiersUploadsAndUnmaskedStdoutMirroringArePrevented():
         assert.throws(
             () => new Command(
                 "bash",
-                ["/local/step.sh"],
+                [stepScriptPath],
                 {},
                 [],
                 [{ source: "/packages/app/1.0", destination: "../../escape" }],
@@ -363,7 +374,7 @@ async function unsafeIdentifiersUploadsAndUnmaskedStdoutMirroringArePrevented():
                 validTarget,
                 new Command(
                     "bash",
-                    ["/local/step.sh"],
+                    [stepScriptPath],
                     {},
                     [],
                     [{ source: "/packages/app/1.0", destination: "local-artifact/app;id" }],

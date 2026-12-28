@@ -1,6 +1,6 @@
 import type { EntityManager } from "@mikro-orm/core";
 import type * as express from "express";
-import type { ConfigRepositoryRecord } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
+import type { ConfigRepositoryRecord } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
 import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { AuthorizationTarget } from "@quantgebra/yarddog-runtime/authorization/AuthorizationTarget.ts";
 import type { ProviderGroupView } from "@quantgebra/barnowl-rbac/RoleService.js";
@@ -16,7 +16,7 @@ import type { BrokenProject } from "@quantgebra/yarddog-config/deploy/config/Pro
 import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
-import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
+import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
 import type { SshService, SshTargetRow } from "@quantgebra/yarddog-server/ssh/SshService.ts";
 import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
 

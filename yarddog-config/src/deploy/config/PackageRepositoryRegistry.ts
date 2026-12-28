@@ -1,13 +1,14 @@
-import { ConfigSources } from "@quantgebra/yarddog-config/utils/ConfigSources.ts";
-import * as checkIdentitiesModule from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
+import * as checkIdentitiesModule from "@quantgebra/workdog-config/core/check-identities.js";
 import type {
     IdentifiedEntry,
     IdentifiedItem,
     IdentityPartition,
-} from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
-import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
-import * as inspectBrokenFileModule from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
-import type { BrokenFileSummary } from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
+} from "@quantgebra/workdog-config/core/check-identities.js";
+import { ConfigError } from "@quantgebra/workdog-config/core/config-error.js";
+import { ConfigSources } from "@quantgebra/workdog-config/core/config-sources.js";
+import * as inspectBrokenFileModule from "@quantgebra/workdog-config/core/inspect-broken-file.js";
+import type { BrokenFileSummary } from "@quantgebra/workdog-config/core/inspect-broken-file.js";
+import * as readJsonFileModule from "@quantgebra/workdog-config/core/read-json-file.js";
 import {
     PackageRepository,
     PackageRepositoryJsonSchema,
@@ -17,7 +18,6 @@ import type {
     PackageRepositoryPlugin,
     PackageRepositoryPluginRegistry,
 } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
-import * as readJsonFileModule from "@quantgebra/yarddog-config/utils/readJsonFile.ts";
 
 // =====================================================================================================================
 // a package repository file that failed validation or conflicted with another, kept so the UI can show it as disabled

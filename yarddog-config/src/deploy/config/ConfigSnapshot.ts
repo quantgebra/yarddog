@@ -1,8 +1,12 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
-import type { ConfigRepositories, ConfigSource } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
+import { ConfigError } from "@quantgebra/workdog-config/core/config-error.js";
+import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
+import type {
+    AnyConfigRepositories,
+    ConfigSource,
+} from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import type { ConfigRepository } from "@quantgebra/yarddog-config/deploy/config/ConfigRepository.ts";
 
 // =====================================================================================================================
@@ -80,7 +84,11 @@ export class ConfigSnapshot {
     // the snapshot of the files and folders (absolute paths) that are given: a folder is everything inside it (not what
     // is hidden under .git, and not links). A path that does not exist, leaves the configured config repositories, is a
     // file that is too big, or makes a snapshot that is too big is an error that names it.
-    public static collect(paths: string[], repositories: ConfigRepositories): ConfigSnapshot {
+    public static collect(
+        paths: string[],
+        repositoriesInput: AnyConfigRepositories,
+    ): ConfigSnapshot {
+        const repositories: ConfigRepositories = ConfigRepositories.fromAny(repositoriesInput);
         const boundaries: RepositoryBoundary[] = ConfigSnapshot.boundariesOf(repositories);
         const hasConfiguredRepositories: boolean = boundaries.length > 0;
         const absolutePaths: Set<string> = new Set();
@@ -132,9 +140,12 @@ export class ConfigSnapshot {
 
     // -----------------------------------------------------------------------------------------------------------------
     // resolves the lexical and real root paths of every configured config repository
-    private static boundariesOf(repositories: ConfigRepositories): RepositoryBoundary[] {
+    private static boundariesOf(
+        repositories: ConfigRepositories,
+    ): RepositoryBoundary[] {
         const configuredRepositories: ConfigRepository[] = repositories.all();
-        const result: RepositoryBoundary[] = configuredRepositories.map((repository: ConfigRepository) => {
+        const result: RepositoryBoundary[] = configuredRepositories.map(
+            (repository: ConfigRepository) => {
             const doesRootExist: boolean = fs.existsSync(repository.root);
             let realRoot: string | null = null;
 
@@ -270,7 +281,10 @@ export class ConfigSnapshot {
 
     // -----------------------------------------------------------------------------------------------------------------
     // the name of a file in a snapshot: in its config repository, else under @external when no repositories are set
-    private static nameOf(absolutePath: string, repositories: ConfigRepositories): string {
+    private static nameOf(
+        absolutePath: string,
+        repositories: ConfigRepositories,
+    ): string {
         const source: ConfigSource | null = repositories.locate(absolutePath);
         let result: string = `${EXTERNAL_PREFIX}${absolutePath.split(path.sep).join("/").replace(/^\/+/, "")}`;
 

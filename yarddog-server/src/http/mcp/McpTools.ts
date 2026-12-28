@@ -1,9 +1,9 @@
 import type { EntityManager } from "@mikro-orm/core";
 import * as z from "zod";
-import { StepExecution } from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
-import type { StepExecutionJsonType } from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
-import { StepLogWriter } from "@quantgebra/yarddog-runtime/automation/StepLogWriter.ts";
-import type { StepLogTail } from "@quantgebra/yarddog-runtime/automation/StepLogWriter.ts";
+import { StepExecution } from "@quantgebra/workdog-runtime/automation/step-execution.js";
+import type { StepExecutionJsonType } from "@quantgebra/workdog-runtime/automation/step-execution.js";
+import { StepLogWriter } from "@quantgebra/workdog-runtime/core/step-log-writer.js";
+import type { StepLogTail } from "@quantgebra/workdog-runtime/core/step-log-writer.js";
 import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { DeployError } from "@quantgebra/yarddog-runtime/deploy/DeployError.ts";
 import type { DeploymentFilter } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";

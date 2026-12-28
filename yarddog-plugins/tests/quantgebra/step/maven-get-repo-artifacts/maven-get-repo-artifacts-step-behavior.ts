@@ -7,14 +7,15 @@ import * as os from "node:os";
 import * as path from "node:path";
 import * as url from "node:url";
 import * as zlib from "node:zlib";
-import type { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
+import type { ResolvedActionBundle } from "@quantgebra/workdog-config/actions/action-reference.js";
+import type { Step, StepOwner } from "@quantgebra/workdog-config/automation/step.js";
+import type { Command } from "@quantgebra/workdog-config/core/command.js";
 import type {
     BasicCredentials,
     CredentialSource,
-} from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
+} from "@quantgebra/workdog-config/core/credential-source.js";
 import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
-import type { Step, StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
 import {
     MavenGetRepoArtifactsStepPlugin,
 } from "@quantgebra/yarddog-plugins/quantgebra/step/maven-get-repo-artifacts/MavenGetRepoArtifactsStepPlugin.ts";
@@ -89,12 +90,20 @@ class PackagesRelease implements ReleaseSubject {
     // =================================================================================================================
     // fixture release version label
     public readonly version: string = "R-1";
+    public readonly credentialSource: CredentialSource | null = null;
+    public readonly subjectVariables: Readonly<Record<string, string>> = {};
+    public readonly priorOutputs: Readonly<Record<string, string>> = {};
     // packages belonging to the fixture release
     private readonly packages: ReleasePackage[];
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(packages: ReleasePackage[]) {
         this.packages = packages;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public resolveAction(): ResolvedActionBundle {
+        throw new Error("unused in package step test");
     }
 
     // -----------------------------------------------------------------------------------------------------------------

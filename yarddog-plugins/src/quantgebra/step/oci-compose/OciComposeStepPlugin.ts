@@ -2,8 +2,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as z from "zod";
 import { OciComposeStep } from "@quantgebra/yarddog-plugins/quantgebra/step/oci-compose/OciComposeStep.ts";
-import type { Step, StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
-import { StepPlugin } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
+import type { Step, StepOwner } from "@quantgebra/workdog-config/automation/step.js";
+import { StepPlugin } from "@quantgebra/workdog-config/automation/step-plugin.js";
 import type { ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
 
 // =====================================================================================================================

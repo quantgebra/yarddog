@@ -1,4 +1,4 @@
-import { ProcessRegistry } from "@quantgebra/yarddog-config/automation/config/ProcessRegistry.ts";
+import { ProcessRegistry } from "@quantgebra/workdog-config/automation/process-registry.js";
 import { filesOf } from "@quantgebra/yarddog-config/tests/support/FixtureFiles.ts";
 import type { ShippedPlugins } from "./ShippedPlugins.ts";
 

@@ -3,7 +3,7 @@ import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Envir
 import type { PipelineStage } from "@quantgebra/yarddog-config/deploy/config/Pipeline.ts";
 import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
-import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
+import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
 
 // =====================================================================================================================
 // the visual state of one pipeline stage for a given release

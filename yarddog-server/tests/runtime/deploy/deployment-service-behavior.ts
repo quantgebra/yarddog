@@ -3,9 +3,22 @@ import * as assert from "node:assert/strict";
 import * as crypto from "node:crypto";
 import * as path from "node:path";
 import type { EntityManager } from "@mikro-orm/core";
+import type { ProcessRegistry } from "@quantgebra/workdog-config/automation/process-registry.js";
+import type { Step } from "@quantgebra/workdog-config/automation/step.js";
+import type { Command } from "@quantgebra/workdog-config/core/command.js";
+import type { CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
+import type { ResolvedVariables } from "@quantgebra/workdog-config/core/variables.js";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
+import { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
+import { ProcessRunRecorder } from "@quantgebra/workdog-runtime/automation/process-run-recorder.js";
+import type { ProcessRunRequest } from "@quantgebra/workdog-runtime/automation/process-run-request.js";
+import { ProcessRunner } from "@quantgebra/workdog-runtime/automation/process-runner.js";
+import type { ConfigOrigin } from "@quantgebra/workdog-runtime/git/config-origin.js";
+import { ProcessRun } from "@quantgebra/workdog-runtime/records/process-run.js";
+import { WorkItemRecord } from "@quantgebra/workdog-runtime/records/work-item-record.js";
+import { Worker } from "@quantgebra/workdog-runtime/work/worker.js";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
 import { Database } from "@quantgebra/yarddog-server/Database.ts";
-import type { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
 import { DeployError } from "@quantgebra/yarddog-runtime/deploy/DeployError.ts";
 import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
 import type { DeploymentRequest } from "@quantgebra/yarddog-runtime/deploy/DeploymentRequest.ts";
@@ -13,7 +26,6 @@ import { DeploymentService } from "@quantgebra/yarddog-runtime/deploy/Deployment
 import { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import { EnvironmentReader } from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
 import { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
-import type { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
 import { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
 import { PackageCatalog } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
@@ -22,9 +34,6 @@ import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/Con
 import type {
     PackageRepositoryReadiness,
 } from "@quantgebra/yarddog-runtime/deploy/PackageRepositoryReadiness.ts";
-import type { ConfigOrigin } from "@quantgebra/yarddog-runtime/deploy/ConfigOrigin.ts";
-import type { CredentialSource } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
-import type { ResolvedVariables } from "@quantgebra/yarddog-config/automation/config/Variables.ts";
 import type { SecretReadiness } from "@quantgebra/yarddog-runtime/deploy/SecretReadiness.ts";
 import type { TargetReadiness } from "@quantgebra/yarddog-runtime/deploy/TargetReadiness.ts";
 import { ReleaseConfiguration } from "@quantgebra/yarddog-runtime/deploy/ReleaseConfiguration.ts";
@@ -36,16 +45,9 @@ import type {
 } from "@quantgebra/yarddog-runtime/deploy/DeploymentService.ts";
 import * as deploymentServiceModule from "@quantgebra/yarddog-runtime/deploy/DeploymentService.ts";
 import { DeploymentRunHandler } from "@quantgebra/yarddog-runtime/deploy/DeploymentRunHandler.ts";
-import { Worker } from "@quantgebra/yarddog-runtime/work/Worker.ts";
-import { WorkItemRecord } from "@quantgebra/yarddog-runtime/work/WorkItemRecord.ts";
 import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
-import type { ProcessRunRequest } from "@quantgebra/yarddog-runtime/automation/ProcessRunRequest.ts";
-import { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
-import { ProcessRunRecorder } from "@quantgebra/yarddog-runtime/automation/ProcessRunRecorder.ts";
-import { ProcessRunner } from "@quantgebra/yarddog-runtime/automation/ProcessRunner.ts";
 import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
 import type { PipelineRegistry } from "@quantgebra/yarddog-config/deploy/config/PipelineRegistry.ts";
-import type { ProcessRegistry } from "@quantgebra/yarddog-config/automation/config/ProcessRegistry.ts";
 import { filesOf } from "@quantgebra/yarddog-config/tests/support/FixtureFiles.ts";
 import { readFixturePipelines } from "@quantgebra/yarddog-plugins/tests/support/FixturePipelines.ts";
 import { readFixtureProcesses } from "@quantgebra/yarddog-plugins/tests/support/FixtureProcesses.ts";
@@ -57,9 +59,7 @@ import { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 import { ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
 import { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
-import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
 import { RunnableTarget } from "@quantgebra/yarddog-runtime/tests/support/RunnableTarget.ts";
-import { TargetRegistry } from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 
 const fixtures: string = pathsModule.FIXTURES_DIRECTORY;
@@ -335,7 +335,7 @@ type RecordingService = {
 // =====================================================================================================================
 type Fixtures = {
     database: Database;
-    plugins: ShippedPlugins;
+    plugins: ShippedPlugins<Release>;
     environments: EnvironmentRegistry;
     project: Project<Release>;
     nothingSelectedProject: Project<Release>;
@@ -387,7 +387,7 @@ async function runScenarios(): Promise<void> {
 
 // =====================================================================================================================
 async function loadFixtures(): Promise<Fixtures> {
-    const plugins: ShippedPlugins = await ShippedPlugins.load(pluginsDirectory);
+    const plugins: ShippedPlugins<Release> = await ShippedPlugins.load<Release>(pluginsDirectory);
     const packageRepositories: PackageRepositoryRegistry = await readFixturePackageRepositories(plugins);
     const pipelines: PipelineRegistry = await readFixturePipelines();
     const targets: TargetRegistry = await TargetRegistry.read(

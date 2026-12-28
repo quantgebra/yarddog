@@ -1,13 +1,14 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
-import { AutomationServer } from "@quantgebra/yarddog-runtime/automation/AutomationServer.ts";
+import * as workdogPluginsDirectoryModule from "@quantgebra/workdog-plugins/plugins-directory.js";
+import { AutomationServer } from "@quantgebra/workdog-runtime/automation/automation-server.js";
 import { Database } from "@quantgebra/yarddog-server/Database.ts";
 import { filesOf } from "@quantgebra/yarddog-config/tests/support/FixtureFiles.ts";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 
-const pluginsDirectory: string = pathsModule.PLUGINS_DIRECTORY;
+const pluginsDirectory: string = workdogPluginsDirectoryModule.WORKDOG_PLUGINS_DIRECTORY;
 
 // =====================================================================================================================
 async function runScenarios(): Promise<void> {
@@ -40,10 +41,9 @@ async function automationServerStartsOnItsOwnForAnySubject(database: Database): 
         );
 
     assert.deepEqual(server.stepPlugins.pluginNames(), [
-        "quantgebra.step.directory-get-package.DirectoryGetPackageStepPlugin",
-        "quantgebra.step.maven-get-repo-artifacts.MavenGetRepoArtifactsStepPlugin",
-        "quantgebra.step.nuget-get-repo-artifacts.NugetGetRepoArtifactsStepPlugin",
-        "quantgebra.step.oci-compose.OciComposeStepPlugin",
+        "quantgebra.step.action.ActionStepPlugin",
+        "quantgebra.step.http.HttpStepPlugin",
+        "quantgebra.step.run.RunStepPlugin",
         "quantgebra.step.script.ScriptStepPlugin",
     ]);
     assert.deepEqual(server.targets.all().map((target) => target.name), ["db-1", "web-1", "win-1"]);

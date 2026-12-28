@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import * as url from "node:url";
-import { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
-import type { BasicCredentials } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
+import { Command } from "@quantgebra/workdog-config/core/command.js";
+import type { BasicCredentials } from "@quantgebra/workdog-config/core/credential-source.js";
 import {
     MavenPackageRepository,
 } from "@quantgebra/yarddog-plugins/quantgebra/package-repository/maven/MavenPackageRepository.ts";

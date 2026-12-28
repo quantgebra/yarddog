@@ -1,12 +1,13 @@
 import * as fs from "node:fs/promises";
-import type { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
-import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
-import { StepExecution } from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
+import * as stepSummaryMarkdownModule from "@quantgebra/workdog-http/ui/step-summary-markdown.js";
+import { StepExecution } from "@quantgebra/workdog-runtime/automation/step-execution.js";
 import type {
     StepExecutionJsonType,
     StepVariableEntryJsonType,
-} from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
-import type { StepRun } from "@quantgebra/yarddog-runtime/automation/StepRun.ts";
+} from "@quantgebra/workdog-runtime/automation/step-execution.js";
+import type { ProcessRun } from "@quantgebra/workdog-runtime/records/process-run.js";
+import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
+import type { StepRun } from "@quantgebra/workdog-runtime/records/step-run.js";
 import * as pageFormatModule from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import type { TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 
@@ -31,6 +32,13 @@ export type StepFileView = {
 };
 
 // =====================================================================================================================
+// one STEP_OUTPUT key-value pair emitted by a step
+export type StepOutputEntryView = {
+    key: string;
+    value: string;
+};
+
+// =====================================================================================================================
 // the secret-masked command, working directory, environment variables, and files recorded for a step run
 export type StepExecutionView = {
     destination: string;
@@ -46,8 +54,7 @@ export type StepExecutionView = {
 };
 
 // =====================================================================================================================
-// one step run as a page shows it, with what the step printed. A step that failed starts open, since that is what
-// people come to look at.
+// one step run as a page shows it, with what the step printed, its STEP_OUTPUT entries, and XSS-safe STEP_SUMMARY HTML
 export type StepView = {
     key: string;
     number: number;
@@ -58,6 +65,11 @@ export type StepView = {
     took: string;
     isOpen: boolean;
     errorMessage: string | null;
+    hasOutputs: boolean;
+    outputCount: number;
+    outputs: StepOutputEntryView[];
+    hasSummary: boolean;
+    summaryHtml: string | null;
     execution: StepExecutionView | null;
     stdout: LogView;
     stderr: LogView | null;
@@ -81,7 +93,7 @@ export type RunView = {
 // =====================================================================================================================
 // the process run as a page shows it
 export function describeRun(run: ProcessRun): RunView {
-    return {
+    const result: RunView = {
         runId: run.runId,
         processName: run.processName,
         status: run.status,
@@ -96,13 +108,14 @@ export function describeRun(run: ProcessRun): RunView {
             value,
         })),
     };
+
+    return result;
 }
 
 // =====================================================================================================================
-// the step runs of a process run as a page shows them, each with what it printed. The files are the ones the step runs
-// recorded, never a path from a request.
+// the step runs of a process run as a page shows them, each with what it printed, outputs, and rendered summary HTML
 export async function describeSteps(run: ProcessRun, steps: StepRun[]): Promise<StepView[]> {
-    return Promise.all(steps.map(async (stepRun: StepRun): Promise<StepView> => {
+    const result: StepView[] = await Promise.all(steps.map(async (stepRun: StepRun): Promise<StepView> => {
         const [stdout, stderr, recordedExecution]: [LogView, LogView, StepExecutionJsonType | null] =
             await Promise.all([
                 readLog(stepRun.stdoutPath),
@@ -120,6 +133,16 @@ export async function describeSteps(run: ProcessRun, steps: StepRun[]): Promise<
             execution = describeExecution(recordedExecution);
         }
 
+        const outputs: StepOutputEntryView[] = Object.entries(stepRun.outputs).map(([key, value]) => ({
+            key,
+            value,
+        }));
+        let summaryHtml: string | null = null;
+
+        if (stepRun.summaryMarkdown !== null && stepRun.summaryMarkdown !== "") {
+            summaryHtml = stepSummaryMarkdownModule.renderStepSummaryMarkdownHtml(stepRun.summaryMarkdown);
+        }
+
         return {
             key: `${run.runId}/${stepRun.stepId}`,
             number: stepRun.stepIndex + 1,
@@ -130,11 +153,18 @@ export async function describeSteps(run: ProcessRun, steps: StepRun[]): Promise<
             took: pageFormatModule.formatDuration(stepRun.startedAt, stepRun.endedAt),
             isOpen: stepRun.status === "failure",
             errorMessage: stepRun.errorMessage,
+            hasOutputs: outputs.length > 0,
+            outputCount: outputs.length,
+            outputs,
+            hasSummary: summaryHtml !== null,
+            summaryHtml,
             execution,
             stdout,
             stderr: shownStderr,
         };
     }));
+
+    return result;
 }
 
 // =====================================================================================================================

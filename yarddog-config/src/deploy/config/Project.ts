@@ -1,16 +1,16 @@
 import * as z from "zod";
 import * as path from "node:path";
-import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
+import type { Process } from "@quantgebra/workdog-config/automation/process.js";
+import type { ProcessRegistry } from "@quantgebra/workdog-config/automation/process-registry.js";
+import { ConfigError } from "@quantgebra/workdog-config/core/config-error.js";
+import * as readJsonFileModule from "@quantgebra/workdog-config/core/read-json-file.js";
+import * as requiredStringModule from "@quantgebra/workdog-config/core/required-string.js";
 import { Package, PackageJsonSchema } from "@quantgebra/yarddog-config/deploy/config/Package.ts";
 import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
+import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
 import type { Pipeline } from "@quantgebra/yarddog-config/deploy/config/Pipeline.ts";
 import type { PipelineRegistry } from "@quantgebra/yarddog-config/deploy/config/PipelineRegistry.ts";
-import type { Process } from "@quantgebra/yarddog-config/automation/config/Process.ts";
-import type { ProcessRegistry } from "@quantgebra/yarddog-config/automation/config/ProcessRegistry.ts";
-import * as readJsonFileModule from "@quantgebra/yarddog-config/utils/readJsonFile.ts";
-import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
-import * as requiredStringModule from "@quantgebra/yarddog-config/utils/requiredString.ts";
 
 // =====================================================================================================================
 // a safe package alias key in a project file, also used as a single subfolder name under local-artifact/

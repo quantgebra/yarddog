@@ -1,0 +1,133 @@
+<div class="breadcrumb">
+    <a href="/admin/worker-tokens">Worker tokens</a> &rsaquo; <span>New worker token</span>
+</div>
+
+<div class="page-head">
+    <div>
+        <h1>Mint a worker token</h1>
+        <div class="subtitle">
+            Bind a <code>wd_…</code> credential to a single configured <code>"type": "worker"</code> target
+            (recommended) or to a set of required target tags.
+        </div>
+    </div>
+</div>
+
+{{#error}}<p class="error">{{.}}</p>{{/error}}
+
+<div class="workbench-grid">
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Token scope &amp; binding</h2>
+            <span class="mono-small muted">SHA-256 hashed at rest</span>
+        </div>
+        <div class="panel-body">
+            <form method="post" action="/admin/worker-tokens" class="form-stack" autocomplete="off">
+                <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+                <div class="form-field">
+                    <label for="worker-token-name">Token label</label>
+                    <input
+                        id="worker-token-name"
+                        name="name"
+                        value="{{name}}"
+                        required
+                        autofocus
+                        maxlength="64"
+                        placeholder="e.g. prod-worker-east-1"
+                    >
+                    <div class="form-hint">1 to 64 characters. Identifies which host holds this token.</div>
+                </div>
+
+                <div class="form-field">
+                    <label>Authorization scope</label>
+                    <div class="choice-cards">
+                        <label class="choice-card{{#isTargetScope}} selected{{/isTargetScope}}">
+                            <input type="radio" name="scopeKind" value="target"{{#isTargetScope}} checked{{/isTargetScope}}>
+                            <span class="choice-card-title">
+                                <span>1:1 Target binding</span>
+                                <span class="badge success">recommended</span>
+                            </span>
+                            <span class="muted" style="font-size: 12.5px">
+                                Authorizes polling exclusively for one specific <code>"type": "worker"</code> target.
+                            </span>
+                        </label>
+                        <label class="choice-card{{#isTagsScope}} selected{{/isTagsScope}}">
+                            <input type="radio" name="scopeKind" value="tags"{{#isTagsScope}} checked{{/isTagsScope}}>
+                            <span class="choice-card-title">
+                                <span>Tag pool binding</span>
+                                <span class="badge tag">multi-host</span>
+                            </span>
+                            <span class="muted" style="font-size: 12.5px">
+                                Authorizes any <code>"type": "worker"</code> target whose tags are a subset of the
+                                allowed tags below.
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label for="worker-target-select">Target (for 1:1 target binding)</label>
+                    {{#hasTargetChoices}}
+                    <select id="worker-target-select" name="targetId">
+                        {{#targetChoices}}
+                        <option value="{{id}}"{{#isSelected}} selected{{/isSelected}}>{{name}} ({{workDirectory}} · {{tagsSummary}})</option>
+                        {{/targetChoices}}
+                    </select>
+                    {{/hasTargetChoices}}
+                    {{^hasTargetChoices}}
+                    <input id="worker-target-select" name="targetId" value="" placeholder="No worker targets configured yet">
+                    <div class="form-hint">
+                        No <code>"type": "worker"</code> targets are loaded yet—either commit one first or mint a
+                        tag-pool token below.
+                    </div>
+                    {{/hasTargetChoices}}
+                </div>
+
+                <div class="form-field">
+                    <label for="worker-allowed-tags">Allowed tags (for tag pool binding)</label>
+                    <input
+                        id="worker-allowed-tags"
+                        name="allowedTags"
+                        value="{{allowedTagsText}}"
+                        placeholder="e.g. linux, prod-east"
+                    >
+                    <div class="form-hint">Comma- or space-separated tags. Required when scope is Tag pool binding.</div>
+                </div>
+
+                <div class="form-actions">
+                    <button class="primary">Mint worker token</button>
+                    <a class="button" href="/admin/worker-tokens">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Least-privilege isolation</h2>
+            <span class="badge info">/api/worker/* only</span>
+        </div>
+        <div class="panel-body">
+            <div class="perm-check-list">
+                <div class="perm-line">
+                    <span class="badge success">ALLOW</span>
+                    <span>Long-poll <code>POST /api/worker/lease</code> for authorized worker target(s)</span>
+                </div>
+                <div class="perm-line">
+                    <span class="badge success">ALLOW</span>
+                    <span>Stream masked step logs and report <code>STEP_OUTPUT</code> / <code>STEP_SUMMARY</code> via per-step lease tokens</span>
+                </div>
+                <div class="perm-line">
+                    <span class="badge failure">DENY</span>
+                    <span>All general REST API routes (<code>/api/*</code>), MCP tools (<code>/mcp</code>), and Web UI sessions</span>
+                </div>
+            </div>
+
+            <h3 style="margin: 18px 0 8px">Daemon environment preview</h3>
+            <pre class="log"># /etc/workdog/workdog.env (mode 0600)
+WORKDOG_SERVER_URL={{serverUrl}}
+WORKDOG_TOKEN=wd_&lt;shown-once-after-minting&gt;
+WORKDOG_TARGET=&lt;target-name&gt;</pre>
+        </div>
+    </section>
+</div>

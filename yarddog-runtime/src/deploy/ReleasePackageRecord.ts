@@ -1,7 +1,7 @@
 import * as crypto from "node:crypto";
 import type { EntityManager } from "@mikro-orm/core";
 import { EntitySchema } from "@mikro-orm/core";
-import * as recordSearchModule from "@quantgebra/yarddog-runtime/RecordSearch.ts";
+import * as recordSearchModule from "@quantgebra/workdog-runtime/core/record-search.js";
 
 // =====================================================================================================================
 // what one package of a new release is made of; the release that it belongs to is given beside it

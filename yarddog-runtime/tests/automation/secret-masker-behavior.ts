@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
-import { SecretMasker } from "@quantgebra/yarddog-runtime/automation/SecretMasker.ts";
+import { SecretMasker } from "@quantgebra/workdog-runtime/core/secret-masker.js";
 
 // =====================================================================================================================
 // everything that comes out of a masker for the pieces that go in, including what is held back at the end
@@ -82,10 +82,10 @@ function whatIsNotASecretIsLeftAsItIs(): void {
     const none: SecretMasker = new SecretMasker([]);
     const shortSecretMasker: SecretMasker = new SecretMasker(["a", "ab", "abc", ""]);
 
-    assert.equal(none.active, false);
-    assert.equal(shortSecretMasker.active, false);
+    assert.equal(none.isActive, false);
+    assert.equal(shortSecretMasker.isActive, false);
     assert.equal(maskedPieces(["a", "abc"], ["a banana abc"]), "a banana abc");
-    assert.equal(new SecretMasker(["abcd"]).active, true);
+    assert.equal(new SecretMasker(["abcd"]).isActive, true);
     assert.equal(maskedPieces(["abcd"], ["abc abcd"]), "abc ***");
 }
 

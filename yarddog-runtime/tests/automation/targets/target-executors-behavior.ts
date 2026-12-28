@@ -1,12 +1,12 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as crypto from "node:crypto";
-import { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
-import { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import type { TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import type { TargetExecutor } from "@quantgebra/yarddog-runtime/automation/TargetExecutor.ts";
-import { TargetExecutors } from "@quantgebra/yarddog-runtime/automation/TargetExecutors.ts";
-import { SshTargetExecutor } from "@quantgebra/yarddog-runtime/automation/targets/SshTargetExecutor.ts";
+import { SshTarget } from "@quantgebra/workdog-config/targets/ssh-target.js";
+import { Target } from "@quantgebra/workdog-config/targets/target.js";
+import type { TargetJsonType } from "@quantgebra/workdog-config/targets/target.js";
+import type { TargetExecutor } from "@quantgebra/workdog-runtime/core/target-executor.js";
+import { SshTargetExecutor } from "@quantgebra/workdog-runtime/workers/ssh-target-executor.js";
+import { TargetExecutors } from "@quantgebra/workdog-runtime/workers/target-executors.js";
 
 // =====================================================================================================================
 // a custom target subclass for exercising unknown and newly-registered target types

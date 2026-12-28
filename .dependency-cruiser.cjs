@@ -24,9 +24,9 @@ module.exports = {
     {
       name: 'authorization-is-self-contained',
       severity: 'error',
-      comment: "Who may do what is the vocabulary of the runtime; it imports neither automation nor deploy.",
+      comment: "Who may do what is the vocabulary of the runtime; it imports nothing from deploy.",
       from: { path: '^yarddog-runtime/src/authorization' },
-      to: { path: '^yarddog-runtime/src/(automation|deploy)' }
+      to: { path: '^yarddog-runtime/src/deploy' }
     },
     {
       name: 'plugins-depend-only-on-config',
@@ -76,13 +76,6 @@ module.exports = {
       to: { path: '^yarddog-plugins/' }
     },
     {
-      name: 'automation-must-not-know-deploy',
-      severity: 'error',
-      comment: "The automation module is generic: it must not import the deploy domain, in config or in the runtime.",
-      from: { path: '^yarddog-(config|runtime)/src/automation' },
-      to: { path: '^yarddog-(config|runtime)/src/deploy' }
-    },
-    {
       name: 'http-is-a-leaf-of-the-server',
       severity: 'error',
       comment:
@@ -99,10 +92,10 @@ module.exports = {
       name: 'only-http-imports-the-web-framework',
       severity: 'error',
       comment:
-        "The web framework and BarnOwl's HTTP gates stay inside yarddog-server/src/http, so no other code depends " +
-        "on how requests are served.",
+        "The web framework and BarnOwl/WorkDog HTTP gates stay inside yarddog-server/src/http, so no other code " +
+        "depends on how requests are served.",
       from: { pathNot: '^yarddog-server/src/http' },
-      to: { path: 'node_modules/(\\.pnpm/)?(express|@quantgebra[+/]barnowl-http)' }
+      to: { path: 'node_modules/(\\.pnpm/)?(express|@quantgebra[+/]barnowl-http|@quantgebra[+/]workdog-http)' }
     },
     {
       name: 'plugins-are-independent',
@@ -426,7 +419,7 @@ module.exports = {
     // Which modules to exclusively include (array of regular expressions in strings)
     // dependency-cruiser will skip everything that doesn't match this pattern
     // includeOnly : [''],
-    includeOnly: "^(yarddog-config-tool/src|yarddog-config/src|yarddog-plugins/src|yarddog-runtime/src|yarddog-skills/src|yarddog-server/src|node_modules/.pnpm/(express|@quantgebra\\+barnowl-http)@)",
+    includeOnly: "^(yarddog-config-tool/src|yarddog-config/src|yarddog-plugins/src|yarddog-runtime/src|yarddog-skills/src|yarddog-server/src|node_modules/.pnpm/(express|@quantgebra\\+barnowl-http|@quantgebra\\+workdog-http)@)",
 
     // List of module systems to cruise.
     // When left out dependency-cruiser will fall back to the list of _all_

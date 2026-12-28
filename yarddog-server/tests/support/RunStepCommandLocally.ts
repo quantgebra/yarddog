@@ -4,8 +4,8 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { Readable } from "node:stream";
-import type { Command, CommandUpload } from "@quantgebra/yarddog-config/automation/config/Command.ts";
-import type { CommandOutput } from "@quantgebra/yarddog-runtime/automation/TargetExecutor.ts";
+import type { Command, CommandUpload } from "@quantgebra/workdog-config/core/command.js";
+import type { CommandOutput } from "@quantgebra/workdog-runtime/core/target-executor.js";
 
 const COMMAND_TIMEOUT_MINUTES: number = 2;
 const COMMAND_TIMEOUT_MS: number = COMMAND_TIMEOUT_MINUTES * 60 * 1000;
@@ -26,6 +26,8 @@ export async function runStepCommandLocally(
         TMPDIR: process.env.TMPDIR ?? os.tmpdir(),
         ...extraEnvironment,
         ...command.env,
+        WORKDOG_WORK_DIR: runDirectory,
+        WORKDOG_TARGET_DIR: path.dirname(runDirectory),
         YARDDOG_WORK_DIR: runDirectory,
         YARDDOG_TARGET_DIR: path.dirname(runDirectory),
     };

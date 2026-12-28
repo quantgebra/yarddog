@@ -3,7 +3,7 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import * as authServersModule from "../support/AuthServers.ts";
 import type { AuthenticatedServer } from "../support/AuthServers.ts";

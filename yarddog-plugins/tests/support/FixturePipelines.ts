@@ -1,7 +1,7 @@
 import { EnvironmentReader } from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
 import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
 import { PipelineRegistry } from "@quantgebra/yarddog-config/deploy/config/PipelineRegistry.ts";
-import { TargetRegistry } from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
+import { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
 import { filesOf } from "@quantgebra/yarddog-config/tests/support/FixtureFiles.ts";
 import type { ShippedPlugins } from "./ShippedPlugins.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";

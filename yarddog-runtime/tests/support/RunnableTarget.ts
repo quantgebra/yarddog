@@ -1,8 +1,8 @@
-import { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import type { TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import type { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
-import type { TargetExecutor, TargetRunOptions } from "@quantgebra/yarddog-runtime/automation/TargetExecutor.ts";
-import { TargetExecutors } from "@quantgebra/yarddog-runtime/automation/TargetExecutors.ts";
+import type { Command } from "@quantgebra/workdog-config/core/command.js";
+import { Target } from "@quantgebra/workdog-config/targets/target.js";
+import type { TargetJsonType } from "@quantgebra/workdog-config/targets/target.js";
+import type { TargetExecutor, TargetRunOptions } from "@quantgebra/workdog-runtime/core/target-executor.js";
+import { TargetExecutors } from "@quantgebra/workdog-runtime/workers/target-executors.js";
 
 // =====================================================================================================================
 // a target for the tests that carries out what it is told to do itself, so that a test can say what happens when a

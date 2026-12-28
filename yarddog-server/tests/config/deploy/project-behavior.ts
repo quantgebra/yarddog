@@ -2,9 +2,11 @@ import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as os from "node:os";
 import * as path from "node:path";
+import type { ProcessRegistry } from "@quantgebra/workdog-config/automation/process-registry.js";
+import type { Step } from "@quantgebra/workdog-config/automation/step.js";
+import type { TargetFilter } from "@quantgebra/workdog-config/targets/target-filter.js";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
 import type { PipelineRegistry } from "@quantgebra/yarddog-config/deploy/config/PipelineRegistry.ts";
-import type { ProcessRegistry } from "@quantgebra/yarddog-config/automation/config/ProcessRegistry.ts";
 import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
 import {
     readFixturePackageRepositories,
@@ -18,8 +20,6 @@ import { readFixtureProcesses } from "@quantgebra/yarddog-plugins/tests/support/
 import { ShippedPlugins } from "@quantgebra/yarddog-plugins/tests/support/ShippedPlugins.ts";
 import { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 import { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
-import type { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
-import type { TargetFilter } from "@quantgebra/yarddog-config/automation/config/TargetFilter.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 
 const fixturesDirectory: string = pathsModule.FIXTURES_DIRECTORY;
@@ -33,7 +33,7 @@ type ProjectReading = (projectPath: string) => Promise<Project<Release>>;
 // =====================================================================================================================
 async function runScenarios(): Promise<void> {
 
-    const plugins: ShippedPlugins = await ShippedPlugins.load(pluginsDirectory);
+    const plugins: ShippedPlugins<Release> = await ShippedPlugins.load<Release>(pluginsDirectory);
     const packageRepositories: PackageRepositoryRegistry = await readFixturePackageRepositories(plugins);
     const environments: EnvironmentRegistry = await readFixtureEnvironments(plugins);
     const pipelines: PipelineRegistry = await readFixturePipelines();

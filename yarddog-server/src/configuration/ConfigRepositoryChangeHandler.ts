@@ -1,11 +1,11 @@
 import type { EntityManager } from "@mikro-orm/core";
+import type { ConfigRepositoryBuilder } from "@quantgebra/workdog-runtime/records/config-repository-builder.js";
+import { ConfigRepositoryRecord } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
+import type { ConfigRepositoryState } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
+import type { WorkItemRecord } from "@quantgebra/workdog-runtime/records/work-item-record.js";
+import { WorkFailure } from "@quantgebra/workdog-runtime/work/work-failure.js";
+import type { WorkItemHandler } from "@quantgebra/workdog-runtime/work/work-item-handler.js";
 import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import type { ConfigRepositoryBuilder } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryBuilder.ts";
-import { ConfigRepositoryRecord } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
-import type { ConfigRepositoryState } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
-import { WorkFailure } from "@quantgebra/yarddog-runtime/work/WorkFailure.ts";
-import type { WorkItemHandler } from "@quantgebra/yarddog-runtime/work/WorkItemHandler.ts";
-import type { WorkItemRecord } from "@quantgebra/yarddog-runtime/work/WorkItemRecord.ts";
 import { ConfigRepositoryError } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryError.ts";
 import * as configRepositoryServiceModule from "@quantgebra/yarddog-server/configuration/ConfigRepositoryService.ts";
 import type {

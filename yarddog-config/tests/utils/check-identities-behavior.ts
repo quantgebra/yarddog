@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
-import * as checkIdentitiesModule from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
-import type { IdentifiedEntry } from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
+import * as checkIdentitiesModule from "@quantgebra/workdog-config/core/check-identities.js";
+import type { IdentifiedEntry } from "@quantgebra/workdog-config/core/check-identities.js";
 
 const ONE: string = "a0000000-0000-4000-8000-000000000001";
 const TWO: string = "a0000000-0000-4000-8000-000000000002";

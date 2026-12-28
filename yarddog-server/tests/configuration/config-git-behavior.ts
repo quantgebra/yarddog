@@ -3,19 +3,19 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
+import * as runProcessModule from "@quantgebra/workdog-runtime/core/run-process.js";
+import { GitClient } from "@quantgebra/workdog-runtime/git/git-client.js";
+import type { ConfigRepositoryRecord } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
 import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
 import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
+import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
+import { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
+import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
 import { ConfigRepositoryError } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryError.ts";
-import type { ConfigRepositoryRecord } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
 import type { ConfigRepositoryInput } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryService.ts";
-import * as configRepositoryChangesModule from "@quantgebra/yarddog-server/tests/support/ConfigRepositoryChanges.ts";
 import { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
 import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
-import { GitClient } from "@quantgebra/yarddog-runtime/configuration/GitClient.ts";
-import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
-import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
-import * as runProcessModule from "@quantgebra/yarddog-runtime/ssh/RunProcess.ts";
+import * as configRepositoryChangesModule from "@quantgebra/yarddog-server/tests/support/ConfigRepositoryChanges.ts";
 
 const ADMIN: Actor = new Actor("a1", "root", "Root", "local", ["administrators"], [new Grant("admin", null)]);
 
@@ -502,12 +502,12 @@ async function whatIsRemovedIsDeletedAndWhatTheServerRunsGitWithIsStrict(world: 
     const password: runProcessModule.ProcessResult = await runProcessModule.runProcess(
         askpass,
         ["Password for 'https://x-access-token@github.com': "],
-        { environment: { YARDDOG_GIT_TOKEN: "s3cret-token" } },
+        { environment: { WORKDOG_GIT_TOKEN: "s3cret-token" } },
     );
 
     assert.equal(user.stdout.trim(), "x-access-token");
     assert.equal(password.stdout.trim(), "s3cret-token");
-    assert.equal(token.YARDDOG_GIT_TOKEN, "s3cret-token");
+    assert.equal(token.WORKDOG_GIT_TOKEN, "s3cret-token");
     assert.equal((await fs.stat(askpass)).mode & 0o077, 0);
 
     // where an ssh address leads, for trusting the machine

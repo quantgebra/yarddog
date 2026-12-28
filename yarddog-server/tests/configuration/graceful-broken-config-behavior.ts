@@ -141,13 +141,13 @@ async function loadsValidObjectsAndShowsBrokenOnesInDisabledStateWithHistoricalN
 
 // =====================================================================================================================
 async function addBrokenEntitiesToConfig(configDir: string): Promise<void> {
-    // 1. broken target using removed "local" target type
+    // 1. broken target using an unrecognized target type
     await fs.writeFile(
         path.join(configDir, "targets", "local-development.target.json"),
         JSON.stringify({
             id: BROKEN_TARGET_ID,
             name: "local-development",
-            type: "local",
+            type: "legacy-mobula",
             workDirectory: "yarddog-work/local-development",
             tags: ["local"],
         }),

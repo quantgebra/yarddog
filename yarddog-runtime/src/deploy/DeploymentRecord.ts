@@ -1,8 +1,8 @@
 import type { EntityManager, FilterQuery } from "@mikro-orm/core";
 import { EntitySchema } from "@mikro-orm/core";
-import type { ConfigOrigin } from "@quantgebra/yarddog-runtime/deploy/ConfigOrigin.ts";
-import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
-import * as recordSearchModule from "@quantgebra/yarddog-runtime/RecordSearch.ts";
+import * as recordSearchModule from "@quantgebra/workdog-runtime/core/record-search.js";
+import type { ConfigOrigin } from "@quantgebra/workdog-runtime/git/config-origin.js";
+import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
 
 // =====================================================================================================================
 // which deployments to list: the most recent ones, optionally only those of one project or environment, or with one

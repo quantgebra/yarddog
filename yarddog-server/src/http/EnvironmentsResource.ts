@@ -2,7 +2,7 @@ import type * as express from "express";
 import type { ConfigSource } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import { ApiResource } from "@quantgebra/yarddog-server/http/ApiResource.ts";
 import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
-import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 
 // =====================================================================================================================
 // a reference to a target as the api shows it inside an environment: its id and its name, and nothing about how to

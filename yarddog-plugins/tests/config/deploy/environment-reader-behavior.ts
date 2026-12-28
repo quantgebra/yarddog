@@ -1,5 +1,5 @@
 import { beforeAll, test } from "vitest";
-import type { AutomationContext } from "@quantgebra/yarddog-config/automation/config/AutomationContext.ts";
+import type { AutomationContext } from "@quantgebra/workdog-config/automation/automation-context.js";
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
@@ -8,7 +8,7 @@ import { EnvironmentReader } from "@quantgebra/yarddog-config/deploy/config/Envi
 import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
 import { filesOf } from "@quantgebra/yarddog-config/tests/support/FixtureFiles.ts";
 import { ShippedPlugins } from "../../support/ShippedPlugins.ts";
-import { TargetRegistry } from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
+import { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 
 const fixtures: string = pathsModule.FIXTURES_DIRECTORY;

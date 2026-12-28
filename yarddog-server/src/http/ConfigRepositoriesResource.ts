@@ -4,7 +4,7 @@ import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEn
 import type { ConfigRepository } from "@quantgebra/yarddog-config/deploy/config/ConfigRepository.ts";
 import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { AuthorizationTarget } from "@quantgebra/yarddog-runtime/authorization/AuthorizationTarget.ts";
-import type { ConfigRepositoryRecord } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
+import type { ConfigRepositoryRecord } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
 import { ConfigRepositoryError } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryError.ts";
 import type { QueuedConfigSync } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryService.ts";
 import { ApiResource } from "@quantgebra/yarddog-server/http/ApiResource.ts";

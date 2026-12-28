@@ -1,0 +1,126 @@
+<div class="page-head">
+    <div>
+        <h1>Worker tokens</h1>
+        <div class="subtitle">
+            Scoped <code>wd_…</code> Bearer credentials for outbound <code>workdog</code> agents polling
+            <code>/api/worker/*</code>. Worker tokens cannot call general <code>/api/*</code> or <code>/mcp</code>
+            routes.
+        </div>
+    </div>
+    <div class="page-actions">
+        <a class="button" href="/workers/install">Install guide</a>
+        <a class="button primary" href="/admin/worker-tokens/new">+ New worker token</a>
+    </div>
+</div>
+
+{{#error}}<p class="error">{{.}}</p>{{/error}}
+
+{{#newToken}}
+<div class="minted-banner">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px">
+        <div>
+            <span class="badge success">Created</span>
+            <strong style="margin-left: 8px">The worker token "{{name}}" was made. Copy it now:</strong>
+            <span class="muted" style="margin-left: 8px">It is never shown again; only its SHA-256 hash is stored.</span>
+        </div>
+    </div>
+    <div class="workbench-grid" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 14px">
+        <div>
+            <div class="mono-small muted" style="margin-bottom: 5px">1. Raw Worker Token (<code>WORKDOG_TOKEN</code>)</div>
+            <div class="copy-box" style="width: 100%; justify-content: space-between; padding: 8px 12px">
+                <code>{{rawToken}}</code>
+                <button type="button" class="small primary" data-copy-text="{{rawToken}}">Copy token</button>
+            </div>
+        </div>
+        <div>
+            <div class="mono-small muted" style="margin-bottom: 5px">2. Start <code>workdog</code> agent</div>
+            <div class="copy-box" style="width: 100%; justify-content: space-between; padding: 8px 12px">
+                <code>{{quickStartCommand}}</code>
+                <button type="button" class="small" data-copy-text="{{quickStartCommand}}">Copy command</button>
+            </div>
+        </div>
+    </div>
+</div>
+{{/newToken}}
+
+<div class="filter-bar" data-filter-table="worker-tokens-table">
+    <label style="flex: 1; min-width: 240px">Search
+        <input type="search" data-filter-query placeholder="Token name, prefix, target, tag...">
+    </label>
+    <label>Scope
+        <select data-filter-attr="scope">
+            <option value="">all scopes</option>
+            <option value="target">1:1 target</option>
+            <option value="tags">tag pool</option>
+        </select>
+    </label>
+    <label>Status
+        <select data-filter-attr="status">
+            <option value="">any</option>
+            <option value="active">active</option>
+            <option value="revoked">revoked</option>
+        </select>
+    </label>
+</div>
+
+<div class="table-wrap">
+    <table id="worker-tokens-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Starts with</th>
+                <th>Authorized scope</th>
+                <th>Status</th>
+                <th>Made by</th>
+                <th>Made</th>
+                <th>Last poll</th>
+                <th class="cell-right">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+        {{#tokens}}
+        <tr data-scope="{{scopeAttr}}" data-status="{{statusAttr}}">
+            <td><strong>{{name}}</strong></td>
+            <td><code>{{tokenPrefix}}…</code></td>
+            <td>
+                {{#isTargetScope}}
+                <span class="badge info">target</span>
+                {{#targetId}}<a href="/targets/{{targetId}}"><code>{{targetName}}</code></a>{{/targetId}}
+                {{^targetId}}<code>{{targetName}}</code>{{/targetId}}
+                {{/isTargetScope}}
+                {{^isTargetScope}}
+                <span class="badge info">tags</span>
+                {{#allowedTags}}<span class="badge tag">{{.}}</span> {{/allowedTags}}
+                {{/isTargetScope}}
+            </td>
+            <td>
+                {{#isRevoked}}<span class="badge failure">revoked</span>{{/isRevoked}}
+                {{^isRevoked}}<span class="badge success">active</span>{{/isRevoked}}
+            </td>
+            <td>{{createdBy}}</td>
+            <td>{{#created}}{{> time}}{{/created}}</td>
+            <td>
+                {{#lastUsed}}{{> time}}{{/lastUsed}}{{^lastUsed}}<span class="muted">never</span>{{/lastUsed}}
+                {{#lastSeenSummary}}<div class="muted mono-small">{{.}}</div>{{/lastSeenSummary}}
+            </td>
+            <td class="cell-right">
+                {{^isRevoked}}
+                <form method="post" action="/admin/worker-tokens/{{id}}/revoke" class="inline">
+                    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                    <button class="small danger" data-confirm="Confirm revoke">Revoke</button>
+                </form>
+                {{/isRevoked}}
+                {{#isRevoked}}<span class="muted">-</span>{{/isRevoked}}
+            </td>
+        </tr>
+        {{/tokens}}
+        {{^hasTokens}}
+        <tr>
+            <td colspan="8" class="note">
+                No worker tokens have been minted yet. Click <strong>+ New worker token</strong> above to mint one.
+            </td>
+        </tr>
+        {{/hasTokens}}
+        </tbody>
+    </table>
+</div>

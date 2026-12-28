@@ -1,8 +1,8 @@
 import type { EntityManager } from "@mikro-orm/core";
 import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
 import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
-import { ConfigRepositoryRecord } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
-import { WorkItemRecord } from "@quantgebra/yarddog-runtime/work/WorkItemRecord.ts";
+import { ConfigRepositoryRecord } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
+import { WorkItemRecord } from "@quantgebra/workdog-runtime/records/work-item-record.js";
 import type { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
 import { ConfigRepositoryError } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryError.ts";
 import type {

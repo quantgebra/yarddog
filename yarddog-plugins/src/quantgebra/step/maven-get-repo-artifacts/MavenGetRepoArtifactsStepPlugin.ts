@@ -3,8 +3,8 @@ import {
     MavenGetRepoArtifactsStep,
 } from "@quantgebra/yarddog-plugins/quantgebra/step/maven-get-repo-artifacts/MavenGetRepoArtifactsStep.ts";
 import type { ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
-import type { Step, StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
-import { StepPlugin } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
+import type { Step, StepOwner } from "@quantgebra/workdog-config/automation/step.js";
+import { StepPlugin } from "@quantgebra/workdog-config/automation/step-plugin.js";
 
 // =====================================================================================================================
 // the logical package name whose deployment archive this step downloads

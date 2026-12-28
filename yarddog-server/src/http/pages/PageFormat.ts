@@ -1,4 +1,4 @@
-import type { ConfigOrigin } from "@quantgebra/yarddog-runtime/deploy/ConfigOrigin.ts";
+import type { ConfigOrigin } from "@quantgebra/workdog-runtime/git/config-origin.js";
 
 // =====================================================================================================================
 // a time as a page shows it: the exact time, which a script in the browser turns into the viewer's own time, and the

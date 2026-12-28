@@ -2,9 +2,9 @@ import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
 import * as url from "node:url";
-import { PluginRegistry } from "@quantgebra/yarddog-config/plugins/PluginRegistry.ts";
+import { PluginRegistry } from "@quantgebra/workdog-config/core/plugin-registry.js";
 import { ShippedPlugins } from "../../support/ShippedPlugins.ts";
-import { StepPlugin } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
+import { StepPlugin } from "@quantgebra/workdog-config/automation/step-plugin.js";
 import { ExampleKindPlugin } from "@quantgebra/yarddog-plugins/tests/support/ExampleKindPlugin.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 
@@ -29,10 +29,13 @@ async function shippedPluginsAreLoaded(): Promise<void> {
     const plugins: ShippedPlugins = await ShippedPlugins.load(pathsModule.PLUGINS_DIRECTORY);
 
     assert.deepEqual(plugins.steps.pluginNames(), [
+        "quantgebra.step.action.ActionStepPlugin",
         "quantgebra.step.directory-get-package.DirectoryGetPackageStepPlugin",
+        "quantgebra.step.http.HttpStepPlugin",
         "quantgebra.step.maven-get-repo-artifacts.MavenGetRepoArtifactsStepPlugin",
         "quantgebra.step.nuget-get-repo-artifacts.NugetGetRepoArtifactsStepPlugin",
         "quantgebra.step.oci-compose.OciComposeStepPlugin",
+        "quantgebra.step.run.RunStepPlugin",
         "quantgebra.step.script.ScriptStepPlugin",
     ]);
     assert.deepEqual(plugins.packageRepositoryPlugins.pluginNames(), [

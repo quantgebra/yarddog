@@ -1,11 +1,11 @@
 import { beforeAll, test } from "vitest";
-import type { AutomationContext } from "@quantgebra/yarddog-config/automation/config/AutomationContext.ts";
+import type { AutomationContext } from "@quantgebra/workdog-config/automation/automation-context.js";
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
 import { filesOf } from "@quantgebra/yarddog-config/tests/support/FixtureFiles.ts";
 import { ShippedPlugins } from "../../support/ShippedPlugins.ts";
-import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import { TargetRegistry } from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
+import { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 
@@ -62,7 +62,7 @@ async function targetFilesWithProblemsAreRefused(
     await assert.rejects(
         readRegistry("targets-unknown-type"),
         new RegExp(
-            "pigeon\\.target\\.json: Unknown target type \"pigeon\"\\. Known types: ssh\\.",
+            "pigeon\\.target\\.json: Unknown target type \"pigeon\"\\. Known types: local, ssh, worker\\.",
         ),
     );
     await assert.rejects(

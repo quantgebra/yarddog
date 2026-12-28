@@ -106,11 +106,49 @@ Downloads and extracts a release `.nupkg` package from a `NugetPackageRepository
 
 ### E. Directory Package Upload Step (`DirectoryGetPackageStepPlugin`)
 
-Uploads via `scp -r` the release's `<path>/<package>/<version>/` folder from a `DirectoryPackageRepositoryPlugin` repository into `local-artifact/<package-alias>` inside `$YARDDOG_WORK_DIR` (replacing anything previously at that subpath).
+Uploads via `scp -r` (or bundles for outbound `workdog` workers) the release's `<path>/<package>/<version>/` folder from a `DirectoryPackageRepositoryPlugin` repository into `local-artifact/<package-alias>` inside `$YARDDOG_WORK_DIR` (replacing anything previously at that subpath).
 
 - **`plugin`**: `"quantgebra.step.directory-get-package.DirectoryGetPackageStepPlugin"`
 - **`instance`**:
   - `package` *(string, required)*: Logical package alias declared in `project.packages`.
+
+### F. Polyglot Run Step (`RunStepPlugin`)
+
+Executes a script file or direct executable across `bash`, `pwsh`, `python`, `uv`, `node`, or `exec` on SSH, local, or outbound `"type": "worker"` (`workdog`) targets, with typed literal or `{ "secret": "..." }` environment bindings and `STEP_OUTPUT` / `STEP_SUMMARY` support.
+
+- **`plugin`**: `"quantgebra.step.run.RunStepPlugin"`
+- **`instance`**:
+  - `shell` *(`"bash" | "pwsh" | "python" | "uv" | "node" | "exec"`, optional, default `"bash"`)*: Interpreter mode.
+  - `scriptPath` *(string, required unless `shell` is `"exec"`)*: Relative path to the script inside the config repository.
+  - `executable` *(string, required when `shell` is `"exec"`)*: Direct binary executed without a shell.
+  - `args` *(array of strings, optional)*: Positional arguments passed to the script or executable.
+  - `env` *(`Record<string, string | { "secret": string }>`, optional)*: Step-level literal or server-secret environment bindings.
+
+### G. Reusable Action Step (`ActionStepPlugin`)
+
+Invokes a typed reusable `*.action.json` bundle either from the config repository (and pinned in the release snapshot) or from an external `*.action-repository.json` (`"npm"` / PackRat, `"git"`, or `"directory"`).
+
+- **`plugin`**: `"quantgebra.step.action.ActionStepPlugin"`
+- **`instance`**:
+  - **Local config-repo action**: `{ "action": "<action-name>", "with": { ... } }`
+  - **PackRat / npm package action**: `{ "repository": "<action-repo-name>", "package": "@scope/pkg", "version": "1.2.0", "action": "<optional-action-name>", "with": { ... } }`
+  - **Git or directory repository action**: `{ "repository": "<action-repo-name>", "ref": "<optional-branch-tag-or-sha>", "action": "<action-name>", "with": { ... } }`
+  - `with` values may be string/number/boolean literals, `{ "secret": "<credential-name>" }` (for `"type": "secret"` inputs), or `{ "variable": "<VAR_NAME>" }` binding any prior step's `STEP_OUTPUT` or YardDog release variable (`YARDDOG_RELEASE_VERSION`, `YARDDOG_PROJECT`, `YARDDOG_ENVIRONMENT`, `YARDDOG_PACKAGE_<UPPER_SNAKE_ALIAS>_NAME`, `YARDDOG_PACKAGE_<UPPER_SNAKE_ALIAS>_VERSION`, `YARDDOG_PACKAGE_<UPPER_SNAKE_ALIAS>_DIGEST`).
+
+### H. Server-Side HTTP Webhook / Health Check Step (`HttpStepPlugin`)
+
+Performs an HTTP(S) request with optional `{ "secret": "..." }` headers or `bearerSecret`, verifies expected status codes, and extracts JSON dot-path fields into `STEP_OUTPUT` for downstream steps.
+
+- **`plugin`**: `"quantgebra.step.http.HttpStepPlugin"`
+- **`instance`**:
+  - `url` *(string, required)*: HTTP(S) URL.
+  - `method` *(`"GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"`, optional, default `"GET"`)*
+  - `headers` *(`Record<string, string | { "secret": string }>`, optional)*
+  - `bearerSecret` *(string, optional)*: Credential store secret sent as `Authorization: Bearer <secret>`.
+  - `body` *(string or JSON object, optional)*
+  - `expectedStatuses` *(array of HTTP status integers, optional, default `[200, 201, 202, 204]`)*
+  - `timeoutSeconds` *(integer 1..300, optional, default `30`)*
+  - `responseOutputs` *(`Record<string, string>`, optional)*: Maps output keys to JSON dot-paths in the response body.
 
 ---
 

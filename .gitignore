@@ -15,12 +15,14 @@ yarn-error.log*
 
 /yarddog-work
 /yarddog-logs
+/workdog-logs
 /yarddog-state
 /yarddog-data
 
 
 /local-ssh-test-area
 /.yarddog
+/.workdog
 
 .idea/
 .vscode/

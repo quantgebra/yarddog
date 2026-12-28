@@ -16,5 +16,12 @@ export default vitest.defineConfig({
         // than the default of five seconds
         testTimeout: 120_000,
         hookTimeout: 120_000,
+        // inline @quantgebra/workdog-* so PluginRegistry's dynamic import() runs inside Vite's module graph and shares
+        // base-class constructor identity with workspace TypeScript plugins
+        server: {
+            deps: {
+                inline: [/@quantgebra\/workdog-/],
+            },
+        },
     },
 });

@@ -6,10 +6,19 @@ import * as http from "node:http";
 import type { AddressInfo } from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
+import { CredentialStore } from "@quantgebra/workdog-runtime/credentials/credential-store.js";
 import { Configuration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
 import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
-import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
+import {
+    NugetPackageRepository,
+} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/nuget/NugetPackageRepository.ts";
+import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
+import { Database } from "@quantgebra/yarddog-server/Database.ts";
+import { LiveConfiguration } from "@quantgebra/yarddog-server/LiveConfiguration.ts";
 import { CredentialError } from "@quantgebra/yarddog-server/credentials/CredentialError.ts";
 import { CredentialService } from "@quantgebra/yarddog-server/credentials/CredentialService.ts";
 import type {
@@ -18,15 +27,6 @@ import type {
     CredentialView,
     RepositoryCheck,
 } from "@quantgebra/yarddog-server/credentials/CredentialService.ts";
-import { CredentialStore } from "@quantgebra/yarddog-runtime/credentials/CredentialStore.ts";
-import { Database } from "@quantgebra/yarddog-server/Database.ts";
-import { LiveConfiguration } from "@quantgebra/yarddog-server/LiveConfiguration.ts";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
-import {
-    NugetPackageRepository,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/nuget/NugetPackageRepository.ts";
-import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
-import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 
 // =====================================================================================================================
 // what the scenarios work with: the credentials in a folder, the configuration in use with two package repositories

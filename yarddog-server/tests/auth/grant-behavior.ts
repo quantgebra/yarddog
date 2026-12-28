@@ -16,7 +16,7 @@ import type { UserRecord } from "@quantgebra/barnowl-auth/UserRecord.js";
 import { RoleRecord } from "@quantgebra/barnowl-rbac/RoleRecord.js";
 import { UserRoleRecord } from "@quantgebra/barnowl-rbac/UserRoleRecord.js";
 import { Permissions } from "@quantgebra/yarddog-server/permissions/Permissions.ts";
-import * as parseConfigModule from "@quantgebra/yarddog-config/utils/parseConfig.ts";
+import * as parseConfigModule from "@quantgebra/workdog-config/core/parse-config.js";
 
 // =====================================================================================================================
 async function runScenarios(): Promise<void> {

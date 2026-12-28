@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import * as url from "node:url";
-import { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
-import type { CommandUpload } from "@quantgebra/yarddog-config/automation/config/Command.ts";
+import { Command } from "@quantgebra/workdog-config/core/command.js";
+import type { CommandUpload } from "@quantgebra/workdog-config/core/command.js";
 import {
     DirectoryPackageRepository,
 } from "@quantgebra/yarddog-plugins/quantgebra/package-repository/directory/DirectoryPackageRepository.ts";

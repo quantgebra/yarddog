@@ -1,7 +1,9 @@
 #!/usr/bin/env node
+import * as fs from "node:fs";
 import * as path from "node:path";
 import * as url from "node:url";
-import * as fs from "node:fs";
+import { RemoteActionSchemaValidator } from "@quantgebra/workdog-plugins/validation/remote-action-schema-validator.js";
+import type { ConfigFiles } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
 import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import { Configuration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
 import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
@@ -26,13 +28,13 @@ type CommandArguments = {
 
 // =====================================================================================================================
 // the tool for people who write the configuration: it checks a configuration directory the way the server reads it,
-// so that a mistake is found before it is committed, and gives the targets, processes, environments and projects the
-// ids that they need. It never changes anything but those ids.
+// so that a mistake is found before it is committed, and gives the configuration files the ids that they need
 export class ConfigTool {
 
     // =================================================================================================================
     // CLASS
     // =================================================================================================================
+
     // -----------------------------------------------------------------------------------------------------------------
     // runs the tool as a program with the arguments it was started with, and exits with its exit code
     public static async main(): Promise<void> {
@@ -104,10 +106,13 @@ export class ConfigTool {
     // -----------------------------------------------------------------------------------------------------------------
     private async validate(rest: string[]): Promise<number> {
         let result: number;
-        const parsedArguments: CommandArguments | null = this.parseArguments(rest, []);
+        const parsedArguments: CommandArguments | null = this.parseArguments(rest, ["--fetch-actions"]);
 
         if (parsedArguments !== null && parsedArguments.operands.length <= 1) {
-            result = await this.validateDirectory(parsedArguments.operands[0] ?? ".");
+            result = await this.validateDirectory(
+                parsedArguments.operands[0] ?? ".",
+                parsedArguments.options.includes("--fetch-actions"),
+            );
         }
         else {
             result = this.misuse();
@@ -136,18 +141,45 @@ export class ConfigTool {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    private async validateDirectory(directoryArgument: string): Promise<number> {
+    private async validateDirectory(directoryArgument: string, shouldFetchActions: boolean): Promise<number> {
         let result: number = 0;
         const root: string = this.baseOf(directoryArgument);
-        const report: ConfigurationReport = await Configuration.check(
-            this.pluginsDirectory,
-            ConfigRepositories.fromPath(directoryArgument),
-        );
+        let remoteValidator: RemoteActionSchemaValidator | null = null;
+
+        if (shouldFetchActions) {
+            remoteValidator = new RemoteActionSchemaValidator();
+        }
+
+        let report: ConfigurationReport;
+
+        try {
+            report = await Configuration.check(
+                this.pluginsDirectory,
+                ConfigRepositories.fromPath(directoryArgument),
+                remoteValidator,
+            );
+        }
+        finally {
+            if (remoteValidator !== null) {
+                await remoteValidator.close();
+            }
+        }
 
         if (report.problems.length === 0) {
+            const actionRepoCount: number = report.actionRepositoryCount ?? 0;
+            const actionCount: number = report.actionCount ?? 0;
+            const hasActions: boolean = actionRepoCount > 0 || actionCount > 0;
+            let actionSummary: string = "";
+
+            if (hasActions) {
+                actionSummary = `${actionRepoCount} action repositor(ies), `
+                    + `${actionCount} action(s), `;
+            }
+
             this.output.info(
                 `The configuration in ${root} is valid: ${report.targetCount} target(s), `
-                + `${report.packageRepositoryCount} package repositor(ies), ${report.processCount} process(es), `
+                + `${report.packageRepositoryCount} package repositor(ies), ${actionSummary}`
+                + `${report.processCount} process(es), `
                 + `${report.environmentCount} environment(s), ${report.pipelineCount} pipeline(s), `
                 + `${report.projectCount} project(s).`,
             );
@@ -175,15 +207,22 @@ export class ConfigTool {
     private baseOf(argument: string): string {
         const absolutePath: string = path.resolve(argument);
         const isFile: boolean = fs.existsSync(absolutePath) && fs.statSync(absolutePath).isFile();
+        let result: string = absolutePath;
 
-        return isFile ? path.dirname(absolutePath) : absolutePath;
+        if (isFile) {
+            result = path.dirname(absolutePath);
+        }
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
     // a path shown to the user relative to the configuration directory it is in, which is shorter and the same on
     // every machine
     private shown(text: string, configRoot: string): string {
-        return text.split(configRoot + path.sep).join("");
+        const result: string = text.split(configRoot + path.sep).join("");
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -198,30 +237,36 @@ export class ConfigTool {
 
     // -----------------------------------------------------------------------------------------------------------------
     private usage(): string[] {
-        return [
+        const result: string[] = [
             "Usage: config-tool <command> [<config directory or repositories file>] [options]",
             "",
             "Commands:",
-            "  validate [<dir>]               check the targets, package repositories, processes, environments,",
-            "                                 pipelines and projects of a configuration directory the way the server",
-            "                                 reads them; exits 1 on any problem",
-            "  assign-ids [<dir>] [--check]   give every target, package repository, process, environment, pipeline",
-            "                                 and project that has no id a new one; with --check, only list those that",
-            "                                 lack one and exit 1 if there are any",
+            "  validate [<dir>] [--fetch-actions]",
+            "                                 check the targets, package repositories, action repositories, actions,",
+            "                                 processes, environments, pipelines and projects of a configuration",
+            "                                 directory the way the server reads them; with --fetch-actions, also",
+            "                                 fetch external npm/git action bundles to verify step inputs; exits 1 on",
+            "                                 any problem",
+            "  assign-ids [<dir>] [--check]   give every target, package repository, action repository, action,",
+            "                                 process, environment, pipeline and project that has no id a new one;",
+            "                                 with --check, only list those that lack one and exit 1 if there are any",
             "  regenerate-id <file>...        give a new id to a copied file of a thing that has an id, which shares",
             "                                 the id of the original",
             "  rename <kind> <old> <new> [<dir>]",
             "                                 rename a thing that other files name (the kinds are target,",
-            "                                 package-repository, process, environment and pipeline) and change every",
-            "                                 reference to it by name",
+            "                                 package-repository, action-repository, action, process, environment and",
+            "                                 pipeline) and change every reference to it by name",
             "  help                           show this text",
             "",
             "The config directory is the current directory when it is left out. It holds the configuration files, in",
             "folders as you like: what a file defines is told by its name, such as web-1.target.json,",
-            "deploy.process.json, dev.environment.json, standard.pipeline.json, my-project.project.json or",
-            "packrat.package-repository.json. Instead of a directory, a json file that lists several config",
-            "repositories can be given (see config-repositories.json); their files are one configuration.",
+            "deploy.process.json, dev.environment.json, standard.pipeline.json, my-project.project.json,",
+            "packrat.package-repository.json, shared.action-repository.json or deploy-app.action.json. Instead of a",
+            "directory, a json file that lists several config repositories can be given (see config-repositories.json);",
+            "their files are one configuration.",
         ];
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -246,7 +291,8 @@ export class ConfigTool {
     private async assignIdsInDirectory(directoryArgument: string, isCheckOnly: boolean): Promise<number> {
         let result: number = 0;
         const root: string = this.baseOf(directoryArgument);
-        const assigner: IdAssigner = new IdAssigner(ConfigRepositories.fromPath(directoryArgument));
+        const repositories: ConfigRepositories = ConfigRepositories.fromPath(directoryArgument);
+        const assigner: IdAssigner = new IdAssigner(repositories);
         const lackingFiles: string[] = await assigner.fillMissing(!isCheckOnly);
 
         for (const file of lackingFiles) {
@@ -262,7 +308,21 @@ export class ConfigTool {
             result = 1;
         }
         else if (lackingFiles.length === 0) {
-            this.output.info("Every target, package repository, process, environment, pipeline and project has an id.");
+            const scanned: ConfigFiles = await repositories.scan();
+            const hasActionFiles: boolean = scanned.files("action-repository").length > 0
+                || scanned.files("action").length > 0;
+
+            if (hasActionFiles) {
+                this.output.info(
+                    "Every target, package repository, action repository, action, process, environment, pipeline and "
+                    + "project has an id.",
+                );
+            }
+            else {
+                this.output.info(
+                    "Every target, package repository, process, environment, pipeline and project has an id.",
+                );
+            }
         }
 
         return result;
@@ -289,14 +349,13 @@ export class ConfigTool {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // renames a target, a package repository, a process, an environment or a pipeline and the references to it; the
-    // operands are the kind, the old name, the new name and optionally the configuration directory
+    // renames a target, package repository, action repository, action, process, environment or pipeline and the
+    // references to it; the operands are the kind, the old name, the new name and optionally the configuration directory
     private async rename(rest: string[]): Promise<number> {
         let result: number;
         const parsedArguments: CommandArguments | null = this.parseArguments(rest, []);
         const operandCount: number = parsedArguments?.operands.length ?? 0;
         const hasRightOperands: boolean = operandCount === 3 || operandCount === 4;
-
         const isRenamable: boolean = Renamer.isRenamableKind(parsedArguments?.operands[0] ?? "");
 
         if (parsedArguments !== null && hasRightOperands && isRenamable) {

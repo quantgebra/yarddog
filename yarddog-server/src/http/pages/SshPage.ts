@@ -4,11 +4,11 @@ import * as actorsModule from "@quantgebra/yarddog-server/http/auth/Actors.ts";
 import * as pageFormatModule from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import type { TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
-import type { HostReport } from "@quantgebra/yarddog-runtime/ssh/SshHosts.ts";
-import { SshError } from "@quantgebra/yarddog-runtime/ssh/SshError.ts";
-import type { SshKey } from "@quantgebra/yarddog-runtime/ssh/SshKeyStore.ts";
+import type { HostReport } from "@quantgebra/workdog-runtime/ssh/ssh-hosts.js";
+import { SshError } from "@quantgebra/workdog-runtime/ssh/ssh-error.js";
+import type { SshKey } from "@quantgebra/workdog-runtime/ssh/ssh-key-store.js";
 import type { SshService, SshTargetRow } from "@quantgebra/yarddog-server/ssh/SshService.ts";
-import type { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
+import type { SshTarget } from "@quantgebra/workdog-config/targets/ssh-target.js";
 
 // =====================================================================================================================
 // the status that a refusal is answered with

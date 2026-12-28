@@ -1,5 +1,5 @@
 import * as express from "express";
-import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
+import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
 import type { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
 import type { RoleService } from "@quantgebra/barnowl-rbac/RoleService.js";
 import type { ApiKeyAuthentication } from "@quantgebra/barnowl-auth/apikey/ApiKeyAuthentication.js";

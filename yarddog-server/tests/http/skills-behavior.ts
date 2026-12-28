@@ -6,9 +6,10 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as util from "node:util";
-import { StepPlugin } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
+import type { AutomationContext } from "@quantgebra/workdog-config/automation/automation-context.js";
+import { PluginRegistry } from "@quantgebra/workdog-config/core/plugin-registry.js";
+import { Configuration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
 import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
-import { PluginRegistry } from "@quantgebra/yarddog-config/plugins/PluginRegistry.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 import { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
 import { McpTools } from "@quantgebra/yarddog-server/http/mcp/McpTools.ts";
@@ -63,11 +64,9 @@ test("shipped skills have frontmatter, valid relative links, and stay in sync wi
     }
 
     // every shipped step plugin and package repository plugin must be documented in yarddog-config
-    const stepPlugins: PluginRegistry<StepPlugin<unknown, unknown>> = await PluginRegistry.load(
-        pathsModule.PLUGINS_DIRECTORY,
-        "step",
-        StepPlugin,
-    );
+    const automationContext: AutomationContext<unknown> =
+        await Configuration.loadAutomationContext<unknown>(pathsModule.PLUGINS_DIRECTORY);
+    const stepPlugins: typeof automationContext.stepPluginRegistry = automationContext.stepPluginRegistry;
     const packageRepositoryPlugins: PluginRegistry<PackageRepositoryPlugin<unknown>> = await PluginRegistry.load(
         pathsModule.PLUGINS_DIRECTORY,
         "package-repository",

@@ -4,14 +4,14 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
-import { Process } from "@quantgebra/yarddog-config/automation/config/Process.ts";
+import { Process } from "@quantgebra/workdog-config/automation/process.js";
+import type { Command } from "@quantgebra/workdog-config/core/command.js";
 import { MemoryDatabase } from "@quantgebra/yarddog-runtime/tests/support/MemoryDatabase.ts";
-import { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
-import { ProcessRunRecorder } from "@quantgebra/yarddog-runtime/automation/ProcessRunRecorder.ts";
-import { StepLogWriter } from "@quantgebra/yarddog-runtime/automation/StepLogWriter.ts";
-import { StepRun } from "@quantgebra/yarddog-runtime/automation/StepRun.ts";
-import { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import { Target } from "@quantgebra/workdog-config/targets/target.js";
+import { ProcessRunRecorder } from "@quantgebra/workdog-runtime/automation/process-run-recorder.js";
+import { StepLogWriter } from "@quantgebra/workdog-runtime/core/step-log-writer.js";
+import { ProcessRun } from "@quantgebra/workdog-runtime/records/process-run.js";
+import { StepRun } from "@quantgebra/workdog-runtime/records/step-run.js";
 
 // =====================================================================================================================
 // a target that is only named by the runs the scenarios build

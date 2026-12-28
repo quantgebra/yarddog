@@ -1,5 +1,5 @@
-import { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
-import type { StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
+import { Step } from "@quantgebra/workdog-config/automation/step.js";
+import type { StepOwner } from "@quantgebra/workdog-config/automation/step.js";
 
 // =====================================================================================================================
 // shared domain step for package repository artifact downloads: it downloads one package of the release, the one that

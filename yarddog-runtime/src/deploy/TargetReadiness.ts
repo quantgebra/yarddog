@@ -1,4 +1,4 @@
-import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 
 // =====================================================================================================================
 // whether a target can be reached now, as far as the server can tell without trying: whatever a target needs that is

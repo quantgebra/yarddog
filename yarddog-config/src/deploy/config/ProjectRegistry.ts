@@ -1,23 +1,23 @@
 import * as path from "node:path";
-import { ConfigSources } from "@quantgebra/yarddog-config/utils/ConfigSources.ts";
-import type { ProcessRegistry } from "@quantgebra/yarddog-config/automation/config/ProcessRegistry.ts";
-import * as checkIdentitiesModule from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
+import type { ProcessRegistry } from "@quantgebra/workdog-config/automation/process-registry.js";
+import * as checkIdentitiesModule from "@quantgebra/workdog-config/core/check-identities.js";
 import type {
     IdentifiedEntry,
     IdentifiedItem,
     IdentityPartition,
-} from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
-import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
-import * as inspectBrokenFileModule from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
+} from "@quantgebra/workdog-config/core/check-identities.js";
+import { ConfigError } from "@quantgebra/workdog-config/core/config-error.js";
+import { ConfigSources } from "@quantgebra/workdog-config/core/config-sources.js";
+import * as inspectBrokenFileModule from "@quantgebra/workdog-config/core/inspect-broken-file.js";
 import type {
     BrokenFileSummary,
     BrokenStageSummary,
-} from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
-import { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
-import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
+} from "@quantgebra/workdog-config/core/inspect-broken-file.js";
 import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
+import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
 import type { Pipeline } from "@quantgebra/yarddog-config/deploy/config/Pipeline.ts";
 import type { PipelineRegistry } from "@quantgebra/yarddog-config/deploy/config/PipelineRegistry.ts";
+import { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 
 // =====================================================================================================================
 // a project file that failed validation or referenced an invalid/missing dependency, kept so the UI can show it

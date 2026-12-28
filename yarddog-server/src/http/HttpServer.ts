@@ -19,6 +19,9 @@ import { PipelinesResource } from "@quantgebra/yarddog-server/http/PipelinesReso
 import { ProjectsResource } from "@quantgebra/yarddog-server/http/ProjectsResource.ts";
 import { SkillsResource } from "@quantgebra/yarddog-server/http/SkillsResource.ts";
 import { TargetsResource } from "@quantgebra/yarddog-server/http/TargetsResource.ts";
+import { WorkersResource } from "@quantgebra/yarddog-server/http/WorkersResource.ts";
+import { WorkerTokensResource } from "@quantgebra/yarddog-server/http/WorkerTokensResource.ts";
+import * as workerApiRouterModule from "@quantgebra/workdog-http/router/worker-api-router.js";
 import { McpEndpoint } from "@quantgebra/yarddog-server/http/mcp/McpEndpoint.ts";
 import { McpTools } from "@quantgebra/yarddog-server/http/mcp/McpTools.ts";
 import type { McpResources } from "@quantgebra/yarddog-server/http/mcp/McpTools.ts";
@@ -59,6 +62,8 @@ import { ProcessesPage } from "@quantgebra/yarddog-server/http/pages/ProcessesPa
 import { ProcessRunsPage } from "@quantgebra/yarddog-server/http/pages/ProcessRunsPage.ts";
 import { ProjectsPage } from "@quantgebra/yarddog-server/http/pages/ProjectsPage.ts";
 import { TargetsPage } from "@quantgebra/yarddog-server/http/pages/TargetsPage.ts";
+import { WorkersPage } from "@quantgebra/yarddog-server/http/pages/WorkersPage.ts";
+import { WorkerTokensPage } from "@quantgebra/yarddog-server/http/pages/WorkerTokensPage.ts";
 import type { AuthService } from "@quantgebra/barnowl-auth/AuthService.js";
 import type { UserRecord } from "@quantgebra/barnowl-auth/UserRecord.js";
 import type { LoginSessionRecord } from "@quantgebra/barnowl-auth/LoginSessionRecord.js";
@@ -100,14 +105,16 @@ export class HttpServer {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // whether an HTTP path belongs to the API-key-protected surface (non-webhook, non-health /api routes and /mcp)
+    // whether an HTTP path belongs to the API-key-protected surface (non-webhook, non-worker, non-health /api routes and /mcp)
     private static isApiKeyProtectedPath(requestPath: string): boolean {
         const isPublicWebhook: boolean = HttpServer.hasPathSegmentPrefix(
             requestPath,
             ConfigRepositoryWebhooksResource.PATH,
         );
+        const isWorkerProtocolRoute: boolean = HttpServer.hasPathSegmentPrefix(requestPath, "/api/worker");
         const isApiRoute: boolean = HttpServer.hasPathSegmentPrefix(requestPath, "/api");
-        const isProtectedApiRoute: boolean = isApiRoute && !isPublicWebhook && requestPath !== "/api/health";
+        const isExemptApiRoute: boolean = isPublicWebhook || isWorkerProtocolRoute || requestPath === "/api/health";
+        const isProtectedApiRoute: boolean = isApiRoute && !isExemptApiRoute;
         const result: boolean = isProtectedApiRoute || McpEndpoint.isMcpPath(requestPath);
 
         return result;
@@ -345,8 +352,10 @@ export class HttpServer {
                     request.path,
                     ConfigRepositoryWebhooksResource.PATH,
                 );
+                const isWorkerProtocolRoute: boolean = HttpServer.hasPathSegmentPrefix(request.path, "/api/worker");
                 const isWellKnownSkills: boolean = WellKnownSkillsEndpoint.isWellKnownPath(request.path);
                 const isHandledOutsideLoginGate: boolean = isPublicWebhook
+                    || isWorkerProtocolRoute
                     || isWellKnownSkills
                     || HttpServer.isApiKeyProtectedPath(request.path);
 
@@ -359,6 +368,18 @@ export class HttpServer {
             });
             this.guardAdministration(result, loginSessionGate.createAdministratorRequestHandler());
         }
+
+        // outbound workdog agent protocol (/api/worker/*) authenticates exclusively with Bearer wd_... tokens
+        result.use(
+            "/api/worker",
+            workerApiRouterModule.createWorkerApiRouter({
+                entityManager: (_request: express.Request, response: express.Response) =>
+                    requestEntityManagersModule.entityManagerOf(response),
+                getTargetRegistry: () => this.deployServer.liveConfiguration.targets,
+                workerHub: this.deployServer.workerHub,
+                hasFileWatches: false,
+            }),
+        );
 
         // each resource of the api is mounted at its own path, and the MCP endpoint shares the same domain resources
         const mcpResources: McpResources = this.createMcpResources();
@@ -539,6 +560,9 @@ export class HttpServer {
             new ConfigRepositoryWebhooksResource(this.deployServer),
             new SkillsResource(this.deployServer, skillsArchive),
             mcpResources.targetsResource,
+            new WorkersResource(this.deployServer),
+            new WorkerTokensResource(this.deployServer, "/api/worker-tokens"),
+            new WorkerTokensResource(this.deployServer, "/api/admin/worker-tokens"),
             mcpResources.packageRepositoriesResource,
             mcpResources.environmentsResource,
             mcpResources.pipelinesResource,
@@ -567,6 +591,8 @@ export class HttpServer {
             new EnvironmentsPage(this.deployServer, renderer),
             new PackageRepositoriesPage(this.deployServer, renderer),
             new TargetsPage(this.deployServer, renderer),
+            new WorkersPage(this.deployServer, renderer),
+            new WorkerTokensPage(this.deployServer, renderer),
             new ProcessesPage(this.deployServer, renderer),
             new ConfigRepositoriesPage(this.deployServer, renderer),
             new LlmToolsPage(this.deployServer, renderer, skillsArchive, mcpTools),
@@ -615,6 +641,7 @@ export class HttpServer {
     // -----------------------------------------------------------------------------------------------------------------
     // stops accepting connections and drops idle ones; requests already being answered finish first
     public async stop(): Promise<void> {
+        this.deployServer.workerHub.closeAllWaiters();
         const server: Server | null = this.listeningServer;
 
         // clear the reference before closing so a second stop() is a harmless no-op

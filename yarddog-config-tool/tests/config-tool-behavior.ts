@@ -1,5 +1,6 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
+import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -27,6 +28,7 @@ async function runScenarios(): Promise<void> {
         await renameChangesTheThingAndEveryReferenceToIt(root);
         await renameRefusesWhatItCannotDoWithoutChangingAnything(root);
         await severalConfigRepositoriesAreOneConfiguration(root);
+        await actionsAndActionRepositoriesAreAssignedValidatedFetchedAndRenamed(root);
         await commandsAreCheckedAndHelpIsShown();
     }
     finally {
@@ -379,6 +381,195 @@ async function severalConfigRepositoriesAreOneConfiguration(root: string): Promi
     const brokenToolRun: ToolRun = await runTool(["validate", path.join(folder, "nothing.json")]);
 
     assert.equal(brokenToolRun.exitCode, 1);
+    console.log("PASS\n");
+}
+
+// =====================================================================================================================
+async function actionsAndActionRepositoriesAreAssignedValidatedFetchedAndRenamed(root: string): Promise<void> {
+    console.log("8. actions and action repositories get ids, validate with --fetch-actions, and rename cleanly");
+
+    const directory: string = await copyOfTheConfiguration(root, "with-actions");
+    const externalActionsRoot: string = path.join(root, "external-actions-repo");
+
+    await fs.mkdir(path.join(externalActionsRoot, "actions", "notify"), { recursive: true });
+    await fs.writeFile(
+        path.join(externalActionsRoot, "actions", "notify", "notify.action.json"),
+        JSON.stringify(
+            {
+                id: crypto.randomUUID(),
+                name: "notify-chat",
+                inputs: {
+                    channel: {
+                        type: "string",
+                        isRequired: true,
+                    },
+                },
+                outputs: ["message_id"],
+                run: {
+                    shell: "bash",
+                    scriptPath: "notify.sh",
+                },
+            },
+            null,
+            2,
+        ),
+    );
+    await fs.writeFile(
+        path.join(externalActionsRoot, "actions", "notify", "notify.sh"),
+        "#!/usr/bin/env bash\necho \"message_id=1\" >> \"$STEP_OUTPUT\"\n",
+    );
+
+    await fs.mkdir(path.join(directory, "action-repositories"), { recursive: true });
+    await fs.writeFile(
+        path.join(directory, "action-repositories", "shared-actions.action-repository.json"),
+        JSON.stringify(
+            {
+                name: "shared-actions",
+                type: "directory",
+                path: externalActionsRoot,
+            },
+            null,
+            2,
+        ),
+    );
+
+    await fs.mkdir(path.join(directory, "actions", "smoke"), { recursive: true });
+    await fs.writeFile(
+        path.join(directory, "actions", "smoke", "smoke.action.json"),
+        JSON.stringify(
+            {
+                name: "smoke-check",
+                inputs: {
+                    endpoint: {
+                        type: "string",
+                        isRequired: true,
+                    },
+                },
+                outputs: ["smoke_status"],
+                run: {
+                    shell: "bash",
+                    scriptPath: "smoke.sh",
+                },
+            },
+            null,
+            2,
+        ),
+    );
+    await fs.writeFile(
+        path.join(directory, "actions", "smoke", "smoke.sh"),
+        "#!/usr/bin/env bash\necho \"smoke_status=ok\" >> \"$STEP_OUTPUT\"\n",
+    );
+
+    await fs.writeFile(
+        path.join(directory, "targets", "worker-1.target.json"),
+        JSON.stringify(
+            {
+                name: "worker-1",
+                type: "worker",
+                workDirectory: "workdog-work",
+                tags: ["worker"],
+                instance: {
+                    maximumConcurrency: 2,
+                },
+            },
+            null,
+            2,
+        ),
+    );
+
+    const processPath: string = path.join(directory, "processes", "action-deploy.process.json");
+
+    await fs.writeFile(
+        processPath,
+        JSON.stringify(
+            {
+                name: "Action deploy",
+                steps: [
+                    {
+                        name: "Run local smoke",
+                        plugin: "quantgebra.step.action.ActionStepPlugin",
+                        instance: {
+                            action: "smoke-check",
+                            with: {
+                                endpoint: "https://app.example/health",
+                            },
+                        },
+                    },
+                    {
+                        name: "Notify external chat",
+                        plugin: "quantgebra.step.action.ActionStepPlugin",
+                        instance: {
+                            repository: "shared-actions",
+                            action: "notify-chat",
+                            with: {
+                                channel: "#releases",
+                            },
+                        },
+                    },
+                ],
+            },
+            null,
+            2,
+        ),
+    );
+
+    const assignedRun: ToolRun = await runTool(["assign-ids", directory]);
+
+    assert.equal(assignedRun.exitCode, 0);
+    assert.equal(assignedRun.info.length, 4);
+    assert.match(
+        assignedRun.info.join("\n"),
+        /gave an id to action-repositories[\\/]shared-actions\.action-repository\.json/,
+    );
+    assert.match(
+        assignedRun.info.join("\n"),
+        /gave an id to actions[\\/]smoke[\\/]smoke\.action\.json/,
+    );
+
+    const fetchedValidRun: ToolRun = await runTool(["validate", "--fetch-actions", directory]);
+
+    assert.equal(fetchedValidRun.exitCode, 0);
+    assert.match(
+        fetchedValidRun.info.join("\n"),
+        /4 target\(s\), 1 package repositor\(ies\), 1 action repositor\(ies\), 1 action\(s\), 3 process\(es\)/,
+    );
+
+    const renamedLocalActionRun: ToolRun = await runTool([
+        "rename",
+        "action",
+        "smoke-check",
+        "verify-endpoint",
+        directory,
+    ]);
+
+    assert.equal(renamedLocalActionRun.exitCode, 0);
+
+    const renamedRepoRun: ToolRun = await runTool([
+        "rename",
+        "action-repository",
+        "shared-actions",
+        "company-actions",
+        directory,
+    ]);
+
+    assert.equal(renamedRepoRun.exitCode, 0);
+
+    const updatedProcessText: string = await fs.readFile(processPath, "utf8");
+
+    assert.match(updatedProcessText, /"action": "verify-endpoint"/);
+    assert.match(updatedProcessText, /"repository": "company-actions"/);
+    assert.match(updatedProcessText, /"action": "notify-chat"/);
+
+    // with --fetch-actions, an undeclared input on the external action is caught during offline validation
+    await fs.writeFile(
+        processPath,
+        updatedProcessText.replace("\"channel\": \"#releases\"", "\"unknownInput\": \"bad\""),
+    );
+
+    const invalidFetchedRun: ToolRun = await runTool(["validate", "--fetch-actions", directory]);
+
+    assert.equal(invalidFetchedRun.exitCode, 1);
+    assert.match(invalidFetchedRun.errors.join("\n"), /notify-chat/);
     console.log("PASS\n");
 }
 

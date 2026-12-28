@@ -2,20 +2,23 @@ import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import type { EntityManager } from "@mikro-orm/core";
 import * as path from "node:path";
+import type { ConfigRepository } from "@quantgebra/workdog-config/core/config-directory.js";
+import type { ConfigOrigin } from "@quantgebra/workdog-runtime/git/config-origin.js";
+import { ConfigRepositorySync } from "@quantgebra/workdog-runtime/git/config-repository-sync.js";
+import type { ConfigurationReloader } from "@quantgebra/workdog-runtime/git/configuration-reloader.js";
+import { ConfigRepositoryBuilder } from "@quantgebra/workdog-runtime/records/config-repository-builder.js";
+import { ConfigRepositoryRecord } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
+import type { ConfigRepositoryState } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
+import { ConfigDirectory } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
+import type { ConfigFileKind } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
 import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import type { ConfigRepository } from "@quantgebra/yarddog-config/deploy/config/ConfigRepository.ts";
+import type { AnyConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import type { ConfigurationReloader } from "@quantgebra/yarddog-runtime/configuration/ConfigurationReloader.ts";
-import { ConfigRepositoryBuilder } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryBuilder.ts";
-import { ConfigRepositoryRecord } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
-import type { ConfigRepositoryState } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
-import { ConfigRepositorySync } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositorySync.ts";
-import type { ConfigOrigin } from "@quantgebra/yarddog-runtime/deploy/ConfigOrigin.ts";
 import { MemoryDatabase } from "@quantgebra/yarddog-runtime/tests/support/MemoryDatabase.ts";
 
 // =====================================================================================================================
 // what the sync asked the server to put in use, and what a configuration that is valid reports
-class RecordingReloader implements ConfigurationReloader {
+class RecordingReloader implements ConfigurationReloader<ConfigFileKind, ConfigurationReport> {
 
     // =================================================================================================================
     // CLASS
@@ -28,12 +31,15 @@ class RecordingReloader implements ConfigurationReloader {
     public readonly askedRepositoryNames: string[][] = [];
 
     // -----------------------------------------------------------------------------------------------------------------
-    public async reload(repositories: ConfigRepositories, origins: ConfigOrigin[]): Promise<ConfigurationReport> {
-        this.askedRepositoryNames.push(repositories.all().map((repository) => repository.name));
+    public async reload(repositories: AnyConfigRepositories, origins: ConfigOrigin[]): Promise<ConfigurationReport> {
+        const normalized: ConfigRepositories = ConfigRepositories.fromAny(repositories);
+        this.askedRepositoryNames.push(normalized.all().map((repository) => repository.name));
 
         return {
             targetCount: 0,
             packageRepositoryCount: 0,
+            actionRepositoryCount: 0,
+            actionCount: 0,
             processCount: 0,
             environmentCount: origins.length,
             pipelineCount: 0,
@@ -72,7 +78,8 @@ async function runScenarios(): Promise<void> {
     try {
         const entityManager: EntityManager = database.entityManager();
         const reloader: RecordingReloader = new RecordingReloader();
-        const configRepositorySync: ConfigRepositorySync = new ConfigRepositorySync(reloader, null);
+        const configRepositorySync: ConfigRepositorySync<ConfigFileKind, ConfigurationReport> =
+            new ConfigRepositorySync<ConfigFileKind, ConfigurationReport>(reloader, null, ConfigDirectory.KINDS);
 
         definitionsBecomeRepositoriesAndOriginsExceptGitOnesThatWereNotReadYet(configRepositorySync);
         await aServerWithNoDefinitionsStartsWithTheListAndKeepsItsOwnAfterwards(configRepositorySync, entityManager);
@@ -89,7 +96,7 @@ async function runScenarios(): Promise<void> {
 
 // =====================================================================================================================
 function definitionsBecomeRepositoriesAndOriginsExceptGitOnesThatWereNotReadYet(
-    configRepositorySync: ConfigRepositorySync,
+    configRepositorySync: ConfigRepositorySync<ConfigFileKind, ConfigurationReport>,
 ): void {
     console.log("1. definitions become the repositories and origins of a configuration, without unread git ones");
 
@@ -110,7 +117,7 @@ function definitionsBecomeRepositoriesAndOriginsExceptGitOnesThatWereNotReadYet(
             location: "https://example.test/later.git",
         }),
     ];
-    const repositories: ConfigRepository[] = configRepositorySync.repositoriesOf(records).all();
+    const repositories: ConfigRepository<ConfigFileKind>[] = configRepositorySync.repositoriesOf(records).all();
 
     assert.deepEqual(repositories.map((item) => [item.id, item.name, item.type, item.root]), [
         ["id-dir", "shared", "directory", "/config/shared/resources/shared"],
@@ -139,7 +146,7 @@ function definitionsBecomeRepositoriesAndOriginsExceptGitOnesThatWereNotReadYet(
 
 // =====================================================================================================================
 async function aServerWithNoDefinitionsStartsWithTheListAndKeepsItsOwnAfterwards(
-    configRepositorySync: ConfigRepositorySync,
+    configRepositorySync: ConfigRepositorySync<ConfigFileKind, ConfigurationReport>,
     entityManager: EntityManager,
 ): Promise<void> {
     console.log("2. a server with no definitions starts with the list it was given, and keeps its own after");
@@ -147,7 +154,9 @@ async function aServerWithNoDefinitionsStartsWithTheListAndKeepsItsOwnAfterwards
     const list: ConfigRepositories = ConfigRepositories.fromDirectory(path.resolve("some", "folder"));
 
     const importInto: (into: ConfigRepositories) => Promise<number> = async (into: ConfigRepositories) =>
-        entityManager.transactional((inner: EntityManager) => configRepositorySync.importFrom(inner, into));
+        entityManager.transactional(
+            (inner: EntityManager) => configRepositorySync.importFrom(inner, into.toWorkDogRepositories()),
+        );
 
     assert.equal(await importInto(list), 1);
 
@@ -173,7 +182,7 @@ async function aServerWithNoDefinitionsStartsWithTheListAndKeepsItsOwnAfterwards
 
 // =====================================================================================================================
 async function reloadingAsksForTheConfigurationThatTheDefinitionsMake(
-    configRepositorySync: ConfigRepositorySync,
+    configRepositorySync: ConfigRepositorySync<ConfigFileKind, ConfigurationReport>,
     entityManager: EntityManager,
     reloader: RecordingReloader,
 ): Promise<void> {
@@ -195,7 +204,7 @@ async function reloadingAsksForTheConfigurationThatTheDefinitionsMake(
 
 // =====================================================================================================================
 function onlyGitRepositoriesSetToBeReadAgainAreDueOnceTheirIntervalPassed(
-    configRepositorySync: ConfigRepositorySync,
+    configRepositorySync: ConfigRepositorySync<ConfigFileKind, ConfigurationReport>,
 ): void {
     console.log("4. only a git repository set to be read again is due, and only once its interval has passed");
 

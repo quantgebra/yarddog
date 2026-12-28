@@ -2,7 +2,7 @@ import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
-import type { BasicCredentials, CredentialSource } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
+import type { BasicCredentials, CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
 import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import {
     NugetPackageRepository,

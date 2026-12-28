@@ -3,10 +3,10 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
-import { StepJsonSchema } from "@quantgebra/yarddog-config/automation/config/Step.ts";
-import type { Step, StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
-import { ScriptStepPlugin } from "@quantgebra/yarddog-plugins/quantgebra/step/script/ScriptStepPlugin.ts";
+import { StepJsonSchema } from "@quantgebra/workdog-config/automation/step.js";
+import type { Step, StepOwner } from "@quantgebra/workdog-config/automation/step.js";
+import type { Command } from "@quantgebra/workdog-config/core/command.js";
+import { ScriptStepPlugin } from "@quantgebra/workdog-plugins/quantgebra/step/script/script-step-plugin.js";
 
 test("script step passes configured literal env parameters and rejects reserved names", async () => {
     const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "yarddog-script-step-"));

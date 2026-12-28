@@ -1,7 +1,7 @@
 import type { EntityManager } from "@mikro-orm/core";
 import * as z from "zod";
-import { ConfigRepositoryRecord } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
-import { WorkItemRecord } from "@quantgebra/yarddog-runtime/work/WorkItemRecord.ts";
+import { ConfigRepositoryRecord } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
+import { WorkItemRecord } from "@quantgebra/workdog-runtime/records/work-item-record.js";
 import type { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
 
 // =====================================================================================================================

@@ -9,11 +9,11 @@ import * as pageFormatModule from "@quantgebra/yarddog-server/http/pages/PageFor
 import type { TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
-import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
-import { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
+import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
+import { SshTarget } from "@quantgebra/workdog-config/targets/ssh-target.js";
 import type { SshService, SshTargetRow } from "@quantgebra/yarddog-server/ssh/SshService.ts";
-import { StepRun } from "@quantgebra/yarddog-runtime/automation/StepRun.ts";
-import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import { StepRun } from "@quantgebra/workdog-runtime/records/step-run.js";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
 
 // =====================================================================================================================

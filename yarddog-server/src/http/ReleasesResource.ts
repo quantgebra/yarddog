@@ -1,6 +1,6 @@
 import type { EntityManager } from "@mikro-orm/core";
 import type * as express from "express";
-import type { ConfigOrigin } from "@quantgebra/yarddog-runtime/deploy/ConfigOrigin.ts";
+import type { ConfigOrigin } from "@quantgebra/workdog-runtime/git/config-origin.js";
 import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import * as actorsModule from "@quantgebra/yarddog-server/http/auth/Actors.ts";
 import { ApiResource } from "@quantgebra/yarddog-server/http/ApiResource.ts";
@@ -10,7 +10,7 @@ import type { ConfigSnapshotEntry } from "@quantgebra/yarddog-runtime/deploy/Con
 import { ConfigSnapshotRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigSnapshotRecord.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
 import type { ReleaseParameters } from "@quantgebra/yarddog-runtime/deploy/ReleaseService.ts";
-import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
+import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
 import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
 
 // =====================================================================================================================

@@ -3,13 +3,15 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
+import { ConfigRepositorySync } from "@quantgebra/workdog-runtime/git/config-repository-sync.js";
+import type { ConfigRepositoryRecord } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
+import { ConfigDirectory } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
+import type { ConfigFileKind } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
 import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
 import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
+import { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { ConfigRepositoryError } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryError.ts";
-import type { ConfigRepositoryRecord } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
 import * as configRepositoryChangesModule from "@quantgebra/yarddog-server/tests/support/ConfigRepositoryChanges.ts";
-import { ConfigRepositorySync } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositorySync.ts";
 import type { ConfigRepositoryInput } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryService.ts";
 import type { EntityManager } from "@mikro-orm/core";
 import { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
@@ -126,9 +128,15 @@ async function aListThatIsWrittenByHandIsImportedOnlyByAServerThatHasNone(): Pro
             path.join(pathsModule.FIXTURES_DIRECTORY, "config-unknown-target"),
         );
 
-        const configRepositorySync: ConfigRepositorySync = new ConfigRepositorySync(server.liveConfiguration, null);
+        const configRepositorySync: ConfigRepositorySync<ConfigFileKind, ConfigurationReport> =
+            new ConfigRepositorySync<ConfigFileKind, ConfigurationReport>(
+                server.liveConfiguration,
+                null,
+                ConfigDirectory.KINDS,
+            );
         const importedCount: number = await server.entityManager.transactional(
-            (entityManager: EntityManager) => configRepositorySync.importFrom(entityManager, otherConfigRepositories),
+            (entityManager: EntityManager) =>
+                configRepositorySync.importFrom(entityManager, otherConfigRepositories.toWorkDogRepositories()),
         );
 
         assert.equal(importedCount, 0);

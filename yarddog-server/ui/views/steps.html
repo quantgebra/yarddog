@@ -21,6 +21,32 @@
         </div>
 
         <div class="step-panel" data-step-panel="output" role="tabpanel" aria-label="Step {{number}} output">
+            {{#hasSummary}}
+            <div class="log-header">
+                <div class="log-title">Step summary</div>
+            </div>
+            <div class="step-summary-markdown">{{{summaryHtml}}}</div>
+            {{/hasSummary}}
+            {{#hasOutputs}}
+            <div class="log-header">
+                <div class="log-title">Step outputs ({{outputCount}})</div>
+            </div>
+            <div class="table-wrap step-env-table-wrap">
+                <table class="step-env-table">
+                    <thead>
+                        <tr><th>Output key</th><th>Value</th></tr>
+                    </thead>
+                    <tbody>
+                        {{#outputs}}
+                        <tr>
+                            <td><code>{{key}}</code></td>
+                            <td><code>{{value}}</code></td>
+                        </tr>
+                        {{/outputs}}
+                    </tbody>
+                </table>
+            </div>
+            {{/hasOutputs}}
             <div class="log-header">
                 <div class="log-title">Standard output</div>
                 <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>

@@ -3,8 +3,8 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { StepLogWriter } from "@quantgebra/yarddog-runtime/automation/StepLogWriter.ts";
-import type { StepLogTail } from "@quantgebra/yarddog-runtime/automation/StepLogWriter.ts";
+import { StepLogWriter } from "@quantgebra/workdog-runtime/core/step-log-writer.js";
+import type { StepLogTail } from "@quantgebra/workdog-runtime/core/step-log-writer.js";
 
 test(
     "per-stream byte cap truncates stdout with a notice while stderr stays independent",
@@ -45,7 +45,7 @@ async function perStreamByteCapTruncatesStdoutWhileStderrStaysIndependent(): Pro
         const stderrDiskText: string = await fs.readFile(logWriter.stderrPath, "utf8");
         const expectedStdout: string =
             "0123456789abcdef0123456789abcdefABCDEFGHIJKLMNOPQRSTUVWXYZ012345"
-            + "\n[yarddog: step output truncated after 64 bytes]\n";
+            + "\n[workdog: step output truncated after 64 bytes]\n";
 
         assert.equal(stdoutDiskText, expectedStdout);
         assert.equal(stderrDiskText, "independent stderr line\n");
@@ -82,7 +82,7 @@ async function secretMaskingWorksUpToTruncationBoundary(): Promise<void> {
         assert.equal(
             stdoutDiskText,
             "token=*** and then output that runs past"
-                + "\n[yarddog: step output truncated after 40 bytes]\n",
+                + "\n[workdog: step output truncated after 40 bytes]\n",
         );
     }
     finally {

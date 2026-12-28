@@ -1,10 +1,10 @@
 import type { EntityManager, FilterQuery } from "@mikro-orm/core";
 import { EntitySchema } from "@mikro-orm/core";
+import * as recordSearchModule from "@quantgebra/workdog-runtime/core/record-search.js";
+import type { ConfigOrigin } from "@quantgebra/workdog-runtime/git/config-origin.js";
 import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
-import type { ConfigOrigin } from "@quantgebra/yarddog-runtime/deploy/ConfigOrigin.ts";
 import { ReleasePackageRecord } from "@quantgebra/yarddog-runtime/deploy/ReleasePackageRecord.ts";
 import type { ReleasePackageInput } from "@quantgebra/yarddog-runtime/deploy/ReleasePackageRecord.ts";
-import * as recordSearchModule from "@quantgebra/yarddog-runtime/RecordSearch.ts";
 
 // =====================================================================================================================
 // what a new release is made of

@@ -1,8 +1,8 @@
 import * as z from "zod";
-import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
+import { ConfigError } from "@quantgebra/workdog-config/core/config-error.js";
+import * as requiredStringModule from "@quantgebra/workdog-config/core/required-string.js";
 import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
-import * as requiredStringModule from "@quantgebra/yarddog-config/utils/requiredString.ts";
 
 // =====================================================================================================================
 // the package a project deploys, as written in project.json: its name, and the name of the package repository

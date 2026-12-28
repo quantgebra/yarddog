@@ -7,12 +7,12 @@ import type { OptionView, OriginView, TimeView } from "@quantgebra/yarddog-serve
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
 import * as paginationModule from "@quantgebra/yarddog-server/http/pages/Pagination.ts";
 import type { PaginationInput, PaginationView, PaginationWindow } from "@quantgebra/yarddog-server/http/pages/Pagination.ts";
-import { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
+import { ProcessRun } from "@quantgebra/workdog-runtime/records/process-run.js";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
 import * as runViewsModule from "@quantgebra/yarddog-server/http/pages/RunViews.ts";
-import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
+import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
 import type { RunView, StepView } from "@quantgebra/yarddog-server/http/pages/RunViews.ts";
-import { StepRun } from "@quantgebra/yarddog-runtime/automation/StepRun.ts";
+import { StepRun } from "@quantgebra/workdog-runtime/records/step-run.js";
 import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
 
 // =====================================================================================================================

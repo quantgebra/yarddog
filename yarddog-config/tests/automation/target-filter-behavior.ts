@@ -1,9 +1,9 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
-import { ProcessJsonSchema } from "@quantgebra/yarddog-config/automation/config/Process.ts";
-import type { ProcessJsonType } from "@quantgebra/yarddog-config/automation/config/Process.ts";
-import { TargetFilter, TargetFilterJsonSchema } from "@quantgebra/yarddog-config/automation/config/TargetFilter.ts";
-import type { TargetFilterJsonType } from "@quantgebra/yarddog-config/automation/config/TargetFilter.ts";
+import { ProcessJsonSchema } from "@quantgebra/workdog-config/automation/process.js";
+import type { ProcessJsonType } from "@quantgebra/workdog-config/automation/process.js";
+import { TargetFilter, TargetFilterJsonSchema } from "@quantgebra/workdog-config/targets/target-filter.js";
+import type { TargetFilterJsonType } from "@quantgebra/workdog-config/targets/target-filter.js";
 
 test("an empty filter selects everything", emptyFilterSelectsEverything);
 test("each filter part restricts in its own way", eachPartRestrictsInItsOwnWay);

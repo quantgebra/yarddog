@@ -1,55 +1,71 @@
-import * as z from "zod";
-import { AutomationServer } from "@quantgebra/yarddog-runtime/automation/AutomationServer.ts";
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
 import type { EntityManager } from "@mikro-orm/core";
-import { ConfigBlobRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigBlobRecord.ts";
-import { ConfigSnapshotRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigSnapshotRecord.ts";
-import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
-import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
-import type { GrantRuleJsonType } from "@quantgebra/yarddog-server/permissions/GrantRule.ts";
-import { GitSupport } from "@quantgebra/yarddog-runtime/configuration/GitSupport.ts";
-import { ConfigRepositorySync } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositorySync.ts";
-import { ConfigRepositoryService } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryService.ts";
-import {
-    ConfigRepositoryChangeHandler,
-} from "@quantgebra/yarddog-server/configuration/ConfigRepositoryChangeHandler.ts";
-import { Worker } from "@quantgebra/yarddog-runtime/work/Worker.ts";
-import { DeploymentRunHandler } from "@quantgebra/yarddog-runtime/deploy/DeploymentRunHandler.ts";
-import { SshDirectory } from "@quantgebra/yarddog-runtime/ssh/SshDirectory.ts";
-import { SshHosts } from "@quantgebra/yarddog-runtime/ssh/SshHosts.ts";
-import { SshKeyStore } from "@quantgebra/yarddog-runtime/ssh/SshKeyStore.ts";
-import { SshService } from "@quantgebra/yarddog-server/ssh/SshService.ts";
-import { CredentialService } from "@quantgebra/yarddog-server/credentials/CredentialService.ts";
-import { CredentialStore } from "@quantgebra/yarddog-runtime/credentials/CredentialStore.ts";
-import { ApiKeyAuthentication } from "@quantgebra/barnowl-auth/apikey/ApiKeyAuthentication.js";
+import * as z from "zod";
 import { AuthService } from "@quantgebra/barnowl-auth/AuthService.js";
-import { PERMISSION_DEFINITIONS } from "@quantgebra/yarddog-runtime/authorization/Permission.ts";
-import { GeneratedRoles } from "@quantgebra/yarddog-server/permissions/GeneratedRoles.ts";
-import { PermissionRecord } from "@quantgebra/yarddog-server/permissions/PermissionRecord.ts";
-import { Permissions } from "@quantgebra/yarddog-server/permissions/Permissions.ts";
-import { RuleService } from "@quantgebra/yarddog-server/permissions/RuleService.ts";
-import { LiveSubjectDirectory } from "@quantgebra/yarddog-server/configuration/LiveSubjectDirectory.ts";
-import { RoleService } from "@quantgebra/barnowl-rbac/RoleService.js";
+import { ApiKeyAuthentication } from "@quantgebra/barnowl-auth/apikey/ApiKeyAuthentication.js";
 import { LocalAuthentication } from "@quantgebra/barnowl-auth/local/LocalAuthentication.js";
 import { OidcAuthentication } from "@quantgebra/barnowl-auth/oidc/OidcAuthentication.js";
-import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
-import { ReleaseConfiguration } from "@quantgebra/yarddog-runtime/deploy/ReleaseConfiguration.ts";
-import { ReleaseService } from "@quantgebra/yarddog-runtime/deploy/ReleaseService.ts";
-import { PackageCatalog } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
-import { ConfigRepositoryRecord } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
+import { RoleService } from "@quantgebra/barnowl-rbac/RoleService.js";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
+import { ActionResolver } from "@quantgebra/workdog-runtime/actions/action-resolver.js";
+import type { GitSshKeyResolver } from "@quantgebra/workdog-runtime/actions/action-resolver.js";
+import { AutomationServer } from "@quantgebra/workdog-runtime/automation/automation-server.js";
+import { ProcessRunRecorder } from "@quantgebra/workdog-runtime/automation/process-run-recorder.js";
+import { ProcessRunner } from "@quantgebra/workdog-runtime/automation/process-runner.js";
+import { CredentialStore } from "@quantgebra/workdog-runtime/credentials/credential-store.js";
+import { ConfigRepositorySync } from "@quantgebra/workdog-runtime/git/config-repository-sync.js";
+import { GitSupport } from "@quantgebra/workdog-runtime/git/git-support.js";
+import { ConfigRepositoryRecord } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
+import { ProcessRun } from "@quantgebra/workdog-runtime/records/process-run.js";
+import { WorkerStepLeaseRecord } from "@quantgebra/workdog-runtime/records/worker-step-lease-record.js";
+import { SshDirectory } from "@quantgebra/workdog-runtime/ssh/ssh-directory.js";
+import { SshHosts } from "@quantgebra/workdog-runtime/ssh/ssh-hosts.js";
+import { SshKeyStore } from "@quantgebra/workdog-runtime/ssh/ssh-key-store.js";
+import { Worker } from "@quantgebra/workdog-runtime/work/worker.js";
+import { TargetExecutors } from "@quantgebra/workdog-runtime/workers/target-executors.js";
+import { WorkerHub } from "@quantgebra/workdog-runtime/workers/worker-hub.js";
+import { ConfigDirectory } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
+import type { ConfigFileKind } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
 import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import type { ConfigSource } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import { Configuration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import { LiveConfiguration } from "@quantgebra/yarddog-server/LiveConfiguration.ts";
-import { Database } from "@quantgebra/yarddog-server/Database.ts";
-import type { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
-import { DeploymentService } from "@quantgebra/yarddog-runtime/deploy/DeploymentService.ts";
-import { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
-import { ProcessRunRecorder } from "@quantgebra/yarddog-runtime/automation/ProcessRunRecorder.ts";
-import { ProcessRunner } from "@quantgebra/yarddog-runtime/automation/ProcessRunner.ts";
+import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
 import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
+import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
 import type { PipelineRegistry } from "@quantgebra/yarddog-config/deploy/config/PipelineRegistry.ts";
 import type { ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
+import { PERMISSION_DEFINITIONS } from "@quantgebra/yarddog-runtime/authorization/Permission.ts";
+import { ConfigBlobRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigBlobRecord.ts";
+import { ConfigSnapshotRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigSnapshotRecord.ts";
+import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
+import { DeploymentRunHandler } from "@quantgebra/yarddog-runtime/deploy/DeploymentRunHandler.ts";
+import { DeploymentService } from "@quantgebra/yarddog-runtime/deploy/DeploymentService.ts";
+import { PackageCatalog } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
+import { ReleaseConfiguration } from "@quantgebra/yarddog-runtime/deploy/ReleaseConfiguration.ts";
+import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
+import { ReleaseService } from "@quantgebra/yarddog-runtime/deploy/ReleaseService.ts";
+import type { TargetReadiness } from "@quantgebra/yarddog-runtime/deploy/TargetReadiness.ts";
+import { Database } from "@quantgebra/yarddog-server/Database.ts";
+import type { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
+import { LiveConfiguration } from "@quantgebra/yarddog-server/LiveConfiguration.ts";
+import {
+    ConfigRepositoryChangeHandler,
+} from "@quantgebra/yarddog-server/configuration/ConfigRepositoryChangeHandler.ts";
+import { ConfigRepositoryService } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryService.ts";
+import { LiveSubjectDirectory } from "@quantgebra/yarddog-server/configuration/LiveSubjectDirectory.ts";
+import { CredentialService } from "@quantgebra/yarddog-server/credentials/CredentialService.ts";
+import { GeneratedRoles } from "@quantgebra/yarddog-server/permissions/GeneratedRoles.ts";
+import type { GrantRuleJsonType } from "@quantgebra/yarddog-server/permissions/GrantRule.ts";
+import { PermissionRecord } from "@quantgebra/yarddog-server/permissions/PermissionRecord.ts";
+import { Permissions } from "@quantgebra/yarddog-server/permissions/Permissions.ts";
+import { RuleService } from "@quantgebra/yarddog-server/permissions/RuleService.ts";
+import { SshService } from "@quantgebra/yarddog-server/ssh/SshService.ts";
+import { WorkerTokenService } from "@quantgebra/yarddog-server/workers/WorkerTokenService.ts";
+
+const LEASE_REAPER_INTERVAL_MILLISECONDS: number = 15_000;
 
 const SnapshotEntityHeaderJsonSchema = z.looseObject({
     id: z.string().trim().min(1),
@@ -70,6 +86,11 @@ type DeployServerParts = {
     releaseConfiguration: ReleaseConfiguration;
     configRepositoryService: ConfigRepositoryService;
     worker: Worker;
+    workerHub: WorkerHub;
+    workerTokenService: WorkerTokenService;
+    actionResolver: ActionResolver;
+    temporaryActionCacheDirectory: string | null;
+    publicUrl: string | null;
     sshService: SshService | null;
     credentialService: CredentialService | null;
     authService: AuthService | null;
@@ -83,9 +104,8 @@ type DeployServerParts = {
 };
 
 // =====================================================================================================================
-// the deploy domain on top of an automation server: projects, packages and their package repositories,
-// environments, and the service that deploys a release to an environment. It opens the records database and creates
-// its automation server for the Release subject, and closing it closes the database.
+// the deploy domain on top of an automation server: projects, packages and their package repositories, outbound
+// workdog workers, reusable actions, environments, and the service that deploys a release to an environment
 export class DeployServer {
 
     // =================================================================================================================
@@ -112,24 +132,19 @@ export class DeployServer {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // reads the whole configuration, which fails with every problem found if it is not valid, then puts the runner, the
-    // records and the deployment service on top of it
+    // reads the whole configuration, then wires the runner, worker hub, action resolver, records and deployment service
     private static async assemble(
         config: DeployServerConfig,
         database: Database,
     ): Promise<DeployServer> {
         const entityManager: EntityManager = database.entityManager();
-
-        // the configuration starts as an empty one, and is read from the config repositories that the server has: a
-        // configuration that is not valid does not stop the server, so that it can be put right on the page of config
-        // repositories, and its problems are kept to be shown there
         const emptyConfiguration: Configuration<Release> = await Configuration.load<Release>(
             config.pluginsDirectory,
             new ConfigRepositories([]),
         );
 
-        // CredentialStore
         let credentialStore: CredentialStore | null = null;
+
         if (config.credentialsDirectory !== null) {
             credentialStore = new CredentialStore(config.credentialsDirectory);
         }
@@ -140,39 +155,44 @@ export class DeployServer {
             credentialStore,
         );
 
-        // CredentialService
         let credentialService: CredentialService | null = null;
+
         if (credentialStore !== null) {
             credentialService = new CredentialService(credentialStore, liveConfiguration);
         }
 
-        // Ssh
         let sshDirectory: SshDirectory | null = null;
         let sshKeys: SshKeyStore | null = null;
         let sshService: SshService | null = null;
+
         if (config.sshDirectory !== null) {
             sshDirectory = new SshDirectory(config.sshDirectory);
             sshKeys = new SshKeyStore(sshDirectory);
             sshService = new SshService(sshDirectory, sshKeys, new SshHosts(sshDirectory), liveConfiguration);
         }
 
-        // GitSupport
         let gitSupport: GitSupport | null = null;
+
         if (config.gitDirectory !== null) {
             gitSupport = new GitSupport(config.gitDirectory, sshDirectory, sshKeys);
         }
 
-        const configRepositorySync: ConfigRepositorySync = new ConfigRepositorySync(liveConfiguration, gitSupport);
+        const configRepositorySync: ConfigRepositorySync<ConfigFileKind, ConfigurationReport> =
+            new ConfigRepositorySync<ConfigFileKind, ConfigurationReport>(
+                liveConfiguration,
+                gitSupport,
+                ConfigDirectory.KINDS,
+                () => Configuration.emptyReport(),
+            );
         const configRepositoryService: ConfigRepositoryService = new ConfigRepositoryService(
             configRepositorySync,
             gitSupport,
             sshService,
         );
 
-        // a server that has no config repositories yet starts with those of the list, in the startup's transaction
         const repositories: ConfigRepositoryRecord[] = await entityManager.transactional(
             async (inner: EntityManager): Promise<ConfigRepositoryRecord[]> => {
-                await configRepositorySync.importFrom(inner, config.configRepositories);
+                await configRepositorySync.importFrom(inner, config.configRepositories.toWorkDogRepositories());
 
                 return ConfigRepositoryRecord.listAll(inner);
             },
@@ -187,20 +207,65 @@ export class DeployServer {
         await backfillNames();
         liveConfiguration.onReloaded(backfillNames);
 
-        // ProcessRunRecorder & AutomationServer
-        const processRunRecorder: ProcessRunRecorder = new ProcessRunRecorder(entityManager);
-        const automationServer: AutomationServer<Release> =
-            new AutomationServer(
-                liveConfiguration,
-                new ProcessRunner(
-                    processRunRecorder,
-                    config.logDirectory ?? undefined,
-                    config.sshDirectory ?? undefined,
-                ),
-            );
+        let temporaryActionCacheDirectory: string | null = null;
+        let actionCacheDirectory: string;
 
-        // ReleaseConfiguration
+        if (config.actionCacheDirectory === null) {
+            temporaryActionCacheDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "yarddog-actions-"));
+            actionCacheDirectory = temporaryActionCacheDirectory;
+        }
+        else {
+            actionCacheDirectory = config.actionCacheDirectory;
+        }
+
+        let sshKeyResolver: GitSshKeyResolver | null = null;
+
+        if (sshDirectory !== null && sshKeys !== null) {
+            const activeSshDirectory: SshDirectory = sshDirectory;
+            const activeSshKeys: SshKeyStore = sshKeys;
+            sshKeyResolver = {
+                async resolveSshAuthentication(credentialName: string): Promise<{
+                    keyFile: string;
+                    knownHostsFile: string;
+                } | null> {
+                    let resolvedFiles: { keyFile: string; knownHostsFile: string } | null = null;
+                    const doesKeyExist: boolean = await activeSshKeys.has(credentialName);
+
+                    if (doesKeyExist) {
+                        resolvedFiles = {
+                            keyFile: activeSshDirectory.keyFile(credentialName),
+                            knownHostsFile: activeSshDirectory.knownHostsFile(),
+                        };
+                    }
+
+                    return resolvedFiles;
+                },
+            };
+        }
+
+        const actionResolver: ActionResolver = new ActionResolver({
+            cacheRootDirectory: actionCacheDirectory,
+            sshKeyResolver,
+        });
+        const workerHub: WorkerHub = new WorkerHub(entityManager);
+        const workerTokenService: WorkerTokenService = new WorkerTokenService(liveConfiguration);
+        const executors: TargetExecutors = TargetExecutors.builtIn({
+            workerHub,
+            localBaseDirectory: config.logDirectory ?? os.tmpdir(),
+        });
+        const processRunRecorder: ProcessRunRecorder = new ProcessRunRecorder(entityManager);
+        const automationServer: AutomationServer<Release> = new AutomationServer(
+            liveConfiguration,
+            new ProcessRunner(
+                processRunRecorder,
+                config.logDirectory ?? path.resolve("yarddog-logs"),
+                config.sshDirectory ?? undefined,
+                executors,
+            ),
+        );
+
         let releaseConfiguration: ReleaseConfiguration;
+
         if (config.snapshotDirectory === null) {
             releaseConfiguration = await ReleaseConfiguration.temporary(liveConfiguration);
         }
@@ -208,31 +273,29 @@ export class DeployServer {
             releaseConfiguration = new ReleaseConfiguration(config.snapshotDirectory, liveConfiguration);
         }
 
-        // PackageCatalog
         const packageCatalog: PackageCatalog = new PackageCatalog(liveConfiguration);
-
-        // DeploymentService
-        const deploymentService: DeploymentService =
-            new DeploymentService(
-                liveConfiguration,
-                entityManager,
-                releaseConfiguration,
-                automationServer.processRunner,
-                sshService,
-                credentialService,
-                credentialService,
-                credentialStore,
-                packageCatalog,
-            );
-
-        // ReleaseService
+        const targetReadiness: TargetReadiness = new ServerTargetReadiness(
+            sshService,
+            workerTokenService,
+            workerHub,
+        );
+        const deploymentService: DeploymentService = new DeploymentService(
+            liveConfiguration,
+            entityManager,
+            releaseConfiguration,
+            automationServer.processRunner,
+            targetReadiness,
+            credentialService,
+            credentialService,
+            credentialStore,
+            packageCatalog,
+            actionResolver,
+        );
         const releaseService: ReleaseService = new ReleaseService(
             liveConfiguration,
             releaseConfiguration,
             credentialService,
         );
-
-        // Worker
         const worker: Worker = new Worker(
             entityManager,
             [
@@ -241,14 +304,25 @@ export class DeployServer {
             ],
         );
 
-        // what was going on when the server last stopped is not going on now, and fails: the runs, and the work items
-        // with what they were doing, such as their deployments. A work item that was waiting still waits, so a
-        // deployment that waited for its turn is carried out when its turn comes.
         const interruptedMessage: string = "The server stopped while this was going on.";
+        const interruptedAt: Date = new Date();
 
         await entityManager.transactional(async (inner: EntityManager): Promise<void> => {
             await ProcessRun.failInterrupted(inner, interruptedMessage);
-            await worker.failInterrupted(inner, interruptedMessage, new Date());
+            await worker.failInterrupted(inner, interruptedMessage, interruptedAt);
+
+            const activeLeases: WorkerStepLeaseRecord[] = await WorkerStepLeaseRecord.listActive(inner);
+
+            for (const lease of activeLeases) {
+                lease.complete({
+                    status: "failed",
+                    exitCode: null,
+                    outputs: {},
+                    summaryMarkdown: null,
+                    errorMessage: interruptedMessage,
+                    endedAt: interruptedAt,
+                });
+            }
         });
 
         let authService: AuthService | null = null;
@@ -267,24 +341,20 @@ export class DeployServer {
             apiKeyAuthentication = new ApiKeyAuthentication("yd_");
             roleService = new RoleService(permissions);
 
-            // the permissions and the rules are started in one transaction: a new server keeps the rules that it
-            // starts with
             await DeployServer.startAuthIn(entityManager, config.startingRules);
 
-            // the roles for what the configuration holds are made now, and again each time that it is replaced
             const subjects: LiveSubjectDirectory = new LiveSubjectDirectory(liveConfiguration);
             const generatedRoles: GeneratedRoles = new GeneratedRoles();
             const syncGeneratedRoles: () => Promise<void> = async () => entityManager.transactional(
                 (inner: EntityManager) => generatedRoles.sync(inner, subjects),
             );
 
-            // the startup and each reload of the configuration are entry points, each with a transaction of its own
             await syncGeneratedRoles();
             liveConfiguration.onReloaded(syncGeneratedRoles);
             ruleService = new RuleService(subjects);
         }
 
-        return new DeployServer({
+        const result: DeployServer = new DeployServer({
             automationServer,
             liveConfiguration,
             packageCatalog,
@@ -293,6 +363,11 @@ export class DeployServer {
             releaseConfiguration,
             configRepositoryService,
             worker,
+            workerHub,
+            workerTokenService,
+            actionResolver,
+            temporaryActionCacheDirectory,
+            publicUrl: config.publicUrl,
             sshService,
             credentialService,
             authService,
@@ -304,11 +379,12 @@ export class DeployServer {
             ruleService,
             database,
         });
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // fills in missing projectName and environmentName columns on pre-upgrade releases and deployments from loaded or
-    // broken definitions and stored config snapshot blobs
+    // fills in missing projectName and environmentName columns on pre-upgrade releases and deployments
     private static async backfillRecordedNames(
         entityManager: EntityManager,
         liveConfiguration: LiveConfiguration,
@@ -472,8 +548,7 @@ export class DeployServer {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // starts the permissions and the rules of a server in one transaction, its entry point at startup: a new server
-    // keeps the rules that it starts with
+    // starts the permissions and the rules of a server in one transaction
     private static async startAuthIn(entityManager: EntityManager, startingRules: GrantRuleJsonType[]): Promise<void> {
         await entityManager.transactional(async (inner: EntityManager): Promise<void> => {
             await PermissionRecord.syncWith(inner, PERMISSION_DEFINITIONS);
@@ -501,15 +576,21 @@ export class DeployServer {
     public readonly releaseConfiguration: ReleaseConfiguration;
     // the config repositories that the configuration is read from, which administrators change
     public readonly configRepositoryService: ConfigRepositoryService;
-    // does the work that requests leave behind, such as the changes to the config repositories; started with the
-    // server and stopped when it closes
+    // does the work that requests leave behind
     public readonly worker: Worker;
-    // the keys that targets log in with and the machines that are trusted, null when the server has no ssh directory,
-    // as in tests
+    // coordinates outbound workdog agents, long-poll leases, heartbeats, and step outputs
+    public readonly workerHub: WorkerHub;
+    // manages wd_... worker tokens and aggregates worker fleet presence
+    public readonly workerTokenService: WorkerTokenService;
+    // resolves local, directory, npm, and git reusable action bundles
+    public readonly actionResolver: ActionResolver;
+    // optional configured external server URL (YARDDOG_PUBLIC_URL)
+    public readonly publicUrl: string | null;
+    // the keys that targets log in with and the machines that are trusted
     public readonly sshService: SshService | null;
-    // the credentials that package repositories log in with, null when the server has no folder to keep them in
+    // the credentials that package repositories log in with
     public readonly credentialService: CredentialService | null;
-    // logging in, null when the server has no authentication, as in tests
+    // logging in, null when the server has no authentication
     public readonly authService: AuthService | null;
     // logging in with an account of this server, null when the server has no authentication
     public readonly localAuthentication: LocalAuthentication | null;
@@ -519,17 +600,20 @@ export class DeployServer {
     public readonly apiKeyAuthentication: ApiKeyAuthentication | null;
     // the roles that users are put in and rules name, null when the server has no authentication
     public readonly roleService: RoleService | null;
-    // what people may do, which turns who they are into an actor; null when the server has no authentication
+    // what people may do, which turns who they are into an actor
     public readonly permissions: Permissions | null;
-    // the rules that give roles what they may do, which administrators change; null when the server has no
-    // authentication
+    // the rules that give roles what they may do
     public readonly ruleService: RuleService | null;
-    // the database that holds the records, closed with the server
-    private readonly database: Database;
     // the entity manager of the database, which the pages fork once for each request to read the records with
     public readonly entityManager: EntityManager;
-    // reads git config repositories again when their interval has passed, null while it is not started
+    // the database that holds the records, closed with the server
+    private readonly database: Database;
+    // temporary action cache directory removed on close when none was configured
+    private readonly temporaryActionCacheDirectory: string | null;
+    // reads git config repositories again when their interval has passed
     private pollTimer: NodeJS.Timeout | null = null;
+    // reaps expired worker leases and stale presence snapshots
+    private leaseReaperTimer: NodeJS.Timeout | null = null;
 
     // -----------------------------------------------------------------------------------------------------------------
     private constructor(parts: DeployServerParts) {
@@ -541,6 +625,11 @@ export class DeployServer {
         this.releaseConfiguration = parts.releaseConfiguration;
         this.configRepositoryService = parts.configRepositoryService;
         this.worker = parts.worker;
+        this.workerHub = parts.workerHub;
+        this.workerTokenService = parts.workerTokenService;
+        this.actionResolver = parts.actionResolver;
+        this.temporaryActionCacheDirectory = parts.temporaryActionCacheDirectory;
+        this.publicUrl = parts.publicUrl;
         this.sshService = parts.sshService;
         this.credentialService = parts.credentialService;
         this.authService = parts.authService;
@@ -553,6 +642,12 @@ export class DeployServer {
         this.database = parts.database;
         this.entityManager = parts.database.entityManager();
         this.worker.start();
+        this.leaseReaperTimer = setInterval(() => {
+            this.workerHub.reapExpiredLeasesAndPresence().catch((error: unknown) => {
+                console.error(error instanceof Error ? error.message : String(error));
+            });
+        }, LEASE_REAPER_INTERVAL_MILLISECONDS);
+        this.leaseReaperTimer.unref();
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -643,8 +738,7 @@ export class DeployServer {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // starts reading the git config repositories again on the interval that each is set to (those set to 0 only when an
-    // administrator asks), checking which are due once in the interval, which is a minute unless a test asks for less
+    // starts reading the git config repositories again on their configured poll interval
     public startPollingConfigRepositories(intervalMilliseconds: number = 60000): void {
         if (this.pollTimer === null) {
             this.pollTimer = setInterval(() => {
@@ -657,8 +751,7 @@ export class DeployServer {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // asks for the git config repositories whose interval has passed to be read again, which the worker then does: a
-    // tick of the timer is an entry point, with a transaction of its own
+    // asks for the git config repositories whose interval has passed to be read again
     public async requestDueSyncs(): Promise<number> {
         const result: number = await this.entityManager.transactional(
             (inner: EntityManager) => this.configRepositoryService.requestDueSyncs(inner, new Date()),
@@ -678,9 +771,71 @@ export class DeployServer {
             this.pollTimer = null;
         }
 
-        await this.worker.stop();
+        if (this.leaseReaperTimer !== null) {
+            clearInterval(this.leaseReaperTimer);
+            this.leaseReaperTimer = null;
+        }
 
+        const activeLeases: WorkerStepLeaseRecord[] = await this.entityManager.transactional(
+            (inner: EntityManager) => WorkerStepLeaseRecord.listActive(inner),
+        );
+
+        for (const lease of activeLeases) {
+            await this.workerHub.requestCancelForRun(lease.processRunId);
+        }
+
+        this.workerHub.closeAllWaiters();
+        await this.worker.stop();
         await this.releaseConfiguration.close();
+
+        if (this.temporaryActionCacheDirectory !== null) {
+            await fs.rm(this.temporaryActionCacheDirectory, {
+                recursive: true,
+                force: true,
+            });
+        }
+
         await this.database.close();
+    }
+}
+
+// =====================================================================================================================
+// combines SshService host/key readiness for SSH targets with live WorkerHub online presence for worker targets
+class ServerTargetReadiness implements TargetReadiness {
+
+    // =================================================================================================================
+    // CLASS
+    // =================================================================================================================
+
+    // =================================================================================================================
+    // INSTANCE
+    // =================================================================================================================
+    // SSH target readiness when the server has an SSH directory, otherwise null
+    private readonly sshService: SshService | null;
+    // worker token and fleet service checking WorkerTarget online status
+    private readonly workerTokenService: WorkerTokenService;
+    // hub tracking live workdog daemon heartbeats
+    private readonly workerHub: WorkerHub;
+
+    // -----------------------------------------------------------------------------------------------------------------
+    constructor(
+        sshService: SshService | null,
+        workerTokenService: WorkerTokenService,
+        workerHub: WorkerHub,
+    ) {
+        this.sshService = sshService;
+        this.workerTokenService = workerTokenService;
+        this.workerHub = workerHub;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public async problemOf(target: Target): Promise<string | null> {
+        let result: string | null = this.workerTokenService.problemOfWorkerTarget(target, this.workerHub);
+
+        if (result === null && this.sshService !== null) {
+            result = await this.sshService.problemOf(target);
+        }
+
+        return result;
     }
 }

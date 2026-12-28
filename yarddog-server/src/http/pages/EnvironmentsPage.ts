@@ -3,7 +3,7 @@ import type { ConfigSource } from "@quantgebra/yarddog-config/deploy/config/Conf
 import type { BrokenEnvironment } from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
 import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import { PageResource } from "@quantgebra/yarddog-server/http/pages/PageResource.ts";
-import type { TargetRegistry } from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
+import type { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
 
 // =====================================================================================================================
 // a target of an environment as the page shows it: its id for linking when loaded, and its name

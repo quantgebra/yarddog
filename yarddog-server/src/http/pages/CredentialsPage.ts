@@ -8,7 +8,7 @@ import type {
     CredentialsView,
     RepositoryCheck,
 } from "@quantgebra/yarddog-server/credentials/CredentialService.ts";
-import type { CredentialKind } from "@quantgebra/yarddog-runtime/credentials/CredentialStore.ts";
+import type { CredentialKind } from "@quantgebra/workdog-runtime/credentials/credential-store.js";
 import * as actorsModule from "@quantgebra/yarddog-server/http/auth/Actors.ts";
 import * as pageFormatModule from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";
 import type { TimeView } from "@quantgebra/yarddog-server/http/pages/PageFormat.ts";

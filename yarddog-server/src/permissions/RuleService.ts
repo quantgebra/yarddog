@@ -7,7 +7,7 @@ import { RoleRecord } from "@quantgebra/barnowl-rbac/RoleRecord.js";
 import { PERMISSION_DEFINITIONS } from "@quantgebra/yarddog-runtime/authorization/Permission.ts";
 import type { PermissionDefinition, SubjectKind } from "@quantgebra/yarddog-runtime/authorization/Permission.ts";
 import type { SubjectChoice, SubjectDirectory } from "@quantgebra/yarddog-server/permissions/SubjectDirectory.ts";
-import * as parseConfigModule from "@quantgebra/yarddog-config/utils/parseConfig.ts";
+import * as parseConfigModule from "@quantgebra/workdog-config/core/parse-config.js";
 
 // =====================================================================================================================
 // what an administrator enters about a rule: the people of a role are given one permission, for every subject of

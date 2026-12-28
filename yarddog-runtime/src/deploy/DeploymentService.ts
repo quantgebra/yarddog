@@ -1,38 +1,44 @@
 import * as crypto from "node:crypto";
 import type { EntityManager } from "@mikro-orm/core";
 import * as z from "zod";
+import type { ActionRegistry } from "@quantgebra/workdog-config/actions/action-registry.js";
+import { ActionRepositoryRegistry } from "@quantgebra/workdog-config/actions/action-repository-registry.js";
+import type { Process } from "@quantgebra/workdog-config/automation/process.js";
+import type { Step } from "@quantgebra/workdog-config/automation/step.js";
+import type { CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
+import type {
+    ActionResolver,
+    ResolvedProcessActions,
+} from "@quantgebra/workdog-runtime/actions/action-resolver.js";
+import type { ProcessRunResponse } from "@quantgebra/workdog-runtime/automation/process-run-response.js";
+import type { ProcessRunner } from "@quantgebra/workdog-runtime/automation/process-runner.js";
+import type { ProcessRun } from "@quantgebra/workdog-runtime/records/process-run.js";
+import { WorkItemRecord } from "@quantgebra/workdog-runtime/records/work-item-record.js";
+import type { BrokenConfiguration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
+import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
+import type { BrokenEnvironment } from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
+import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
+import type { BrokenProject, ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
 import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { AuthorizationTarget } from "@quantgebra/yarddog-runtime/authorization/AuthorizationTarget.ts";
+import { DeployError } from "@quantgebra/yarddog-runtime/deploy/DeployError.ts";
 import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
 import { DeploymentRequest } from "@quantgebra/yarddog-runtime/deploy/DeploymentRequest.ts";
-import { DeployError } from "@quantgebra/yarddog-runtime/deploy/DeployError.ts";
 import type { PackageCatalog, PackageVersions } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
-import type { Process } from "@quantgebra/yarddog-config/automation/config/Process.ts";
-import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import type { CredentialSource } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
-import type { SecretReadiness } from "@quantgebra/yarddog-runtime/deploy/SecretReadiness.ts";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import type {
     PackageRepositoryReadiness,
 } from "@quantgebra/yarddog-runtime/deploy/PackageRepositoryReadiness.ts";
-import type { TargetReadiness } from "@quantgebra/yarddog-runtime/deploy/TargetReadiness.ts";
+import { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import type {
     ReleaseConfiguration,
     ResolvedProcess,
 } from "@quantgebra/yarddog-runtime/deploy/ReleaseConfiguration.ts";
-import type { BrokenConfiguration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import type { BrokenEnvironment } from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
-import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
-import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
-import type { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
-import type { ProcessRunResponse } from "@quantgebra/yarddog-runtime/automation/ProcessRunResponse.ts";
-import type { ProcessRunner } from "@quantgebra/yarddog-runtime/automation/ProcessRunner.ts";
-import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
-import type { BrokenProject, ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
-import { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
-import type { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
-import { WorkItemRecord } from "@quantgebra/yarddog-runtime/work/WorkItemRecord.ts";
+import type { SecretReadiness } from "@quantgebra/yarddog-runtime/deploy/SecretReadiness.ts";
+import type { TargetReadiness } from "@quantgebra/yarddog-runtime/deploy/TargetReadiness.ts";
 
 // =====================================================================================================================
 // the kind of the work items that carry out deployments
@@ -44,19 +50,17 @@ export const DeploymentRunJsonSchema = z.object({ deploymentId: z.string() });
 export type DeploymentRunJsonType = z.infer<typeof DeploymentRunJsonSchema>;
 
 // =====================================================================================================================
-// where the service finds the projects and the environments when it needs them: the configuration in use, which may be
-// replaced while the server runs
+// where the service finds the projects, environments, and action registries when it needs them
 export type DeploymentSource = {
     readonly projects: ProjectRegistry<Release>;
     readonly environments: EnvironmentRegistry;
+    readonly actionRepositories?: ActionRepositoryRegistry | undefined;
+    readonly actions?: ActionRegistry | undefined;
     readonly broken?: BrokenConfiguration | undefined;
 };
 
 // =====================================================================================================================
-// what the person asks for to start a deployment: the release (by the id of its record) and the environment to deploy
-// it to, who asks, where the request comes from, and what they write about why. A release that the pipeline of its
-// project does not allow in the environment yet is refused, unless the person says to deploy it anyway and gives a
-// reason, which is recorded.
+// what the person asks for to start a deployment
 export type DeploymentParameters = {
     releaseId: string;
     environmentId: string;
@@ -68,10 +72,7 @@ export type DeploymentParameters = {
 };
 
 // =====================================================================================================================
-// a deployment that has been started: its record, which is waiting for its turn or going on, the process run that
-// carries it out, and a promise that settles when the deployment has ended and its record says how. The promise is
-// rejected with the error that it ended with when it failed; whoever starts a deployment and does not wait for it must
-// catch that.
+// a deployment that has been started: its record, the process run response, and its completion promise
 export type LaunchedDeployment = {
     deployment: DeploymentRecord;
     response: ProcessRunResponse;
@@ -79,12 +80,7 @@ export type LaunchedDeployment = {
 };
 
 // =====================================================================================================================
-// turns "deploy this release to this environment" into a request, and carries it out. The environments are global and
-// each lists its targets; the targets a deployment runs on are those in the chosen environment that the steps of the
-// project's process select through their target filters. A deployment is its own record from the moment it is asked
-// for, so that it can be seen waiting for its turn, and the person who asked does not wait for it to end: the request
-// makes the record and a work item for it, and the worker carries it out when no other deployment of the project to
-// one of its targets goes on. A deployment that waits is in the database, so it is still there after a restart.
+// turns "deploy this release to this environment" into a request, and carries it out
 export class DeploymentService {
 
     // =================================================================================================================
@@ -96,26 +92,24 @@ export class DeploymentService {
     // =================================================================================================================
     // where the projects that a deployment can be requested for, and the environments, are found as they are now
     private readonly source: DeploymentSource;
-    // the database that a deployment that goes on in the background records itself in, a transaction for each thing
-    // that happens to it
+    // the database that a deployment that goes on in the background records itself in
     private readonly entityManager: EntityManager;
     // what the releases run with: the process of a deployment as its release was made with it
     private readonly releaseConfiguration: ReleaseConfiguration;
     // runs the process of a deployment
     private readonly processRunner: ProcessRunner;
-    // tells whether the targets that a deployment uses can be reached, null when nothing is checked (as in tests)
+    // tells whether the targets that a deployment uses can be reached, null when nothing is checked
     private readonly readiness: TargetReadiness | null;
     // tells whether the package repositories that a release is made of can be used, null for a server that cannot tell
     private readonly packageReadiness: PackageRepositoryReadiness | null;
-    // tells whether the secrets that the variables of an environment and its targets name are there, null for a server
-    // that cannot tell
+    // tells whether the secrets that the variables of an environment, targets, and steps name are there
     private readonly secretReadiness: SecretReadiness | null;
     // where those secrets are kept, null for a server that has none
     private readonly secrets: CredentialSource | null;
-
-    // finds out which versions the package repositories have, which a deployment checks before its steps; null for a
-    // server that does not check
+    // finds out which versions the package repositories have, which a deployment checks before its steps
     private readonly packageCatalog: PackageCatalog | null;
+    // resolves local, directory, npm, and git reusable actions outside DB transactions before steps start
+    private readonly actionResolver: ActionResolver | null;
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(
@@ -128,6 +122,7 @@ export class DeploymentService {
         secretReadiness: SecretReadiness | null = null,
         secrets: CredentialSource | null = null,
         packageCatalog: PackageCatalog | null = null,
+        actionResolver: ActionResolver | null = null,
     ) {
         this.source = source;
         this.entityManager = entityManager;
@@ -138,13 +133,11 @@ export class DeploymentService {
         this.secretReadiness = secretReadiness;
         this.secrets = secrets;
         this.packageCatalog = packageCatalog;
+        this.actionResolver = actionResolver;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the request to deploy a release to an environment, if it is allowed: the release and the environment exist and
-    // the project can be deployed there, the person may deploy to it, a step selects no target of it, and the pipeline
-    // allows it. Anything else is a refusal that says why. What it reads, and the snapshot of the current files when
-    // they are to be used, is in the caller's transaction; the caller launches the request after it committed.
+    // the request to deploy a release to an environment, if it is allowed
     public async createRequest(entityManager: EntityManager, input: DeploymentParameters): Promise<DeploymentRequest> {
         const record: ReleaseRecord | null = await ReleaseRecord.findById(entityManager, input.releaseId);
 
@@ -152,7 +145,6 @@ export class DeploymentService {
             throw new DeployError("not_found", "There is no such release.");
         }
 
-        // the projects and the environments of one configuration, whichever is in use when the request begins
         const projects: ProjectRegistry<Release> = this.source.projects;
         const environments: EnvironmentRegistry = this.source.environments;
 
@@ -183,8 +175,6 @@ export class DeploymentService {
             );
         }
 
-        // a deployment needs both permissions, which are given separately: to deploy the project, and to deploy to the
-        // environment
         if (!input.actor.can("deploy", AuthorizationTarget.fromProject(project))) {
             throw new DeployError("forbidden", `You may not deploy the project "${project.name}".`);
         }
@@ -232,12 +222,12 @@ export class DeploymentService {
         await this.checkReadiness(process, environment, project);
 
         const isOutOfOrder: boolean = await this.isPipelineChecked(entityManager, project, stage, record, input);
-
-        return new DeploymentRequest({
+        const result: DeploymentRequest = new DeploymentRequest({
             environment,
             stage,
             release: this.releaseOf(project, record),
             process,
+            actions: resolvedProcess.actions,
             releaseId: record.id,
             source: input.source,
             requestedBy: input.actor.userId,
@@ -251,11 +241,12 @@ export class DeploymentService {
             configOrigins: this.releaseConfiguration.originsNow(),
             secrets: this.secrets,
         });
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // asks for a deployment, in the caller's transaction: the request is checked and planned, and the record of the
-    // deployment is made, waiting, with a work item that the worker carries it out with once the transaction committed
+    // asks for a deployment, in the caller's transaction
     public async requestDeployment(
         entityManager: EntityManager,
         parameters: DeploymentParameters,
@@ -281,9 +272,7 @@ export class DeploymentService {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the request of a deployment that was asked for, made again from its record, in the caller's transaction, for the
-    // worker to carry it out: the release, the environment as the configuration has it now, which must still be what it
-    // was when the deployment was asked for, and the process read from the files that the deployment was asked with
+    // the request of a deployment that was asked for, made again from its record, in the caller's transaction
     public async planRun(entityManager: EntityManager, deploymentId: string): Promise<DeploymentRequest> {
         const deployment: DeploymentRecord | null = await DeploymentRecord.findById(entityManager, deploymentId);
 
@@ -331,6 +320,7 @@ export class DeploymentService {
             stage: deployment.stage,
             release: this.releaseOf(project, releaseRecord),
             process: resolvedProcess.process,
+            actions: resolvedProcess.actions,
             releaseId: releaseRecord.id,
             source: deployment.source,
             requestedBy: deployment.requestedBy,
@@ -349,22 +339,44 @@ export class DeploymentService {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // starts the run of a deployment whose record was made when it was asked for, and returns at once with the
-    // deployment as it is followed in memory. What happens next is recorded as it happens. It is called outside any
-    // transaction, since what it starts outlives its caller: each thing that happens to the deployment is recorded in a
-    // transaction of its own.
+    // starts the run of a deployment outside any database transaction
     public async launch(request: DeploymentRequest): Promise<LaunchedDeployment> {
         const response: ProcessRunResponse = this.processRunner.start(
-            request.toProcessRunRequest(() => this.checkVersions(request.release)),
+            request.toProcessRunRequest(() => this.prepareBeforeSteps(request)),
         );
         const deployment: DeploymentRecord = DeploymentRecord.live(request.recordInput());
         const completion: Promise<void> = this.follow(deployment, response);
-
-        return {
+        const result: LaunchedDeployment = {
             deployment,
             response,
             completion,
         };
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // checks package versions and resolves any reusable ActionStep bundles outside DB transactions before steps run
+    private async prepareBeforeSteps(request: DeploymentRequest): Promise<void> {
+        await this.checkVersions(request.release);
+
+        if (this.actionResolver !== null) {
+            const resolvedActions: ResolvedProcessActions = await this.actionResolver.resolveForProcess({
+                runId: request.processRunId,
+                processItem: request.process,
+                catalog: {
+                    actionRegistry: request.actions,
+                    actionRepositoryRegistry: this.source.actionRepositories ?? new ActionRepositoryRegistry([]),
+                },
+                credentialSource: this.secrets,
+            });
+            request.release.bindDeploymentContext({
+                environmentName: request.environment.name,
+                credentialSource: this.secrets,
+                resolvedActionsByKey: resolvedActions.bundlesByKey,
+                fallbackActions: request.actions,
+            });
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -378,8 +390,7 @@ export class DeploymentService {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // resolves an environment reference by UUID first, then by exact environment name, then by pipeline stage name on
-    // the release's project, reporting broken environments before falling back to getById
+    // resolves an environment reference by UUID first, then by exact environment name, then by pipeline stage name
     private resolveEnvironment(
         project: Project<Release>,
         environments: EnvironmentRegistry,
@@ -440,21 +451,17 @@ export class DeploymentService {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // refuses the deployment when a target that its steps use, or a package repository that the release takes packages
-    // from, is not ready: what they need that the server keeps, such as the key that a target logs in with and the
-    // trust in its machine, or the credential that a package repository logs in with, is not there yet. Said now, with
-    // what to do, and not by a step that fails halfway through.
+    // refuses the deployment when a target, secret, or package repository that its steps use is not ready
     private async checkReadiness(
         process: Process<Release>,
         environment: Environment,
         project: Project<Release>,
     ): Promise<void> {
         const problems: string[] = [];
-
         const usedTargets: Set<Target> = new Set(process.steps.flatMap((step) => step.targetsIn(environment.targets)));
 
         if (this.secretReadiness !== null) {
-            problems.push(...this.secretReadiness.secretProblemsOf(environment, [...usedTargets]));
+            problems.push(...this.secretReadiness.secretProblemsOf(environment, [...usedTargets], process));
         }
 
         if (this.readiness !== null) {
@@ -490,9 +497,7 @@ export class DeploymentService {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // checks that the pipeline of the project allows the release to be deployed to the stage: it is a first stage, or
-    // the release has a path of successful deployments from one up to a stage before it. When it does not, the
-    // deployment is refused, unless the caller said to go on, which is then true to be recorded.
+    // checks that the pipeline of the project allows the release to be deployed to the stage
     private async isPipelineChecked(
         entityManager: EntityManager,
         project: Project<Release>,
@@ -517,12 +522,13 @@ export class DeploymentService {
             );
         }
 
-        return !isDeployable;
+        const result: boolean = !isDeployable;
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the release of the record as a release of the project as it is now, which is refused when the project has changed
-    // its packages since the release was made
+    // the release of the record as a release of the project as it is now
     private releaseOf(project: Project<Release>, record: ReleaseRecord): Release {
         let result: Release;
 
@@ -542,9 +548,7 @@ export class DeploymentService {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // that the package repositories have the version of every package of the release, which the run of the deployment
-    // checks before its steps, after the request was answered, since it asks other machines: a release is made without
-    // asking them. A version that is not there, or a repository that cannot say, fails the deployment with why.
+    // checks that the package repositories have the version of every package of the release
     private async checkVersions(release: Release): Promise<void> {
         if (this.packageCatalog !== null) {
             const packageCatalog: PackageCatalog = this.packageCatalog;
@@ -569,7 +573,6 @@ export class DeploymentService {
                 }
             });
 
-            // every repository is asked at the same time, since each is a request to another machine
             await Promise.all(checks);
 
             if (problems.length > 0) {
@@ -582,9 +585,7 @@ export class DeploymentService {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // follows the process run of a deployment: the deployment starts when the run has had its turn, and ends as the run
-    // does, each recorded as it happens. Ends with the error that the run ended with, when
-    // it failed.
+    // follows the process run of a deployment and records status transitions
     private async follow(deployment: DeploymentRecord, response: ProcessRunResponse): Promise<void> {
         let recordingPromise: Promise<void> = Promise.resolve();
 
@@ -638,8 +639,7 @@ export class DeploymentService {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // changes the record of a deployment as the change says, in a transaction of its own: each thing that happens to a
-    // deployment that goes on in the background is an entry point of its own
+    // changes the record of a deployment in a transaction of its own
     private async recordChange(id: string, change: (storedDeployment: DeploymentRecord) => void): Promise<void> {
         await this.entityManager.transactional(async (entityManager: EntityManager): Promise<void> => {
             const storedDeployment: DeploymentRecord | null = await DeploymentRecord.findById(entityManager, id);

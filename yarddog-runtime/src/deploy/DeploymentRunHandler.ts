@@ -8,8 +8,8 @@ import type {
     LaunchedDeployment,
 } from "@quantgebra/yarddog-runtime/deploy/DeploymentService.ts";
 import { DeploymentRunJsonSchema } from "@quantgebra/yarddog-runtime/deploy/DeploymentService.ts";
-import type { WorkItemHandler } from "@quantgebra/yarddog-runtime/work/WorkItemHandler.ts";
-import type { WorkItemRecord } from "@quantgebra/yarddog-runtime/work/WorkItemRecord.ts";
+import type { WorkItemRecord } from "@quantgebra/workdog-runtime/records/work-item-record.js";
+import type { WorkItemHandler } from "@quantgebra/workdog-runtime/work/work-item-handler.js";
 
 // =====================================================================================================================
 // what carrying out a deployment made: the deployment, whose record says how it went

@@ -1,12 +1,12 @@
+import { SshTarget } from "@quantgebra/workdog-config/targets/ssh-target.js";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
+import type { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
+import type { SshDirectory } from "@quantgebra/workdog-runtime/ssh/ssh-directory.js";
+import { SshError } from "@quantgebra/workdog-runtime/ssh/ssh-error.js";
+import type { HostEndpoint, HostReport, SshHosts } from "@quantgebra/workdog-runtime/ssh/ssh-hosts.js";
+import type { SshKey, SshKeyStore } from "@quantgebra/workdog-runtime/ssh/ssh-key-store.js";
 import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
-import { SshError } from "@quantgebra/yarddog-runtime/ssh/SshError.ts";
-import type { HostEndpoint, HostReport, SshHosts } from "@quantgebra/yarddog-runtime/ssh/SshHosts.ts";
-import type { SshDirectory } from "@quantgebra/yarddog-runtime/ssh/SshDirectory.ts";
-import type { SshKey, SshKeyStore } from "@quantgebra/yarddog-runtime/ssh/SshKeyStore.ts";
-import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
 import type { TargetReadiness } from "@quantgebra/yarddog-runtime/deploy/TargetReadiness.ts";
-import { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
-import type { TargetRegistry } from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
 
 // =====================================================================================================================
 // where the service finds the targets when it needs them: the configuration in use, which may be replaced while the

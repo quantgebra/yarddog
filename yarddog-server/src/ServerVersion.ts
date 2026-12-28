@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as url from "node:url";
 import * as z from "zod";
-import * as parseConfigModule from "@quantgebra/yarddog-config/utils/parseConfig.ts";
+import * as parseConfigModule from "@quantgebra/workdog-config/core/parse-config.js";
 
 // non-empty trimmed text field shared by server version metadata schemas
 const trimmedTextSchema: z.ZodType<string> = z.string().trim();

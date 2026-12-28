@@ -1,7 +1,14 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import type { ConfigSource } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import type { ProcessRunner } from "@quantgebra/yarddog-runtime/automation/ProcessRunner.ts";
+import { Process } from "@quantgebra/workdog-config/automation/process.js";
+import { Step } from "@quantgebra/workdog-config/automation/step.js";
+import { Command } from "@quantgebra/workdog-config/core/command.js";
+import { ProcessRunRequest } from "@quantgebra/workdog-runtime/automation/process-run-request.js";
+import type { ProcessRunResponse } from "@quantgebra/workdog-runtime/automation/process-run-response.js";
+import type { ProcessRunner } from "@quantgebra/workdog-runtime/automation/process-runner.js";
+import type { TargetRunOptions } from "@quantgebra/workdog-runtime/core/target-executor.js";
+import { ProcessRun } from "@quantgebra/workdog-runtime/records/process-run.js";
 import * as path from "node:path";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
 import type { EntityManager } from "@mikro-orm/core";
@@ -12,18 +19,11 @@ import { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConf
 import { HttpServer } from "@quantgebra/yarddog-server/http/HttpServer.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 import * as crypto from "node:crypto";
-import { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
 import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import { PackageCatalog } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
 import type { PackageVersions } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
 import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
-import { Process } from "@quantgebra/yarddog-config/automation/config/Process.ts";
-import { ProcessRunRequest } from "@quantgebra/yarddog-runtime/automation/ProcessRunRequest.ts";
-import { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
-import type { ProcessRunResponse } from "@quantgebra/yarddog-runtime/automation/ProcessRunResponse.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
-import { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
-import type { TargetRunOptions } from "@quantgebra/yarddog-runtime/automation/TargetExecutor.ts";
 import {
     RunnableTarget,
     RunnableTargetExecutor,
@@ -1137,7 +1137,7 @@ async function deploymentPagesShowWhatHappenedAndEscapeWhatTheyShow(
         assert.match(detail.text, /Command &amp; environment/);
         assert.match(detail.text, /Shell invocation/);
         assert.match(detail.text, /Environment variables/);
-        assert.match(detail.text, /YARDDOG_WORK_DIR/);
+        assert.match(detail.text, /WORKDOG_WORK_DIR/);
         assert.match(detail.text, /hello from the target/);
         assert.match(detail.text, /a warning/);
         assert.doesNotMatch(detail.text, /yarddog-logs/);

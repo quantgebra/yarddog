@@ -4,9 +4,9 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as url from "node:url";
-import { ScriptStepPlugin } from "@quantgebra/yarddog-plugins/quantgebra/step/script/ScriptStepPlugin.ts";
-import { StepLogWriter } from "@quantgebra/yarddog-runtime/automation/StepLogWriter.ts";
-import type { Step, StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
+import type { Step, StepOwner } from "@quantgebra/workdog-config/automation/step.js";
+import { ScriptStepPlugin } from "@quantgebra/workdog-plugins/quantgebra/step/script/script-step-plugin.js";
+import { StepLogWriter } from "@quantgebra/workdog-runtime/core/step-log-writer.js";
 import * as runStepCommandLocallyModule from "@quantgebra/yarddog-server/tests/support/RunStepCommandLocally.ts";
 
 const projectDirectory: string = path.join(

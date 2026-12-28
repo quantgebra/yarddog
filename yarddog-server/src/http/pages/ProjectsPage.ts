@@ -16,7 +16,7 @@ import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import * as releaseProgressModule from "@quantgebra/yarddog-server/http/pages/ReleaseProgress.ts";
 import type { ReleaseProgressView } from "@quantgebra/yarddog-server/http/pages/ReleaseProgress.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
-import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
+import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
 import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
 
 // =====================================================================================================================

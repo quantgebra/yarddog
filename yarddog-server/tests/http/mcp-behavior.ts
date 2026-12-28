@@ -8,11 +8,11 @@ import { UserRecord } from "@quantgebra/barnowl-auth/UserRecord.js";
 import { AuthService } from "@quantgebra/barnowl-auth/AuthService.js";
 import { RoleRecord } from "@quantgebra/barnowl-rbac/RoleRecord.js";
 import { UserRoleRecord } from "@quantgebra/barnowl-rbac/UserRoleRecord.js";
+import type { Command } from "@quantgebra/workdog-config/core/command.js";
+import type { ProcessRunner } from "@quantgebra/workdog-runtime/automation/process-runner.js";
+import type { TargetRunOptions } from "@quantgebra/workdog-runtime/core/target-executor.js";
 import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
-import type { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
-import type { ProcessRunner } from "@quantgebra/yarddog-runtime/automation/ProcessRunner.ts";
-import type { TargetRunOptions } from "@quantgebra/yarddog-runtime/automation/TargetExecutor.ts";
 import {
     RunnableTarget,
     RunnableTargetExecutor,

@@ -1,0 +1,115 @@
+<div class="page-head">
+    <div>
+        <h1>Workers</h1>
+        <div class="subtitle">
+            Outbound <code>workdog</code> agents polling <code>/api/worker/lease</code> over HTTPS with zero inbound
+            firewall ports ({{onlineCount}} online of {{totalCount}} configured).
+        </div>
+    </div>
+    <div class="page-actions">
+        {{#isAdministrator}}
+        <a class="button" href="/admin/worker-tokens">Worker tokens</a>
+        {{/isAdministrator}}
+        <a class="button primary" href="/workers/install">Install workdog worker</a>
+    </div>
+</div>
+
+<div class="worker-stats-grid">
+    <div class="worker-stat-card">
+        <span class="worker-stat-label">Configured worker targets</span>
+        <span class="worker-stat-value">{{totalCount}}</span>
+    </div>
+    <div class="worker-stat-card">
+        <span class="worker-stat-label">Online now</span>
+        <span class="worker-stat-value">{{onlineCount}}</span>
+    </div>
+    <div class="worker-stat-card">
+        <span class="worker-stat-label">Offline</span>
+        <span class="worker-stat-value">{{offlineCount}}</span>
+    </div>
+    <div class="worker-stat-card">
+        <span class="worker-stat-label">Active step leases</span>
+        <span class="worker-stat-value">{{activeLeaseCount}}</span>
+    </div>
+</div>
+
+<div class="filter-bar" data-filter-table="workers-table">
+    <label>Search
+        <input type="search" data-filter-query placeholder="Target name, hostname, platform, tag...">
+    </label>
+    <label>Status
+        <select data-filter-attr="status">
+            <option value="">any</option>
+            <option value="online">online</option>
+            <option value="offline">offline</option>
+        </select>
+    </label>
+    <label>Tag
+        <select data-filter-attr="tags">
+            <option value="">any</option>
+            {{#tags}}<option value="{{.}}">{{.}}</option>{{/tags}}
+        </select>
+    </label>
+</div>
+
+<div class="table-wrap">
+<table id="workers-table">
+    <thead>
+        <tr>
+            <th>Target</th>
+            <th>Status</th>
+            <th>Host / platform</th>
+            <th>Concurrency slots</th>
+            <th>Last poll</th>
+            <th>Tags</th>
+            <th>Defined in</th>
+            <th class="cell-right">Setup</th>
+        </tr>
+    </thead>
+    <tbody>
+    {{#workers}}
+    <tr data-status="{{statusAttr}}" data-tags="{{tagsText}}">
+        <td>
+            <a class="row-title" href="/targets/{{targetId}}">{{targetName}}</a>
+            <div class="muted mono-small"><code>{{workDirectory}}</code></div>
+        </td>
+        <td>
+            {{#isOnline}}<span class="badge success">online</span>{{/isOnline}}
+            {{^isOnline}}<span class="badge">offline</span>{{/isOnline}}
+        </td>
+        <td>
+            {{#hostname}}
+            <div><code>{{hostname}}</code></div>
+            <div class="muted mono-small">{{platformSummary}}{{#workerVersion}} · v{{workerVersion}}{{/workerVersion}}</div>
+            {{/hostname}}
+            {{^hostname}}<span class="muted">-</span>{{/hostname}}
+        </td>
+        <td>
+            <code>{{activeLeaseCount}} / {{maximumSlotCount}}</code>
+            <span class="muted mono-small">({{freeSlotCount}} free)</span>
+        </td>
+        <td>
+            {{#lastSeen}}{{> time}}{{/lastSeen}}
+            {{^lastSeen}}<span class="muted">never</span>{{/lastSeen}}
+        </td>
+        <td>
+            {{#tags}}<span class="badge tag">{{.}}</span> {{/tags}}
+            {{^tags}}<span class="muted">-</span>{{/tags}}
+        </td>
+        <td>{{> origin-cell}}</td>
+        <td class="cell-right">
+            <a class="button small" href="{{installHref}}">Install</a>
+        </td>
+    </tr>
+    {{/workers}}
+    {{^hasWorkers}}
+    <tr>
+        <td colspan="8" class="note">
+            No <code>"type": "worker"</code> targets are configured yet. Add a <code>*.target.json</code> file in your
+            config repository and follow the <a href="/workers/install">Install workdog worker</a> guide.
+        </td>
+    </tr>
+    {{/hasWorkers}}
+    </tbody>
+</table>
+</div>

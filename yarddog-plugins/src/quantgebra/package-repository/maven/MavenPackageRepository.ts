@@ -1,4 +1,4 @@
-import type { BasicCredentials } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
+import type { BasicCredentials } from "@quantgebra/workdog-config/core/credential-source.js";
 import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 
 // =====================================================================================================================

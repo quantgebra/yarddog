@@ -1,19 +1,25 @@
-import type { BasicCredentials } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
-import { CredentialError } from "@quantgebra/yarddog-server/credentials/CredentialError.ts";
-import { CredentialStore } from "@quantgebra/yarddog-runtime/credentials/CredentialStore.ts";
-import type { CredentialKind, StoredCredential } from "@quantgebra/yarddog-runtime/credentials/CredentialStore.ts";
+import type { ActionRepository } from "@quantgebra/workdog-config/actions/action-repository.js";
+import type { ActionRepositoryRegistry } from "@quantgebra/workdog-config/actions/action-repository-registry.js";
+import type { Process } from "@quantgebra/workdog-config/automation/process.js";
+import type { ProcessRegistry } from "@quantgebra/workdog-config/automation/process-registry.js";
+import type { BasicCredentials } from "@quantgebra/workdog-config/core/credential-source.js";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
+import type { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
+import { CredentialStore } from "@quantgebra/workdog-runtime/credentials/credential-store.js";
+import type { CredentialKind, StoredCredential } from "@quantgebra/workdog-runtime/credentials/credential-store.js";
+import { GitClient } from "@quantgebra/workdog-runtime/git/git-client.js";
 import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
 import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import type {
-    PackageRepositoryReadiness,
-} from "@quantgebra/yarddog-runtime/deploy/PackageRepositoryReadiness.ts";
-import type {
     PackageRepositoryRegistry,
 } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
+import * as stepSecretsModule from "@quantgebra/yarddog-config/deploy/config/StepSecrets.ts";
+import type {
+    PackageRepositoryReadiness,
+} from "@quantgebra/yarddog-runtime/deploy/PackageRepositoryReadiness.ts";
 import type { SecretReadiness } from "@quantgebra/yarddog-runtime/deploy/SecretReadiness.ts";
-import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import type { TargetRegistry } from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
+import { CredentialError } from "@quantgebra/yarddog-server/credentials/CredentialError.ts";
 
 // =====================================================================================================================
 // where the service finds what needs credentials, which is replaced when the configuration is
@@ -21,6 +27,8 @@ export type CredentialNeedsSource = {
     readonly packageRepositories: PackageRepositoryRegistry;
     readonly environments: EnvironmentRegistry;
     readonly targets: TargetRegistry;
+    readonly actionRepositories?: ActionRepositoryRegistry | undefined;
+    readonly processes?: ProcessRegistry<unknown> | undefined;
 };
 
 // =====================================================================================================================
@@ -82,14 +90,13 @@ type Reference = {
 
 // =====================================================================================================================
 // the secrets of the server that are not keys, which administrators enter in the user interface: the logins that
-// package repositories use, and the values that environments and targets give to steps as variables. The configuration
-// only names them; the secrets are kept here, as files, and never shown again. It also tells whether what needs a
-// credential is ready, which is when the credential that it names has been added.
+// package repositories use, and the values that environments, targets, action repositories and steps reference
 export class CredentialService implements PackageRepositoryReadiness, SecretReadiness {
 
     // =================================================================================================================
     // CLASS
     // =================================================================================================================
+
     // -----------------------------------------------------------------------------------------------------------------
     // what a kind of credential is called when it is the thing that something needs
     private static noun(kind: CredentialKind): string {
@@ -114,6 +121,20 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
         return result;
     }
 
+    // -----------------------------------------------------------------------------------------------------------------
+    // whether an ActionRepository's configured credential lives in CredentialStore rather than SshKeyStore
+    private static doesUseCredentialStore(repository: ActionRepository): boolean {
+        let result: boolean = false;
+
+        if (repository.credentialName !== null) {
+            const isSshGit: boolean = repository.type === "git"
+                && GitClient.kindOf(repository.url ?? "") === "ssh";
+            result = !isSshGit;
+        }
+
+        return result;
+    }
+
     // =================================================================================================================
     // INSTANCE
     // =================================================================================================================
@@ -129,8 +150,7 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // what keeps the package repository from being used now: the credential that it names has not been added. The
-    // answer says what to do.
+    // what keeps the package repository from being used now: the credential that it names has not been added
     public problemOf(repository: PackageRepository): string | null {
         let result: string | null = null;
         const credentialName: string | null = repository.credentialName();
@@ -143,9 +163,12 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // what keeps the environment and the targets from being given their variables now: a secret that they name has not
-    // been added, or is not a value. One sentence for each secret, and none twice.
-    public secretProblemsOf(environment: Environment, targets: readonly Target[]): string[] {
+    // what keeps the environment, targets, and process steps/action repositories from being given their secrets now
+    public secretProblemsOf(
+        environment: Environment,
+        targets: readonly Target[],
+        process?: Process<unknown> | undefined,
+    ): string[] {
         const result: string[] = [];
         const owners: { owner: string; names: string[] }[] = [
             {
@@ -158,12 +181,54 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
             })),
         ];
 
+        if (process !== undefined) {
+            for (const step of process.steps) {
+                const stepSecretNames: string[] = stepSecretsModule.secretNamesInStep(step);
+
+                if (stepSecretNames.length > 0) {
+                    owners.push({
+                        owner: `step "${step.name}" of process "${process.name}"`,
+                        names: stepSecretNames,
+                    });
+                }
+            }
+        }
+
         for (const { owner, names } of owners) {
             for (const name of names) {
                 const problem: string | null = this.problemWith(owner, "value", name);
 
                 if (problem !== null && !result.includes(problem)) {
                     result.push(problem);
+                }
+            }
+        }
+
+        if (process !== undefined && this.source.actionRepositories !== undefined) {
+            const actionRepoNames: string[] = stepSecretsModule.actionRepositoryNamesInProcess(process);
+
+            for (const repoName of actionRepoNames) {
+                if (this.source.actionRepositories.hasByName(repoName)) {
+                    const actionRepo: ActionRepository = this.source.actionRepositories.getByName(repoName);
+
+                    if (
+                        CredentialService.doesUseCredentialStore(actionRepo)
+                        && actionRepo.credentialName !== null
+                    ) {
+                        const foundKind: CredentialKind | null = this.credentialStore.kindOf(
+                            actionRepo.credentialName,
+                        );
+
+                        if (foundKind === null) {
+                            const problem: string = `The action repository "${actionRepo.name}" needs the secret `
+                                + `"${actionRepo.credentialName}", which has not been added: an administrator adds it `
+                                + "on the Credentials page.";
+
+                            if (!result.includes(problem)) {
+                                result.push(problem);
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -176,7 +241,6 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
     public async view(): Promise<CredentialsView> {
         const references: Reference[] = this.references();
         const storedCredentials: StoredCredential[] = await this.credentialStore.list();
-
         const result: CredentialsView = {
             credentials: storedCredentials.map((credential) => ({
                 ...credential,
@@ -202,10 +266,7 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // adds a credential, or changes the one with the name: a login's user name is changed, and its password too when
-    // one is given, and a value is replaced when a new one is given. Its kind may also be changed unless something in
-    // the configuration currently uses it as its existing kind. Credentials are named with lower case letters, digits
-    // and dashes, which is how the configuration names the one that it needs.
+    // adds a credential, or changes the one with the name
     public async save(input: CredentialInput, isAdding: boolean): Promise<void> {
         const name: string = input.name.trim();
         const existingKind: CredentialKind | null = this.credentialStore.kindOf(name);
@@ -269,14 +330,12 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // asks the package repository a question that needs its credential, which finds out whether the credential is there
-    // and whether the repository accepts it
+    // asks the package repository a question that needs its credential
     public async checkRepository(repositoryName: string): Promise<RepositoryCheck> {
         let result: RepositoryCheck = {
             hasWorked: false,
             message: `There is no package repository named "${repositoryName}" that logs in.`,
         };
-
         const reference: Reference | undefined = this.references()
             .find((item) => item.repositoryName === repositoryName);
 
@@ -296,7 +355,6 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
                     message: error instanceof Error ? error.message : String(error),
                 };
             }
-
         }
 
         return result;
@@ -333,8 +391,7 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // everything in the configuration that asks for a credential: the package repositories that log in, and the
-    // environments and targets that have variables that name secrets
+    // everything in the configuration that asks for a credential
     private references(): Reference[] {
         const result: Reference[] = [];
 
@@ -345,8 +402,25 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
                 result.push({
                     owner: `package repository ${repository.name}`,
                     kind: "login",
-                    credentialName: credentialName,
+                    credentialName,
                     repositoryName: repository.name,
+                });
+            }
+        }
+
+        for (const actionRepository of this.source.actionRepositories?.all() ?? []) {
+            if (
+                CredentialService.doesUseCredentialStore(actionRepository)
+                && actionRepository.credentialName !== null
+            ) {
+                const storedKind: CredentialKind | null = this.credentialStore.kindOf(actionRepository.credentialName);
+                const preferredKind: CredentialKind = storedKind === "login" ? "login" : "value";
+
+                result.push({
+                    owner: `action repository ${actionRepository.name}`,
+                    kind: preferredKind,
+                    credentialName: actionRepository.credentialName,
+                    repositoryName: null,
                 });
             }
         }
@@ -373,12 +447,24 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
             }
         }
 
+        for (const processItem of this.source.processes?.all() ?? []) {
+            for (const step of processItem.steps) {
+                for (const credential of stepSecretsModule.secretNamesInStep(step)) {
+                    result.push({
+                        owner: `step ${step.name} (${processItem.name})`,
+                        kind: "value",
+                        credentialName: credential,
+                        repositoryName: null,
+                    });
+                }
+            }
+        }
+
         return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // writes the secret of a credential that is being added or changed, from what was entered. A change of the same
-    // kind leaves out what was left empty, so that the secret that is there stays.
+    // writes the secret of a credential that is being added or changed
     private async write(
         name: string,
         kind: CredentialKind,

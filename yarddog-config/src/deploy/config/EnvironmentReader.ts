@@ -1,19 +1,19 @@
-import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
-import { ConfigSources } from "@quantgebra/yarddog-config/utils/ConfigSources.ts";
-import * as checkIdentitiesModule from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
+import * as checkIdentitiesModule from "@quantgebra/workdog-config/core/check-identities.js";
 import type {
     IdentifiedEntry,
     IdentifiedItem,
     IdentityPartition,
-} from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
+} from "@quantgebra/workdog-config/core/check-identities.js";
+import { ConfigError } from "@quantgebra/workdog-config/core/config-error.js";
+import { ConfigSources } from "@quantgebra/workdog-config/core/config-sources.js";
+import * as inspectBrokenFileModule from "@quantgebra/workdog-config/core/inspect-broken-file.js";
+import type { BrokenFileSummary } from "@quantgebra/workdog-config/core/inspect-broken-file.js";
+import * as readJsonFileModule from "@quantgebra/workdog-config/core/read-json-file.js";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
+import type { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
 import { Environment, EnvironmentJsonSchema } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import type { EnvironmentJsonType } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
-import * as inspectBrokenFileModule from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
-import type { BrokenFileSummary } from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
-import * as readJsonFileModule from "@quantgebra/yarddog-config/utils/readJsonFile.ts";
-import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import type { TargetRegistry } from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
 
 // =====================================================================================================================
 // an environment file that failed validation or referenced an invalid/missing target, kept so the UI can show it

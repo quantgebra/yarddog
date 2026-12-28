@@ -42,10 +42,13 @@ async function validConfigurationIsLoadedWhole(): Promise<void> {
         await Configuration.load<unknown>(pathsModule.PLUGINS_DIRECTORY, directoryOf("config"));
 
     assert.deepEqual(configuration.stepPlugins.pluginNames(), [
+        "quantgebra.step.action.ActionStepPlugin",
         "quantgebra.step.directory-get-package.DirectoryGetPackageStepPlugin",
+        "quantgebra.step.http.HttpStepPlugin",
         "quantgebra.step.maven-get-repo-artifacts.MavenGetRepoArtifactsStepPlugin",
         "quantgebra.step.nuget-get-repo-artifacts.NugetGetRepoArtifactsStepPlugin",
         "quantgebra.step.oci-compose.OciComposeStepPlugin",
+        "quantgebra.step.run.RunStepPlugin",
         "quantgebra.step.script.ScriptStepPlugin",
     ]);
     assert.deepEqual(configuration.targets.all().map((target) => target.name), ["db-1", "web-1", "win-1"]);

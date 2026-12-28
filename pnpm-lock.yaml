@@ -4,6 +4,13 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@quantgebra/workdog-config': file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+  '@quantgebra/workdog-plugins': file:../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz
+  '@quantgebra/workdog-worker': file:../workdog/.packed/quantgebra-workdog-worker-0.1.0.tgz
+  '@quantgebra/workdog-runtime': file:../workdog/.packed/quantgebra-workdog-runtime-0.1.0.tgz
+  '@quantgebra/workdog-http': file:../workdog/.packed/quantgebra-workdog-http-0.1.0.tgz
+
 importers:
 
   .:
@@ -54,12 +61,24 @@ importers:
 
   yarddog-config:
     dependencies:
+      '@quantgebra/workdog-config':
+        specifier: file:../../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+        version: file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+      '@quantgebra/workdog-plugins':
+        specifier: file:../../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz
+        version: file:../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz
       zod:
         specifier: ^4.6.5
         version: 4.6.5
 
   yarddog-config-tool:
     dependencies:
+      '@quantgebra/workdog-config':
+        specifier: file:../../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+        version: file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+      '@quantgebra/workdog-plugins':
+        specifier: file:../../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz
+        version: file:../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz
       '@quantgebra/yarddog-config':
         specifier: workspace:*
         version: link:../yarddog-config
@@ -69,6 +88,12 @@ importers:
 
   yarddog-plugins:
     dependencies:
+      '@quantgebra/workdog-config':
+        specifier: file:../../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+        version: file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+      '@quantgebra/workdog-plugins':
+        specifier: file:../../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz
+        version: file:../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz
       '@quantgebra/yarddog-config':
         specifier: workspace:*
         version: link:../yarddog-config
@@ -81,6 +106,15 @@ importers:
       '@mikro-orm/core':
         specifier: ^7.2.15
         version: 7.2.15
+      '@quantgebra/workdog-config':
+        specifier: file:../../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+        version: file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+      '@quantgebra/workdog-plugins':
+        specifier: file:../../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz
+        version: file:../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz
+      '@quantgebra/workdog-runtime':
+        specifier: file:../../workdog/.packed/quantgebra-workdog-runtime-0.1.0.tgz
+        version: file:../workdog/.packed/quantgebra-workdog-runtime-0.1.0.tgz
       '@quantgebra/yarddog-config':
         specifier: workspace:*
         version: link:../yarddog-config
@@ -110,14 +144,26 @@ importers:
         specifier: ^7.2.15
         version: 7.2.15(@mikro-orm/core@7.2.15)
       '@quantgebra/barnowl-auth':
-        specifier: ^0.1.0-dev.11.ga598f15
-        version: 0.1.0-dev.11.ga598f15(@mikro-orm/core@7.2.15)
+        specifier: ^0.1.0-dev.12.g090a3b0
+        version: 0.1.0-dev.12.g090a3b0(@mikro-orm/core@7.2.15)
       '@quantgebra/barnowl-http':
-        specifier: ^0.1.0-dev.11.ga598f15
-        version: 0.1.0-dev.11.ga598f15(@mikro-orm/core@7.2.15)(express@5.3.0)
+        specifier: ^0.1.0-dev.12.g090a3b0
+        version: 0.1.0-dev.12.g090a3b0(@mikro-orm/core@7.2.15)(express@5.3.0)
       '@quantgebra/barnowl-rbac':
-        specifier: ^0.1.0-dev.11.ga598f15
-        version: 0.1.0-dev.11.ga598f15(@mikro-orm/core@7.2.15)
+        specifier: ^0.1.0-dev.12.g090a3b0
+        version: 0.1.0-dev.12.g090a3b0(@mikro-orm/core@7.2.15)
+      '@quantgebra/workdog-config':
+        specifier: file:../../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+        version: file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+      '@quantgebra/workdog-http':
+        specifier: file:../../workdog/.packed/quantgebra-workdog-http-0.1.0.tgz
+        version: file:../workdog/.packed/quantgebra-workdog-http-0.1.0.tgz
+      '@quantgebra/workdog-plugins':
+        specifier: file:../../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz
+        version: file:../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz
+      '@quantgebra/workdog-runtime':
+        specifier: file:../../workdog/.packed/quantgebra-workdog-runtime-0.1.0.tgz
+        version: file:../workdog/.packed/quantgebra-workdog-runtime-0.1.0.tgz
       '@quantgebra/yarddog-config':
         specifier: workspace:*
         version: link:../yarddog-config
@@ -149,6 +195,9 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
+      '@quantgebra/workdog-worker':
+        specifier: file:../../workdog/.packed/quantgebra-workdog-worker-0.1.0.tgz
+        version: file:../workdog/.packed/quantgebra-workdog-worker-0.1.0.tgz
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
@@ -438,21 +487,47 @@ packages:
   '@oxc-project/types@0.161.0':
     resolution: {integrity: sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg==}
 
-  '@quantgebra/barnowl-auth@0.1.0-dev.11.ga598f15':
-    resolution: {integrity: sha512-baTR1WoWlA67haVLPRhZFYmlVpidlosV8vjTRSWE3v5cnG/n5S6gxHAFykcakxv69X8cJFlottp6Ykp6uCXtYg==}
+  '@quantgebra/barnowl-auth@0.1.0-dev.12.g090a3b0':
+    resolution: {integrity: sha512-zob2ouZ3uThwauFlkyVd5OsOJAwjuDqnH5eO+wf7hjlnJ8o2X+HXERKaj6GWT/VZWIvp3RZ/2GqtI62q/Ju55Q==}
     peerDependencies:
       '@mikro-orm/core': ^7.2.4
 
-  '@quantgebra/barnowl-http@0.1.0-dev.11.ga598f15':
-    resolution: {integrity: sha512-rkSCiC7dyN4+fWP3DzSsiNbQYhA9wD8tx4i5BAHUO88DW8pnIfLrt3ujMHq3f1t1PFJq/oHFQvy4zhZGlS9NVQ==}
+  '@quantgebra/barnowl-http@0.1.0-dev.12.g090a3b0':
+    resolution: {integrity: sha512-iOeBMOlwUaTa2xhnfFf7HSrXkQLIhX4m/hWMO8ok2b5w3McjllrdBEtwSt7ytbNw25c2sLVsWDfjjjsjhpw7Sw==}
     peerDependencies:
       '@mikro-orm/core': ^7.2.4
       express: ^5.3.0
 
-  '@quantgebra/barnowl-rbac@0.1.0-dev.11.ga598f15':
-    resolution: {integrity: sha512-a/27a7rlivUqaG+PJG/z+eQqfwSYXxfyaqEBE3hXRn4YjNTamMg9ytsX0KBjMiN87tjnL3LkpUYv4STM5oA5sg==}
+  '@quantgebra/barnowl-rbac@0.1.0-dev.12.g090a3b0':
+    resolution: {integrity: sha512-DDCqxav7r9XA+7NKLnq/QfBpLV9K29I9rZ/Agqz2wTdusssVKw4Rt/9M5WQZ1HnqVKdLC+PkpBGRBq8NTZ1DGw==}
     peerDependencies:
       '@mikro-orm/core': ^7.2.4
+
+  '@quantgebra/workdog-config@file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz':
+    resolution: {integrity: sha512-8Hi06E8Z9BdZPsZ3ar8L/G1HlRJQ0F0dwfLF/W5aWtnCOHcoUVXpsZ1QFsIPsLphzX6SKTyJpHGtSZRPfn0TQQ==, tarball: file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz}
+    version: 0.1.0
+    engines: {node: '>=22.13.0'}
+
+  '@quantgebra/workdog-http@file:../workdog/.packed/quantgebra-workdog-http-0.1.0.tgz':
+    resolution: {integrity: sha512-VCw2w4RcalV+l4FVncpPKlhpJIpDF04/GQugUlPX++UsHmotaRYWnkwv0qnWwR8qw4UswhBhShlhXu6B1cfdtw==, tarball: file:../workdog/.packed/quantgebra-workdog-http-0.1.0.tgz}
+    version: 0.1.0
+    engines: {node: '>=22.13.0'}
+
+  '@quantgebra/workdog-plugins@file:../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz':
+    resolution: {integrity: sha512-ik+rS41LsurrCzef4QN6ckp7hg0ZM1MVa4GKx7qxDAOqmZn3O8Q+LW7sEZmnei455Sy9CF16TzGwg/8hOj7VMA==, tarball: file:../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz}
+    version: 0.1.0
+    engines: {node: '>=22.13.0'}
+
+  '@quantgebra/workdog-runtime@file:../workdog/.packed/quantgebra-workdog-runtime-0.1.0.tgz':
+    resolution: {integrity: sha512-XDRXz7Mkj3ZmSUfhxNqKiVkLlE70YNqScQ8RztYAMyxooj22iGgCEYM0NmiZzPoM5Uxbdm+m6YSVn0Ndc1+k3w==, tarball: file:../workdog/.packed/quantgebra-workdog-runtime-0.1.0.tgz}
+    version: 0.1.0
+    engines: {node: '>=22.13.0'}
+
+  '@quantgebra/workdog-worker@file:../workdog/.packed/quantgebra-workdog-worker-0.1.0.tgz':
+    resolution: {integrity: sha512-rwWbZP4xz44TkHyRth8ILK2cwO2DCJHqdG4w43XHHYWpuUzGyzSCSnlKvVn1sPL112SFj6AsCRSYc1uALjfXMw==, tarball: file:../workdog/.packed/quantgebra-workdog-worker-0.1.0.tgz}
+    version: 0.1.0
+    engines: {node: '>=22.13.0'}
+    hasBin: true
 
   '@rolldown/binding-android-arm-eabi@1.4.0':
     resolution: {integrity: sha512-XvouOmCwiV6erLhn4u3gtzT3RE/tXmtG+0HS4r7t1sbUmSLzK4ZUsi8/dexfb/jGEgmjdh+9vWjsOz6pjpHw0Q==}
@@ -1571,23 +1646,58 @@ snapshots:
 
   '@oxc-project/types@0.161.0': {}
 
-  '@quantgebra/barnowl-auth@0.1.0-dev.11.ga598f15(@mikro-orm/core@7.2.15)':
+  '@quantgebra/barnowl-auth@0.1.0-dev.12.g090a3b0(@mikro-orm/core@7.2.15)':
     dependencies:
       '@mikro-orm/core': 7.2.15
       '@node-rs/argon2': 2.2.2
       openid-client: 6.9.0
       zod: 4.6.5
 
-  '@quantgebra/barnowl-http@0.1.0-dev.11.ga598f15(@mikro-orm/core@7.2.15)(express@5.3.0)':
+  '@quantgebra/barnowl-http@0.1.0-dev.12.g090a3b0(@mikro-orm/core@7.2.15)(express@5.3.0)':
     dependencies:
       '@mikro-orm/core': 7.2.15
-      '@quantgebra/barnowl-auth': 0.1.0-dev.11.ga598f15(@mikro-orm/core@7.2.15)
+      '@quantgebra/barnowl-auth': 0.1.0-dev.12.g090a3b0(@mikro-orm/core@7.2.15)
       express: 5.3.0
 
-  '@quantgebra/barnowl-rbac@0.1.0-dev.11.ga598f15(@mikro-orm/core@7.2.15)':
+  '@quantgebra/barnowl-rbac@0.1.0-dev.12.g090a3b0(@mikro-orm/core@7.2.15)':
     dependencies:
       '@mikro-orm/core': 7.2.15
-      '@quantgebra/barnowl-auth': 0.1.0-dev.11.ga598f15(@mikro-orm/core@7.2.15)
+      '@quantgebra/barnowl-auth': 0.1.0-dev.12.g090a3b0(@mikro-orm/core@7.2.15)
+
+  '@quantgebra/workdog-config@file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz':
+    dependencies:
+      zod: 4.6.5
+
+  '@quantgebra/workdog-http@file:../workdog/.packed/quantgebra-workdog-http-0.1.0.tgz':
+    dependencies:
+      '@mikro-orm/core': 7.2.15
+      '@quantgebra/workdog-config': file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+      '@quantgebra/workdog-runtime': file:../workdog/.packed/quantgebra-workdog-runtime-0.1.0.tgz
+      express: 5.3.0
+      zod: 4.6.5
+    transitivePeerDependencies:
+      - dataloader
+      - supports-color
+
+  '@quantgebra/workdog-plugins@file:../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz':
+    dependencies:
+      '@quantgebra/workdog-config': file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+      zod: 4.6.5
+
+  '@quantgebra/workdog-runtime@file:../workdog/.packed/quantgebra-workdog-runtime-0.1.0.tgz':
+    dependencies:
+      '@mikro-orm/core': 7.2.15
+      '@quantgebra/workdog-config': file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+      '@quantgebra/workdog-plugins': file:../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz
+      async-mutex: 0.5.0
+      zod: 4.6.5
+    transitivePeerDependencies:
+      - dataloader
+
+  '@quantgebra/workdog-worker@file:../workdog/.packed/quantgebra-workdog-worker-0.1.0.tgz':
+    dependencies:
+      '@quantgebra/workdog-config': file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz
+      zod: 4.6.5
 
   '@rolldown/binding-android-arm-eabi@1.4.0':
     optional: true

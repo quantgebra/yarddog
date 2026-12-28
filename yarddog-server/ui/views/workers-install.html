@@ -1,0 +1,133 @@
+<div class="breadcrumb">
+    <a href="/workers">Workers</a> &rsaquo; <span>Install workdog worker</span>
+</div>
+
+<div class="page-head">
+    <div>
+        <h1>Install outbound <code>{{cliBinary}}</code> worker</h1>
+        <div class="subtitle">
+            Connect any Linux, Docker, or Windows host to <code>{{serverUrl}}</code> using outbound HTTPS long-polling
+            (<code>{{leaseEndpointUrl}}</code>) and a scoped <code>{{tokenPrefix}}…</code> worker token.
+        </div>
+    </div>
+    <div class="page-actions">
+        {{#isAdministrator}}
+        <a class="button primary" href="/admin/worker-tokens/new?target={{defaultTargetName}}">+ Mint worker token</a>
+        {{/isAdministrator}}
+        <a class="button" href="/workers">Back to fleet</a>
+    </div>
+</div>
+
+{{#hasConfiguredTargets}}
+<form method="get" action="/workers/install" class="filter-bar">
+    <label>Tailor snippets for configured worker target
+        <select name="target">
+            {{#targetOptions}}
+            <option value="{{targetName}}"{{#isSelected}} selected{{/isSelected}}>{{targetName}} ({{workDirectory}})</option>
+            {{/targetOptions}}
+        </select>
+    </label>
+    <div style="display: flex; align-items: flex-end">
+        <button type="submit" class="button small">Update snippets</button>
+    </div>
+</form>
+{{/hasConfiguredTargets}}
+
+<section class="panel" style="margin-bottom: 18px">
+    <div class="panel-header">
+        <h2>1. Declare a <code>"type": "worker"</code> target in your config repository</h2>
+        <span class="mono-small muted"><code>{{defaultTargetName}}.target.json</code></span>
+    </div>
+    <div class="panel-body">
+        <div class="log-header">
+            <div class="log-title">Target definition &amp; ID assignment (<code>{{configCliBinary}}</code>)</div>
+            <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
+        </div>
+        <pre class="log">{{snippets.exampleTargetJson}}</pre>
+    </div>
+</section>
+
+<div class="workbench-grid" style="margin-bottom: 18px">
+    <section class="panel">
+        <div class="panel-header">
+            <h2>2A. Linux <code>systemd</code> daemon</h2>
+            <span class="mono-small muted"><code>{{npmPackage}}</code></span>
+        </div>
+        <div class="panel-body">
+            <div class="log-header">
+                <div class="log-title">Install CLI</div>
+                <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
+            </div>
+            <pre class="log">{{snippets.linuxNpmInstall}}</pre>
+
+            <div class="log-header">
+                <div class="log-title"><code>/etc/workdog/workdog.env</code> (mode 0600)</div>
+                <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
+            </div>
+            <pre class="log">{{snippets.linuxSystemdEnv}}</pre>
+
+            <div class="log-header">
+                <div class="log-title"><code>/etc/systemd/system/workdog.service</code></div>
+                <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
+            </div>
+            <pre class="log">{{snippets.linuxSystemdUnit}}</pre>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>2B. Docker Compose &amp; Windows NSSM</h2>
+            <span class="mono-small muted"><code>{{dockerImage}}</code></span>
+        </div>
+        <div class="panel-body">
+            <div class="log-header">
+                <div class="log-title">Docker Compose (<code>compose.yaml</code>)</div>
+                <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
+            </div>
+            <pre class="log">{{snippets.dockerComposeYaml}}</pre>
+
+            <div class="log-header">
+                <div class="log-title">Windows Service (PowerShell + NSSM)</div>
+                <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
+            </div>
+            <pre class="log">{{snippets.windowsNssmPowerShell}}</pre>
+
+            <div class="log-header">
+                <div class="log-title">Local quick start</div>
+                <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
+            </div>
+            <pre class="log">{{snippets.localQuickStart}}</pre>
+        </div>
+    </section>
+</div>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>3. Worker CLI flags &amp; environment variables</h2>
+        <span class="mono-small muted"><code>{{cliBinary}}</code></span>
+    </div>
+    <div class="panel-body">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Environment variable</th>
+                        <th>CLI flag</th>
+                        <th>Default</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {{#environmentVariables}}
+                <tr>
+                    <td><code>{{envName}}</code></td>
+                    <td><code>{{cliFlag}}</code></td>
+                    <td><code>{{defaultValue}}</code></td>
+                    <td>{{description}}</td>
+                </tr>
+                {{/environmentVariables}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

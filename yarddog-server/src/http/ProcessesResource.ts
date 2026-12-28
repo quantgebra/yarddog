@@ -1,7 +1,7 @@
 import type * as express from "express";
 import type { ConfigSource } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import { ApiResource } from "@quantgebra/yarddog-server/http/ApiResource.ts";
-import type { Process } from "@quantgebra/yarddog-config/automation/config/Process.ts";
+import type { Process } from "@quantgebra/workdog-config/automation/process.js";
 import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 

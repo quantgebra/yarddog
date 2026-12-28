@@ -3,25 +3,27 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { EntityManager } from "@mikro-orm/core";
+import { ActionRegistry } from "@quantgebra/workdog-config/actions/action-registry.js";
+import type { Process } from "@quantgebra/workdog-config/automation/process.js";
+import { ProcessRegistry } from "@quantgebra/workdog-config/automation/process-registry.js";
+import type { StepPluginRegistry } from "@quantgebra/workdog-config/automation/step-plugin.js";
+import * as parseConfigModule from "@quantgebra/workdog-config/core/parse-config.js";
+import type { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
+import type { ConfigOrigin } from "@quantgebra/workdog-runtime/git/config-origin.js";
 import type { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import { ConfigSnapshot } from "@quantgebra/yarddog-config/deploy/config/ConfigSnapshot.ts";
-import type { ConfigSnapshotEntry } from "@quantgebra/yarddog-runtime/deploy/ConfigSnapshotRecord.ts";
-import { ConfigBlobRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigBlobRecord.ts";
-import { ConfigSnapshotRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigSnapshotRecord.ts";
-import type { ConfigOrigin } from "@quantgebra/yarddog-runtime/deploy/ConfigOrigin.ts";
-import { DeployError } from "@quantgebra/yarddog-runtime/deploy/DeployError.ts";
 import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
-import type { Process } from "@quantgebra/yarddog-config/automation/config/Process.ts";
-import { ProcessRegistry } from "@quantgebra/yarddog-config/automation/config/ProcessRegistry.ts";
 import { Project, ProjectJsonSchema } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
 import type { ProjectJsonType } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
-import * as parseConfigModule from "@quantgebra/yarddog-config/utils/parseConfig.ts";
 import type { ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
+import * as stepSecretsModule from "@quantgebra/yarddog-config/deploy/config/StepSecrets.ts";
+import { ConfigBlobRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigBlobRecord.ts";
+import { ConfigSnapshotRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigSnapshotRecord.ts";
+import type { ConfigSnapshotEntry } from "@quantgebra/yarddog-runtime/deploy/ConfigSnapshotRecord.ts";
+import { DeployError } from "@quantgebra/yarddog-runtime/deploy/DeployError.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import type { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
-import type { StepPluginRegistry } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
-import type { TargetRegistry } from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
 
 // =====================================================================================================================
 // what the folder of a snapshot is written as before it is put in place, so that a deployment never finds one that is
@@ -35,37 +37,36 @@ export type ConfigurationFiles = {
     readonly projects: ProjectRegistry<Release>;
     readonly environments: EnvironmentRegistry;
     readonly targets: TargetRegistry;
+    readonly actions?: ActionRegistry | undefined;
     readonly repositories: ConfigRepositories;
     readonly origins: readonly ConfigOrigin[];
 };
 
 // =====================================================================================================================
-// the process that a deployment runs, and the hash of the snapshot of the files it was read from, empty when it was not
-// read from a snapshot
+// the process and local actions that a deployment runs, and the hash of the snapshot of the files they were read from
 export type ResolvedProcess = {
     process: Process<Release>;
+    actions: ActionRegistry;
     configHash: string;
 };
 
 // =====================================================================================================================
-// what a release runs with: the process of its project that a deployment of it runs, as it was when the release was
-// made. The files of the release's snapshot are written to a folder named by the hash of the snapshot, where the
-// process is read from and its steps find their scripts, so deploying an old release runs what it ran then, whatever
-// the current files say. A folder is written once, checked against the stored hashes every time it is used, and written
-// again if it was changed, so the files that run are always the files that were kept. The folders may be deleted at any
-// time.
+// what a release runs with: the process of its project (and any local actions it invokes) as it was when the release
+// was made
 export class ReleaseConfiguration {
 
     // =================================================================================================================
     // CLASS
     // =================================================================================================================
+
     // -----------------------------------------------------------------------------------------------------------------
     // the configuration of releases whose snapshots are written under a folder of the system's temporary files, which
     // is removed when it is closed; for tests, and for servers that were not told where to put them
     public static async temporary(files: ConfigurationFiles): Promise<ReleaseConfiguration> {
         const directory: string = await fs.mkdtemp(path.join(os.tmpdir(), "yarddog-snapshots-"));
+        const result: ReleaseConfiguration = new ReleaseConfiguration(directory, files, true);
 
-        return new ReleaseConfiguration(directory, files, true);
+        return result;
     }
 
     // =================================================================================================================
@@ -87,10 +88,7 @@ export class ReleaseConfiguration {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the deploy process that a deployment of the release runs, read from the files that the release was made with. A
-    // release from before snapshots were kept runs the current process of the project. A process that cannot be had is
-    // a refusal that says why. The snapshot is read, or stored when the current files are to be used, in the caller's
-    // transaction.
+    // the deploy process that a deployment of the release runs, read from the files that the release was made with
     public async deployProcessOf(
         entityManager: EntityManager,
         project: Project<Release>,
@@ -111,9 +109,8 @@ export class ReleaseConfiguration {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the deploy process that a deployment of the release runs with the snapshot that has the hash, which a deployment
-    // that was asked for earlier stored; the current process of the project for an empty hash, which a release from
-    // before snapshots were kept has
+    // the deploy process and local actions that a deployment runs with the snapshot that has the hash, or the current
+    // process of the project for an empty hash
     public async deployProcessWith(
         entityManager: EntityManager,
         project: Project<Release>,
@@ -122,6 +119,7 @@ export class ReleaseConfiguration {
     ): Promise<ResolvedProcess> {
         let result: ResolvedProcess = {
             process: project.deployProcess(),
+            actions: this.files.actions ?? new ActionRegistry([]),
             configHash: "",
         };
 
@@ -136,9 +134,11 @@ export class ReleaseConfiguration {
             }
 
             const folder: string = await this.materialize(entityManager, snapshot);
+            const actions: ActionRegistry = await this.readSnapshotActions(releaseRecord, snapshot, folder);
 
             result = {
                 process: await this.readDeployProcess(project, releaseRecord, snapshot, folder),
+                actions,
                 configHash: hash,
             };
         }
@@ -147,8 +147,7 @@ export class ReleaseConfiguration {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // takes a snapshot of the files that the project runs with now and stores it, in the caller's transaction. A file
-    // that cannot be read, or is too big, is a refusal.
+    // takes a snapshot of the files that the project runs with now and stores it, in the caller's transaction
     public async snapshotOf(entityManager: EntityManager, project: Project<Release>): Promise<ConfigSnapshot> {
         let result: ConfigSnapshot;
 
@@ -171,7 +170,7 @@ export class ReleaseConfiguration {
 
     // -----------------------------------------------------------------------------------------------------------------
     // the hash of the snapshot of the files that the project runs with now, without storing it; null when they cannot
-    // be read. A release whose hash is not this one was made with other files than the current ones.
+    // be read
     public currentHashOf(project: Project<Release>): string | null {
         let result: string | null = null;
 
@@ -189,13 +188,13 @@ export class ReleaseConfiguration {
     // where the configuration in use was read from, for the record of what a release was made from or a deployment ran
     // against: each config repository, and the commit of a git one
     public originsNow(): ConfigOrigin[] {
-        return this.files.origins.map((origin) => ({ ...origin }));
+        const result: ConfigOrigin[] = this.files.origins.map((origin) => ({ ...origin }));
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the hash of the files that define the environment and its targets as they are now, for the record of what a
-    // deployment went to: a deployment's environment is not pinned, but this says whether it was the same as another's.
-    // Empty when no file is known (as in a server that was not built from files).
+    // the hash of the files that define the environment and its targets as they are now
     public fingerprintOf(environment: Environment): string {
         let result: string = "";
         const paths: string[] = [];
@@ -239,7 +238,6 @@ export class ReleaseConfiguration {
     // -----------------------------------------------------------------------------------------------------------------
     // the folder with the files of the snapshot, written when it is not there or was changed
     private async materialize(entityManager: EntityManager, snapshot: ConfigSnapshotRecord): Promise<string> {
-
         if (ConfigSnapshot.hashOf(snapshot.entries) !== snapshot.hash) {
             throw new DeployError("refused", `The stored configuration ${snapshot.hash} does not match its hash.`);
         }
@@ -279,8 +277,7 @@ export class ReleaseConfiguration {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // writes the files into a folder of their own, checking each against its hash, and puts it in place in one step;
-    // when a deployment that started at the same time got there first, its folder is the one that stays
+    // writes the files into a folder of their own, checking each against its hash, and puts it in place in one step
     private async write(entityManager: EntityManager, folder: string, entries: ConfigSnapshotEntry[]): Promise<void> {
         const writingFolder: string = `${folder}${WRITING_SUFFIX}${crypto.randomUUID()}`;
         const contents: Map<string, Buffer> = await ConfigBlobRecord.contentsOf(
@@ -330,8 +327,37 @@ export class ReleaseConfiguration {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // reads the processes of the snapshot from its folder, and takes the deploy process of the project among them; its
-    // steps may only use packages that the release has a version of
+    // reads any local *.action.json files stored in the snapshot folder into an ActionRegistry
+    private async readSnapshotActions(
+        releaseRecord: ReleaseRecord,
+        snapshot: ConfigSnapshotRecord,
+        folder: string,
+    ): Promise<ActionRegistry> {
+        let result: ActionRegistry = new ActionRegistry([]);
+        const actionFiles: string[] = snapshot.entries
+            .filter((entry) => entry.path.endsWith(".action.json"))
+            .map((entry) => path.join(folder, ...entry.path.split("/")));
+
+        if (actionFiles.length > 0) {
+            try {
+                result = await ActionRegistry.read(actionFiles, () => folder);
+            }
+            catch (error) {
+                const reason: string = error instanceof Error ? error.message : String(error);
+
+                throw new DeployError(
+                    "refused",
+                    `The actions of release ${releaseRecord.version} cannot be read from the files it was made with: `
+                    + reason,
+                );
+            }
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // reads the processes of the snapshot from its folder, and takes the deploy process of the project among them
     private async readDeployProcess(
         project: Project<Release>,
         releaseRecord: ReleaseRecord,
@@ -381,8 +407,7 @@ export class ReleaseConfiguration {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the name of the process that the snapshot's project file names for the deploy role; the name that the current
-    // project has when the snapshot has no project file
+    // the name of the process that the snapshot's project file names for the deploy role
     private async deployProcessName(
         project: Project<Release>,
         snapshot: ConfigSnapshotRecord,
@@ -412,8 +437,7 @@ export class ReleaseConfiguration {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the files that a release of the project runs with: its project file, the processes that it names, and the files
-    // that the steps of those use
+    // the files and local action directories that a release of the project runs with
     private filesOf(project: Project<Release>): string[] {
         const result: string[] = [];
         const projectFile: string | null = this.files.projects.sources.fileOf(project.id);
@@ -427,6 +451,12 @@ export class ReleaseConfiguration {
 
             for (const step of process.steps) {
                 result.push(...step.files());
+            }
+
+            for (const localActionName of stepSecretsModule.localActionNamesInProcess(process)) {
+                if (this.files.actions !== undefined && this.files.actions.hasByName(localActionName)) {
+                    result.push(this.files.actions.getByName(localActionName).actionDirectory);
+                }
             }
         }
 

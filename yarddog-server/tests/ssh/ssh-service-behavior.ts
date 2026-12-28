@@ -4,22 +4,22 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
+import { SshTarget } from "@quantgebra/workdog-config/targets/ssh-target.js";
+import { Target } from "@quantgebra/workdog-config/targets/target.js";
+import type { TargetJsonType } from "@quantgebra/workdog-config/targets/target.js";
+import { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
+import * as runProcessModule from "@quantgebra/workdog-runtime/core/run-process.js";
+import { SshDirectory } from "@quantgebra/workdog-runtime/ssh/ssh-directory.js";
+import { SshError } from "@quantgebra/workdog-runtime/ssh/ssh-error.js";
+import { SshHosts } from "@quantgebra/workdog-runtime/ssh/ssh-hosts.js";
+import type { HostReport } from "@quantgebra/workdog-runtime/ssh/ssh-hosts.js";
+import { SshKeyStore } from "@quantgebra/workdog-runtime/ssh/ssh-key-store.js";
+import type { SshKey } from "@quantgebra/workdog-runtime/ssh/ssh-key-store.js";
 import { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
-import { Database } from "@quantgebra/yarddog-server/Database.ts";
 import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
-import type { HostReport } from "@quantgebra/yarddog-runtime/ssh/SshHosts.ts";
-import * as runProcessModule from "@quantgebra/yarddog-runtime/ssh/RunProcess.ts";
-import { SshDirectory } from "@quantgebra/yarddog-runtime/ssh/SshDirectory.ts";
-import { SshError } from "@quantgebra/yarddog-runtime/ssh/SshError.ts";
-import { SshHosts } from "@quantgebra/yarddog-runtime/ssh/SshHosts.ts";
-import { SshKeyStore } from "@quantgebra/yarddog-runtime/ssh/SshKeyStore.ts";
-import type { SshKey } from "@quantgebra/yarddog-runtime/ssh/SshKeyStore.ts";
+import { Database } from "@quantgebra/yarddog-server/Database.ts";
 import { SshService } from "@quantgebra/yarddog-server/ssh/SshService.ts";
 import type { SshTargetRow } from "@quantgebra/yarddog-server/ssh/SshService.ts";
-import { TargetRegistry } from "@quantgebra/yarddog-config/automation/config/TargetRegistry.ts";
-import { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import type { TargetJsonType } from "@quantgebra/yarddog-config/automation/config/Target.ts";
-import { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
 
 const ADMIN: Actor = new Actor("a1", "root", "Root", "local", ["administrators"], [new Grant("admin", null)]);
 
@@ -185,7 +185,7 @@ async function keysAreMadeListedAndDeletedByAdministrators(world: World): Promis
     const key: SshKey = await world.sshService.generateKey(ADMIN, "payroll");
 
     assert.equal(key.name, "payroll");
-    assert.match(key.publicKey, /^ssh-ed25519 \S+ yarddog:payroll made by Root$/);
+    assert.match(key.publicKey, /^ssh-ed25519 \S+ workdog:payroll made by Root$/);
     assert.match(key.fingerprint, /^SHA256:\S+$/);
 
     // the private key is a file only its owner can read, and nothing of it is in what the page gets
@@ -417,7 +417,7 @@ async function anExistingKeyIsImportedWhenItIsUsableAndItsPublicKeyIsTheSame(wor
         importedSshKey.publicKey.split(" ").slice(0, 2).join(" "),
         ed.publicKey.split(" ").slice(0, 2).join(" "),
     );
-    assert.match(importedSshKey.publicKey, / yarddog:mine imported by Root$/);
+    assert.match(importedSshKey.publicKey, / workdog:mine imported by Root$/);
     assert.match(importedSshKey.fingerprint, /^SHA256:\S+$/);
 
     const storedKeyPath: string = path.join(world.directory, "keys", "mine");

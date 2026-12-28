@@ -1,6 +1,6 @@
 import * as z from "zod";
-import type { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
-import { StepPlugin } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
+import type { Step } from "@quantgebra/workdog-config/automation/step.js";
+import { StepPlugin } from "@quantgebra/workdog-config/automation/step-plugin.js";
 
 // =====================================================================================================================
 // a step plugin in a subfolder of a plugin folder; the loader finds modules in subfolders too

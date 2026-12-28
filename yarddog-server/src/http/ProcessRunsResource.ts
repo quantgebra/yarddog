@@ -1,13 +1,14 @@
 import type { EntityManager } from "@mikro-orm/core";
 import type * as express from "express";
-import { ApiResource } from "@quantgebra/yarddog-server/http/ApiResource.ts";
-import { ProcessRun } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
-import type { ProcessRunFilter } from "@quantgebra/yarddog-runtime/automation/ProcessRun.ts";
-import type { RunStatus } from "@quantgebra/yarddog-runtime/automation/RunStatus.ts";
-import { StepExecution } from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
-import type { StepExecutionJsonType } from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
-import { StepRun } from "@quantgebra/yarddog-runtime/automation/StepRun.ts";
 import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
+import * as stepSummaryMarkdownModule from "@quantgebra/workdog-http/ui/step-summary-markdown.js";
+import { StepExecution } from "@quantgebra/workdog-runtime/automation/step-execution.js";
+import type { StepExecutionJsonType } from "@quantgebra/workdog-runtime/automation/step-execution.js";
+import { ProcessRun } from "@quantgebra/workdog-runtime/records/process-run.js";
+import type { ProcessRunFilter } from "@quantgebra/workdog-runtime/records/process-run.js";
+import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
+import { StepRun } from "@quantgebra/workdog-runtime/records/step-run.js";
+import { ApiResource } from "@quantgebra/yarddog-server/http/ApiResource.ts";
 
 // =====================================================================================================================
 // the target a step ran on, as the api shows it: the id it was recorded under, and the name it had then
@@ -17,8 +18,8 @@ type StepTargetResponse = {
 };
 
 // =====================================================================================================================
-// what the api says about one step run: one step of a process on one target, and how it went. Where its output is on
-// the machine is not part of it: the output is under the run's steps, in /stdout and /stderr.
+// what the api says about one step run: one step of a process on one target, and how it went, plus optional STEP_OUTPUT
+// values and STEP_SUMMARY Markdown when emitted by the step
 export type StepRunResponse = {
     stepId: string;
     stepIndex: number;
@@ -28,6 +29,17 @@ export type StepRunResponse = {
     startedAt: string;
     endedAt: string | null;
     errorMessage: string | null;
+    outputs?: Record<string, string> | undefined;
+    summaryMarkdown?: string | undefined;
+    summaryHtml?: string | undefined;
+};
+
+// =====================================================================================================================
+// structured STEP_OUTPUT key-value dictionary and STEP_SUMMARY Markdown/HTML for one step run
+export type StepOutputsResponse = {
+    outputs: Record<string, string>;
+    summaryMarkdown: string | null;
+    summaryHtml: string | null;
 };
 
 // =====================================================================================================================
@@ -60,16 +72,13 @@ export type StepOutputPaths = {
 };
 
 // =====================================================================================================================
-// the response to a request for the list of process runs, an object around the list so that more can be added beside it
+// the response to a request for the list of process runs
 type ProcessRunListResponse = {
     processRuns: ProcessRunSummaryResponse[];
 };
 
 // =====================================================================================================================
-// the process runs under /api/process-runs, which tell what ran: GET / lists the most recent ones, the latest first,
-// and can be narrowed with the query parameters processId and status and limited with limit (1 to 200, 50 when left
-// out); GET /{runId} shows one with its steps, and GET /{runId}/steps/{stepId}/stdout and .../stderr show what a step
-// printed; each answers 404 for something that is not there
+// the process runs under /api/process-runs
 export class ProcessRunsResource extends ApiResource {
 
     // =================================================================================================================
@@ -108,6 +117,12 @@ export class ProcessRunsResource extends ApiResource {
                 this.showExecution(request, response).catch(next);
             },
         );
+        router.get(
+            "/:runId/steps/:stepId/outputs",
+            (request: express.Request, response: express.Response, next: express.NextFunction) => {
+                this.showOutputs(request, response).catch(next);
+            },
+        );
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -129,7 +144,7 @@ export class ProcessRunsResource extends ApiResource {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // finds the recorded stdout and stderr file paths for a step of a run in the caller's transaction; null when unknown
+    // finds the recorded stdout and stderr file paths for a step of a run in the caller's transaction
     public async findStepOutputPaths(
         entityManager: EntityManager,
         runId: string,
@@ -181,7 +196,7 @@ export class ProcessRunsResource extends ApiResource {
     // -----------------------------------------------------------------------------------------------------------------
     // the fields of a process run that the list of runs shows
     private summarize(run: ProcessRun): ProcessRunSummaryResponse {
-        return {
+        const result: ProcessRunSummaryResponse = {
             runId: run.runId,
             processId: run.processId,
             processName: run.processName,
@@ -193,6 +208,8 @@ export class ProcessRunsResource extends ApiResource {
             errorMessage: run.errorMessage,
             labels: run.labels,
         };
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -215,7 +232,9 @@ export class ProcessRunsResource extends ApiResource {
     // -----------------------------------------------------------------------------------------------------------------
     // the fields of a step run that the api shows
     private describeStep(stepRun: StepRun): StepRunResponse {
-        return {
+        const hasOutputs: boolean = Object.keys(stepRun.outputs).length > 0;
+        const hasSummary: boolean = stepRun.summaryMarkdown !== null && stepRun.summaryMarkdown !== "";
+        const result: StepRunResponse = {
             stepId: stepRun.stepId,
             stepIndex: stepRun.stepIndex,
             stepName: stepRun.stepName,
@@ -228,11 +247,21 @@ export class ProcessRunsResource extends ApiResource {
             endedAt: stepRun.endedAt?.toISOString() ?? null,
             errorMessage: stepRun.errorMessage,
         };
+
+        if (hasOutputs) {
+            result.outputs = { ...stepRun.outputs };
+        }
+
+        if (hasSummary && stepRun.summaryMarkdown !== null) {
+            result.summaryMarkdown = stepRun.summaryMarkdown;
+            result.summaryHtml = stepSummaryMarkdownModule.renderStepSummaryMarkdownHtml(stepRun.summaryMarkdown);
+        }
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // GET /{runId}/steps/{stepId}/stdout and /stderr: what the step printed, as plain text, or 404 when the run or step
-    // is unknown or the output is gone. The file is the one the step run recorded, never a path from the request.
+    // GET /{runId}/steps/{stepId}/stdout and /stderr: what the step printed, as plain text
     private async showOutput(
         request: express.Request,
         response: express.Response,
@@ -269,8 +298,7 @@ export class ProcessRunsResource extends ApiResource {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // GET /{runId}/steps/{stepId}/execution: the secret-masked command, environment variables, and files recorded for a
-    // step run, or 404 when the run/step is unknown or predates execution recording
+    // GET /{runId}/steps/{stepId}/execution: the secret-masked command, environment variables, and files recorded
     private async showExecution(
         request: express.Request,
         response: express.Response,
@@ -294,6 +322,47 @@ export class ProcessRunsResource extends ApiResource {
             else {
                 response.status(200).json(execution);
             }
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // GET /{runId}/steps/{stepId}/outputs: captured STEP_OUTPUT dictionary and rendered XSS-safe STEP_SUMMARY HTML
+    private async showOutputs(
+        request: express.Request,
+        response: express.Response,
+    ): Promise<void> {
+        const runId: string = String(request.params.runId);
+        const stepId: string = String(request.params.stepId);
+        const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);
+        const body: StepOutputsResponse | null = await requestEntityManager.transactional(
+            async (entityManager: EntityManager): Promise<StepOutputsResponse | null> => {
+                let found: StepOutputsResponse | null = null;
+                const steps: StepRun[] = await StepRun.listByRun(entityManager, runId);
+                const stepRun: StepRun | undefined = steps.find((item) => item.stepId === stepId);
+
+                if (stepRun !== undefined) {
+                    let summaryHtml: string | null = null;
+
+                    if (stepRun.summaryMarkdown !== null && stepRun.summaryMarkdown !== "") {
+                        summaryHtml = stepSummaryMarkdownModule.renderStepSummaryMarkdownHtml(stepRun.summaryMarkdown);
+                    }
+
+                    found = {
+                        outputs: { ...stepRun.outputs },
+                        summaryMarkdown: stepRun.summaryMarkdown,
+                        summaryHtml,
+                    };
+                }
+
+                return found;
+            },
+        );
+
+        if (body === null) {
+            ApiResource.notFound(response);
+        }
+        else {
+            response.status(200).json(body);
         }
     }
 }

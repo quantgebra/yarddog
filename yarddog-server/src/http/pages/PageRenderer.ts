@@ -53,6 +53,7 @@ type ShellModel = {
     isAdminSshCurrent: boolean;
     isAdminAuthCurrent: boolean;
     isAdminCredentialsCurrent: boolean;
+    isAdminWorkerTokensCurrent: boolean;
     content: string;
 };
 
@@ -110,6 +111,11 @@ export class PageRenderer {
             section: "targets",
             href: "/targets",
             label: "Targets",
+        },
+        {
+            section: "workers",
+            href: "/workers",
+            label: "Workers",
         },
         {
             section: "processes",
@@ -235,6 +241,7 @@ export class PageRenderer {
             isAdminSshCurrent: head.section === "admin-ssh",
             isAdminAuthCurrent: head.section === "admin-auth",
             isAdminCredentialsCurrent: head.section === "admin-credentials",
+            isAdminWorkerTokensCurrent: head.section === "admin-worker-tokens",
             content,
         };
 

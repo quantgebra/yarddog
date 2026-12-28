@@ -1,6 +1,6 @@
 import * as z from "zod";
-import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
-import * as readJsonFileModule from "@quantgebra/yarddog-config/utils/readJsonFile.ts";
+import { ConfigError } from "@quantgebra/workdog-config/core/config-error.js";
+import * as readJsonFileModule from "@quantgebra/workdog-config/core/read-json-file.js";
 
 // =====================================================================================================================
 // one stage of a pipeline as written in a pipeline file: the name of the stage, and the names of the stages that a

@@ -1,12 +1,19 @@
 import * as fs from "node:fs/promises";
-import type { ConfigFiles, ConfigFileKind } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
+import type { ConfigFileKind, ConfigFiles } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
 import type { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import { JsonStrings } from "@quantgebra/yarddog-config-tool/JsonStrings.ts";
 import type { JsonStringPlace } from "@quantgebra/yarddog-config-tool/JsonStrings.ts";
 
 // =====================================================================================================================
 // the kinds of thing that other config files refer to by name, and so that can be renamed with their references
-export type RenamableKind = "target" | "package-repository" | "process" | "environment" | "pipeline";
+export type RenamableKind =
+    | "target"
+    | "package-repository"
+    | "action-repository"
+    | "action"
+    | "process"
+    | "environment"
+    | "pipeline";
 
 // =====================================================================================================================
 // one change to a file: the string value at start, up to end, is replaced
@@ -16,22 +23,29 @@ type Edit = {
 };
 
 // =====================================================================================================================
-// renames a target, a package repository, a process, an environment or a pipeline and every reference to it, in one
-// go. Config files refer to these by name: an environment lists targets, and a project names a package repository,
-// processes, environments (one for each stage of its pipeline) and a pipeline. Renaming one by hand means finding
-// every place that uses the old name. The files are edited in place, string by string, so that nothing else in them
-// changes.
+// renames a target, package repository, action repository, local action, process, environment or pipeline and every
+// reference to it, in one go. The files are edited in place, string by string, so that nothing else in them changes.
 export class Renamer {
 
     // =================================================================================================================
     // CLASS
     // =================================================================================================================
+
     // -----------------------------------------------------------------------------------------------------------------
     // whether a kind is one that can be renamed
     public static isRenamableKind(kind: string): kind is RenamableKind {
-        const kinds: string[] = ["target", "package-repository", "process", "environment", "pipeline"];
+        const kinds: string[] = [
+            "target",
+            "package-repository",
+            "action-repository",
+            "action",
+            "process",
+            "environment",
+            "pipeline",
+        ];
+        const result: boolean = kinds.includes(kind);
 
-        return kinds.includes(kind);
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -53,13 +67,15 @@ export class Renamer {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the kind of configuration file that refers by name to things of a kind: the environments list targets, and the
-    // projects name a package repository, processes, environments and a pipeline
+    // the kind of configuration file that refers by name to things of a kind
     private static referringKind(kind: RenamableKind): ConfigFileKind {
         let result: ConfigFileKind = "project";
 
         if (kind === "target") {
             result = "environment";
+        }
+        else if (kind === "action-repository" || kind === "action") {
+            result = "process";
         }
 
         return result;
@@ -76,6 +92,12 @@ export class Renamer {
         }
         else if (kind === "package-repository") {
             result = [["packages", "*", "packageRepository"]];
+        }
+        else if (kind === "action-repository") {
+            result = [["steps", 0, "instance", "repository"]];
+        }
+        else if (kind === "action") {
+            result = [["steps", 0, "instance", "action"]];
         }
         else if (kind === "process") {
             result = [["processes", "*"]];
@@ -95,7 +117,7 @@ export class Renamer {
     private static doesFit(path: (string | number)[], pattern: (string | number)[]): boolean {
         let result: boolean = path.length === pattern.length;
 
-        for (let index = 0; result && index < pattern.length; index++) {
+        for (let index: number = 0; result && index < pattern.length; index++) {
             const wantedStep: string | number | undefined = pattern[index];
             const actualStep: string | number | undefined = path[index];
 
@@ -114,20 +136,51 @@ export class Renamer {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the strings in a file's text that are the top-level "name" (when name is true) or a reference to the kind
+    // checks whether stepIndex in a parsed process JSON document invokes a local action (no "repository" key on
+    // step.instance)
+    private static isLocalActionStepAt(parsedDocument: unknown, stepIndex: number): boolean {
+        let result: boolean = false;
+
+        if (isPlainRecord(parsedDocument) && Array.isArray(parsedDocument.steps)) {
+            const stepEntry: unknown = parsedDocument.steps[stepIndex];
+
+            if (isPlainRecord(stepEntry) && isPlainRecord(stepEntry.instance)) {
+                result = !("repository" in stepEntry.instance);
+            }
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // the strings in a file's text that are the top-level "name" (when isForName is true) or a reference to the kind
     private static placesIn(kind: RenamableKind, text: string, isForName: boolean): JsonStringPlace[] {
-        return JsonStrings.find(text).filter((place) => {
-            let result: boolean;
+        const allPlaces: JsonStringPlace[] = JsonStrings.find(text);
+        let parsedDocument: unknown = null;
+
+        if (!isForName && kind === "action") {
+            parsedDocument = JSON.parse(text);
+        }
+
+        const result: JsonStringPlace[] = allPlaces.filter((place) => {
+            let isMatch: boolean;
 
             if (isForName) {
-                result = place.path.length === 1 && place.path[0] === "name";
+                isMatch = place.path.length === 1 && place.path[0] === "name";
             }
             else {
-                result = Renamer.referencePaths(kind).some((pattern) => Renamer.doesFit(place.path, pattern));
+                isMatch = Renamer.referencePaths(kind).some((pattern) => Renamer.doesFit(place.path, pattern));
+
+                if (isMatch && kind === "action") {
+                    const stepIndex: string | number | undefined = place.path[1];
+                    isMatch = typeof stepIndex === "number" && Renamer.isLocalActionStepAt(parsedDocument, stepIndex);
+                }
             }
 
-            return result;
+            return isMatch;
         });
+
+        return result;
     }
 
     // =================================================================================================================
@@ -193,6 +246,16 @@ export class Renamer {
             await fs.writeFile(file, text);
         }
 
-        return [...changes.keys()];
+        const result: string[] = [...changes.keys()];
+
+        return result;
     }
+}
+
+// =====================================================================================================================
+// narrows an unknown parsed JSON value to a non-array plain object record
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+    const result: boolean = typeof value === "object" && value !== null && !Array.isArray(value);
+
+    return result;
 }

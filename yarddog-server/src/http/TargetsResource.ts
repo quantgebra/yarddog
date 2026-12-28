@@ -1,7 +1,7 @@
 import type * as express from "express";
 import type { ConfigSource } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
 import { ApiResource } from "@quantgebra/yarddog-server/http/ApiResource.ts";
-import type { Target } from "@quantgebra/yarddog-config/automation/config/Target.ts";
+import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 
 // =====================================================================================================================
 // what the api says about one target. It names the fields on purpose: nothing about how to reach the machine, such as

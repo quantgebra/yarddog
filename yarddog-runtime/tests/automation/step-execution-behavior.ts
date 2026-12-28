@@ -3,14 +3,14 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
-import { SshTarget } from "@quantgebra/yarddog-config/automation/config/SshTarget.ts";
-import type { ResolvedVariables } from "@quantgebra/yarddog-config/automation/config/Variables.ts";
-import { StepExecution } from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
+import { Command } from "@quantgebra/workdog-config/core/command.js";
+import type { ResolvedVariables } from "@quantgebra/workdog-config/core/variables.js";
+import { SshTarget } from "@quantgebra/workdog-config/targets/ssh-target.js";
+import { StepExecution } from "@quantgebra/workdog-runtime/automation/step-execution.js";
 import type {
     StepExecutionJsonType,
     StepVariableEntryJsonType,
-} from "@quantgebra/yarddog-runtime/automation/StepExecution.ts";
+} from "@quantgebra/workdog-runtime/automation/step-execution.js";
 
 test("records SSH step command, environment variables, uploaded files, and masks all secrets", async () => {
     const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "yarddog-step-execution-"));
@@ -87,11 +87,11 @@ test("records SSH step command, environment variables, uploaded files, and masks
         assert.notEqual(loaded, null);
         assert.equal(loaded?.destination, "ssh yarddog-deployer@192.168.2.191");
         assert.equal(loaded?.workingDirectory, "yarddog-work/2026-12-23t22-30-00-000z-a1b2c3d4");
-        assert.equal(loaded?.commandLine, "bash '.yarddog/scripts/prepare-host.sh'");
+        assert.equal(loaded?.commandLine, "bash '.workdog/scripts/prepare-host.sh'");
         assert.match(loaded?.shellPreview ?? "", /export BEARPOND_UID='10003'/);
         assert.match(loaded?.shellPreview ?? "", /export DEPLOYMENT_PASSWORD='\*\*\*'/);
         assert.match(loaded?.shellPreview ?? "", /export SHORT_SECRET='\*\*\*'/);
-        assert.match(loaded?.shellPreview ?? "", /bash '\.yarddog\/scripts\/prepare-host\.sh'/);
+        assert.match(loaded?.shellPreview ?? "", /bash '\.workdog\/scripts\/prepare-host\.sh'/);
 
         const byName: Map<string, StepVariableEntryJsonType> = new Map(
             (loaded?.variables ?? []).map((entry) => [entry.name, entry]),
@@ -123,7 +123,7 @@ test("records SSH step command, environment variables, uploaded files, and masks
         });
 
         assert.equal(loaded?.files.length, 2);
-        assert.equal(loaded?.files[0]?.remotePath, ".yarddog/scripts/prepare-host.sh");
+        assert.equal(loaded?.files[0]?.remotePath, ".workdog/scripts/prepare-host.sh");
         assert.match(loaded?.files[0]?.content ?? "", /checking \$BEARPOND_DATA_DIR/);
         assert.equal(loaded?.files[1]?.remotePath, "compose.yaml");
         assert.match(loaded?.files[1]?.content ?? "", /BEARPOND_UID/);

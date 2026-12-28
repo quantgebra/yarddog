@@ -1,13 +1,13 @@
-import { ConfigSources } from "@quantgebra/yarddog-config/utils/ConfigSources.ts";
-import * as checkIdentitiesModule from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
+import * as checkIdentitiesModule from "@quantgebra/workdog-config/core/check-identities.js";
 import type {
     IdentifiedEntry,
     IdentifiedItem,
     IdentityPartition,
-} from "@quantgebra/yarddog-config/utils/checkIdentities.ts";
-import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
-import * as inspectBrokenFileModule from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
-import type { BrokenFileSummary } from "@quantgebra/yarddog-config/utils/inspectBrokenFile.ts";
+} from "@quantgebra/workdog-config/core/check-identities.js";
+import { ConfigError } from "@quantgebra/workdog-config/core/config-error.js";
+import { ConfigSources } from "@quantgebra/workdog-config/core/config-sources.js";
+import * as inspectBrokenFileModule from "@quantgebra/workdog-config/core/inspect-broken-file.js";
+import type { BrokenFileSummary } from "@quantgebra/workdog-config/core/inspect-broken-file.js";
 import { Pipeline } from "@quantgebra/yarddog-config/deploy/config/Pipeline.ts";
 
 // =====================================================================================================================

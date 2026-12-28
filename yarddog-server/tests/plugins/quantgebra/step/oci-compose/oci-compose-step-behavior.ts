@@ -5,9 +5,11 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as url from "node:url";
-import type { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
-import type { BasicCredentials, CredentialSource } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
-import type { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
+import type { ActionReference, ResolvedActionBundle } from "@quantgebra/workdog-config/actions/action-reference.js";
+import type { Step } from "@quantgebra/workdog-config/automation/step.js";
+import type { Command } from "@quantgebra/workdog-config/core/command.js";
+import type { BasicCredentials, CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
+import { StepLogWriter } from "@quantgebra/workdog-runtime/core/step-log-writer.js";
 import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
 import {
     OciPackageRepository,
@@ -15,7 +17,6 @@ import {
 import {
     OciComposeStepPlugin,
 } from "@quantgebra/yarddog-plugins/quantgebra/step/oci-compose/OciComposeStepPlugin.ts";
-import { StepLogWriter } from "@quantgebra/yarddog-runtime/automation/StepLogWriter.ts";
 import * as runStepCommandLocallyModule from "@quantgebra/yarddog-server/tests/support/RunStepCommandLocally.ts";
 
 const REGISTRY_URL: string = "https://registry.example.com:5443";
@@ -97,6 +98,12 @@ class PackagesRelease implements ReleaseSubject {
     // =================================================================================================================
     // version label of the release
     public readonly version: string = "R-1";
+    // credential source for AutomationSubject
+    public readonly credentialSource: CredentialSource | null = null;
+    // subject variables for AutomationSubject
+    public readonly subjectVariables: Readonly<Record<string, string>> = {};
+    // prior step outputs for AutomationSubject
+    public readonly priorOutputs: Readonly<Record<string, string>> = {};
     // packages of the release
     private readonly packages: ReleasePackage[];
 
@@ -114,6 +121,11 @@ class PackagesRelease implements ReleaseSubject {
         }
 
         return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    public resolveAction(reference: ActionReference): ResolvedActionBundle {
+        throw new Error(`unexpected action reference ${reference.kind}`);
     }
 }
 

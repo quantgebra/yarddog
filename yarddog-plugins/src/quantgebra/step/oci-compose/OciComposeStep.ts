@@ -1,10 +1,10 @@
 import * as path from "node:path";
 import * as url from "node:url";
-import { Command } from "@quantgebra/yarddog-config/automation/config/Command.ts";
-import type { CommandUpload } from "@quantgebra/yarddog-config/automation/config/Command.ts";
-import type { BasicCredentials } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
-import { Step } from "@quantgebra/yarddog-config/automation/config/Step.ts";
-import type { StepOwner } from "@quantgebra/yarddog-config/automation/config/Step.ts";
+import { Step } from "@quantgebra/workdog-config/automation/step.js";
+import type { StepOwner } from "@quantgebra/workdog-config/automation/step.js";
+import { Command } from "@quantgebra/workdog-config/core/command.js";
+import type { CommandUpload } from "@quantgebra/workdog-config/core/command.js";
+import type { BasicCredentials } from "@quantgebra/workdog-config/core/credential-source.js";
 import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
 import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
 import {

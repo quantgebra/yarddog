@@ -13,10 +13,10 @@ import { ConfigRepositoryChangeJsonSchema } from "@quantgebra/yarddog-server/con
 import type {
     ConfigRepositoryRecord,
     GitCredentialKind,
-} from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
-import type { HostReport } from "@quantgebra/yarddog-runtime/ssh/SshHosts.ts";
-import type { WorkItemRecord } from "@quantgebra/yarddog-runtime/work/WorkItemRecord.ts";
-import { SshError } from "@quantgebra/yarddog-runtime/ssh/SshError.ts";
+} from "@quantgebra/workdog-runtime/records/config-repository-record.js";
+import type { WorkItemRecord } from "@quantgebra/workdog-runtime/records/work-item-record.js";
+import { SshError } from "@quantgebra/workdog-runtime/ssh/ssh-error.js";
+import type { HostReport } from "@quantgebra/workdog-runtime/ssh/ssh-hosts.js";
 import type { SshService } from "@quantgebra/yarddog-server/ssh/SshService.ts";
 import type { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
 import * as actorsModule from "@quantgebra/yarddog-server/http/auth/Actors.ts";

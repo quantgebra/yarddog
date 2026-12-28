@@ -1,28 +1,29 @@
-import { AutomationContext } from "@quantgebra/yarddog-config/automation/config/AutomationContext.ts";
+import type { AutomationContext } from "@quantgebra/workdog-config/automation/automation-context.js";
+import type { StepPluginRegistry } from "@quantgebra/workdog-config/automation/step-plugin.js";
+import { PluginRegistry } from "@quantgebra/workdog-config/core/plugin-registry.js";
+import { Configuration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
 import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
 import type {
     PackageRepositoryPluginRegistry,
 } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
-import { PluginRegistry } from "@quantgebra/yarddog-config/plugins/PluginRegistry.ts";
-import { StepPlugin } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
-import type { StepPluginRegistry } from "@quantgebra/yarddog-config/automation/config/StepPlugin.ts";
-import { TargetTypes } from "@quantgebra/yarddog-config/automation/config/TargetTypes.ts";
 
 // =====================================================================================================================
-// the plugins of every kind found under a plugins directory, each kind in a registry of its own, for tests that read
-// configuration without starting a server. TSubject is what the steps are run for: a release, in tests of the server.
+// the plugins of every kind found under a plugins directory alongside WorkDog's built-in step plugins and target types
 export class ShippedPlugins<TSubject = unknown> {
 
     // =================================================================================================================
     // CLASS
     // =================================================================================================================
+
     // -----------------------------------------------------------------------------------------------------------------
     public static async load<TSubject = unknown>(pluginsDirectory: string): Promise<ShippedPlugins<TSubject>> {
-        const steps: StepPluginRegistry<TSubject> = await PluginRegistry.load(pluginsDirectory, "step", StepPlugin);
+        const context: AutomationContext<TSubject> =
+            await Configuration.loadAutomationContext<TSubject>(pluginsDirectory);
         const packageRepositoryPlugins: PackageRepositoryPluginRegistry =
             await PluginRegistry.load(pluginsDirectory, "package-repository", PackageRepositoryPlugin);
+        const result: ShippedPlugins<TSubject> = new ShippedPlugins<TSubject>(context, packageRepositoryPlugins);
 
-        return new ShippedPlugins<TSubject>(steps, packageRepositoryPlugins);
+        return result;
     }
 
     // =================================================================================================================
@@ -37,11 +38,11 @@ export class ShippedPlugins<TSubject = unknown> {
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(
-        steps: StepPluginRegistry<TSubject>,
+        automationContext: AutomationContext<TSubject>,
         packageRepositoryPlugins: PackageRepositoryPluginRegistry,
     ) {
-        this.steps = steps;
+        this.steps = automationContext.stepPluginRegistry;
         this.packageRepositoryPlugins = packageRepositoryPlugins;
-        this.automationContext = new AutomationContext(steps, TargetTypes.builtIn());
+        this.automationContext = automationContext;
     }
 }

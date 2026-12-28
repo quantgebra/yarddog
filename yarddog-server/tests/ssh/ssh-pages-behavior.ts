@@ -5,7 +5,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import * as authServersModule from "@quantgebra/yarddog-server/tests/support/AuthServers.ts";
 import type { AuthenticatedServer } from "@quantgebra/yarddog-server/tests/support/AuthServers.ts";
-import * as runProcessModule from "@quantgebra/yarddog-runtime/ssh/RunProcess.ts";
+import * as runProcessModule from "@quantgebra/workdog-runtime/core/run-process.js";
 import { TestBrowser } from "@quantgebra/yarddog-server/tests/support/TestBrowser.ts";
 import type { Answer } from "@quantgebra/yarddog-server/tests/support/TestBrowser.ts";
 
@@ -191,7 +191,7 @@ async function keysAreMadeAndDeletedFromThePage(world: World): Promise<void> {
 
     assert.equal(madeAnswer.status, 200);
     assert.match(madeAnswer.text, /The key &quot;payroll&quot; was made/);
-    assert.match(madeAnswer.text, /ssh-ed25519 [A-Za-z0-9+/=]+ yarddog:payroll made by root/);
+    assert.match(madeAnswer.text, /ssh-ed25519 [A-Za-z0-9+/=]+ workdog:payroll made by root/);
 
     const storedKeyText: string = await fs.readFile(path.join(world.sshDirectory, "keys", "payroll"), "utf8");
     const body: string = storedKeyText.split("\n")[1] ?? "";

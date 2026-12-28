@@ -3,9 +3,9 @@ import * as assert from "node:assert/strict";
 import * as crypto from "node:crypto";
 import type { EntityManager } from "@mikro-orm/core";
 import { MemoryDatabase } from "@quantgebra/yarddog-runtime/tests/support/MemoryDatabase.ts";
-import { Worker } from "@quantgebra/yarddog-runtime/work/Worker.ts";
-import type { WorkItemHandler } from "@quantgebra/yarddog-runtime/work/WorkItemHandler.ts";
-import { WorkItemRecord } from "@quantgebra/yarddog-runtime/work/WorkItemRecord.ts";
+import { WorkItemRecord } from "@quantgebra/workdog-runtime/records/work-item-record.js";
+import type { WorkItemHandler } from "@quantgebra/workdog-runtime/work/work-item-handler.js";
+import { Worker } from "@quantgebra/workdog-runtime/work/worker.js";
 
 // =====================================================================================================================
 // a kind of work for the tests: it waits a moment, notes when it ran and with what payload, and fails when the payload

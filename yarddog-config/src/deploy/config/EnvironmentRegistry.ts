@@ -1,5 +1,5 @@
-import { ConfigSources } from "@quantgebra/yarddog-config/utils/ConfigSources.ts";
-import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
+import { ConfigError } from "@quantgebra/workdog-config/core/config-error.js";
+import { ConfigSources } from "@quantgebra/workdog-config/core/config-sources.js";
 import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
 
 // =====================================================================================================================

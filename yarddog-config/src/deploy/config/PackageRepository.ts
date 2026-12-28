@@ -1,6 +1,6 @@
 import * as z from "zod";
-import { ConfigError } from "@quantgebra/yarddog-config/ConfigError.ts";
-import type { CredentialSource } from "@quantgebra/yarddog-config/automation/config/CredentialSource.ts";
+import { ConfigError } from "@quantgebra/workdog-config/core/config-error.js";
+import type { CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
 // =====================================================================================================================
 // one package repository as written in a file under package-repositories/: its id, its name, the package repository
 // plugin and that plugin's own configuration. Projects refer to a package repository by its name.

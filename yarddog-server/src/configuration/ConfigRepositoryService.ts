@@ -3,21 +3,22 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import type { EntityManager } from "@mikro-orm/core";
 import * as z from "zod";
-import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
-import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import type { ConfigRepositorySync } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositorySync.ts";
-import { ConfigRepositoryError } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryError.ts";
-import { ConfigRepositoryRecord } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
+import type { ConfigRepositorySync } from "@quantgebra/workdog-runtime/git/config-repository-sync.js";
+import { GitClient } from "@quantgebra/workdog-runtime/git/git-client.js";
+import type { GitCheckout, GitSettings, GitSupport } from "@quantgebra/workdog-runtime/git/git-support.js";
+import { ConfigRepositoryBuilder } from "@quantgebra/workdog-runtime/records/config-repository-builder.js";
+import { ConfigRepositoryRecord } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
 import type {
     ConfigRepositoryState,
     ConfigRepositoryType,
     GitCredentialKind,
-} from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryRecord.ts";
-import { ConfigRepositoryBuilder } from "@quantgebra/yarddog-runtime/configuration/ConfigRepositoryBuilder.ts";
-import { GitClient } from "@quantgebra/yarddog-runtime/configuration/GitClient.ts";
-import type { GitCheckout, GitSettings, GitSupport } from "@quantgebra/yarddog-runtime/configuration/GitSupport.ts";
-import type { HostEndpoint, HostReport } from "@quantgebra/yarddog-runtime/ssh/SshHosts.ts";
-import { WorkItemRecord } from "@quantgebra/yarddog-runtime/work/WorkItemRecord.ts";
+} from "@quantgebra/workdog-runtime/records/config-repository-record.js";
+import { WorkItemRecord } from "@quantgebra/workdog-runtime/records/work-item-record.js";
+import type { HostEndpoint, HostReport } from "@quantgebra/workdog-runtime/ssh/ssh-hosts.js";
+import type { ConfigFileKind } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
+import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
+import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
+import { ConfigRepositoryError } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryError.ts";
 import type { SshService } from "@quantgebra/yarddog-server/ssh/SshService.ts";
 
 // =====================================================================================================================
@@ -118,7 +119,7 @@ export class ConfigRepositoryService {
     // INSTANCE
     // =================================================================================================================
     // reads the configuration again from the definitions
-    private readonly configRepositorySync: ConfigRepositorySync;
+    private readonly configRepositorySync: ConfigRepositorySync<ConfigFileKind, ConfigurationReport>;
     // fetches git repositories, null when the server has no folder to keep them in
     private readonly gitSupport: GitSupport | null;
     // the keys and the trusted machines, null when the server has no ssh directory
@@ -126,7 +127,7 @@ export class ConfigRepositoryService {
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(
-        configRepositorySync: ConfigRepositorySync,
+        configRepositorySync: ConfigRepositorySync<ConfigFileKind, ConfigurationReport>,
         gitSupport: GitSupport | null,
         sshService: SshService | null,
     ) {
