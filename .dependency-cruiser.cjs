@@ -24,9 +24,9 @@ module.exports = {
     {
       name: 'authorization-is-self-contained',
       severity: 'error',
-      comment: "Who may do what is the vocabulary of the runtime; it imports nothing from deploy.",
+      comment: "Who may do what is the vocabulary of the runtime; it imports nothing from records or deploy.",
       from: { path: '^yarddog-runtime/src/authorization' },
-      to: { path: '^yarddog-runtime/src/deploy' }
+      to: { path: '^yarddog-runtime/src/(records|deploy)' }
     },
     {
       name: 'plugins-depend-only-on-config',
@@ -61,10 +61,10 @@ module.exports = {
     {
       name: 'only-server-http-imports-skills',
       severity: 'error',
-      comment: "Only yarddog-server's HTTP layer imports yarddog-skills to distribute /api/skills and /llm-tools.",
+      comment: "Only yarddog-server's HTTP adapter layers import yarddog-skills to distribute skills and /llm-tools.",
       from: {
         path: '^yarddog-(config|plugins|config-tool|runtime|server)/src',
-        pathNot: '^yarddog-server/src/http/'
+        pathNot: '^yarddog-server/src/(api|mcp|ui|pages|http)/'
       },
       to: { path: '^yarddog-skills/' }
     },
@@ -79,22 +79,22 @@ module.exports = {
       name: 'http-is-a-leaf-of-the-server',
       severity: 'error',
       comment:
-        "yarddog-server/http turns http requests into calls on the deploy server and is started by " +
-        "yarddog-server/src/Main.ts, so the rest of the server and the whole runtime never import it. The auth " +
-        "tool (AuthToolMain.ts), the other program, reads where the server listens to show links at it.",
+        "yarddog-server's HTTP adapter layers (api, mcp, ui, pages, http) turn HTTP requests into calls on the " +
+        "deploy server and are started by Main.ts, so lower server layers and the runtime never import them. " +
+        "AuthToolMain.ts reads HttpServerConfig to show links at the server.",
       from: {
         path: '^yarddog-(runtime/src|server/src)',
-        pathNot: '^yarddog-server/src/(http/|Main\\.ts|AuthToolMain\\.ts)'
+        pathNot: '^yarddog-server/src/(api/|mcp/|ui/|pages/|http/|Main\\.ts|AuthToolMain\\.ts)'
       },
-      to: { path: '^yarddog-server/src/http' }
+      to: { path: '^yarddog-server/src/(api|mcp|ui|pages|http)' }
     },
     {
       name: 'only-http-imports-the-web-framework',
       severity: 'error',
       comment:
-        "The web framework and BarnOwl/WorkDog HTTP gates stay inside yarddog-server/src/http, so no other code " +
-        "depends on how requests are served.",
-      from: { pathNot: '^yarddog-server/src/http' },
+        "The web framework and BarnOwl/WorkDog HTTP gates stay inside yarddog-server's HTTP adapter layers, so no " +
+        "other code depends on how requests are served.",
+      from: { pathNot: '^yarddog-server/src/(api|mcp|ui|pages|http)' },
       to: { path: 'node_modules/(\\.pnpm/)?(express|@quantgebra[+/]barnowl-http|@quantgebra[+/]workdog-http)' }
     },
     {
@@ -178,22 +178,22 @@ module.exports = {
       name: 'login-methods-are-independent',
       comment: 'Local authentication, OIDC and api keys are separate ways of getting in; none may use another.',
       severity: 'error',
-      from: { path: '^yarddog-server/src/(http/)?auth/local/' },
-      to: { path: '^yarddog-server/src/(http/)?auth/(oidc|apikey)/' }
+      from: { path: '^yarddog-server/src/pages/auth/InvitePage\\.ts$' },
+      to: { path: '^yarddog-server/src/pages/auth/(OidcRedirects|ApiKeysPage)\\.ts$' }
     },
     {
       name: 'login-methods-are-independent-the-other-way',
       comment: 'Local authentication, OIDC and api keys are separate ways of getting in; none may use another.',
       severity: 'error',
-      from: { path: '^yarddog-server/src/(http/)?auth/oidc/' },
-      to: { path: '^yarddog-server/src/(http/)?auth/(local|apikey)/' }
+      from: { path: '^yarddog-server/src/pages/auth/OidcRedirects\\.ts$' },
+      to: { path: '^yarddog-server/src/pages/auth/(InvitePage|ApiKeysPage)\\.ts$' }
     },
     {
       name: 'login-methods-are-independent-a-third-way',
       comment: 'Local authentication, OIDC and api keys are separate ways of getting in; none may use another.',
       severity: 'error',
-      from: { path: '^yarddog-server/src/(http/)?auth/apikey/' },
-      to: { path: '^yarddog-server/src/(http/)?auth/(local|oidc)/' }
+      from: { path: '^yarddog-server/src/pages/auth/ApiKeysPage\\.ts$' },
+      to: { path: '^yarddog-server/src/pages/auth/(InvitePage|OidcRedirects)\\.ts$' }
     },
     {
       name: 'no-circular',

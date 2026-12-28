@@ -1,7 +1,7 @@
-import type { Command } from "@quantgebra/workdog-config/core/command.js";
+import type { Command } from "@quantgebra/workdog-config/execution/command.js";
 import { Target } from "@quantgebra/workdog-config/targets/target.js";
 import type { TargetJsonType } from "@quantgebra/workdog-config/targets/target.js";
-import type { TargetExecutor, TargetRunOptions } from "@quantgebra/workdog-runtime/core/target-executor.js";
+import type { TargetExecutor, TargetRunOptions } from "@quantgebra/workdog-runtime/workers/target-executor.js";
 import { TargetExecutors } from "@quantgebra/workdog-runtime/workers/target-executors.js";
 
 // =====================================================================================================================

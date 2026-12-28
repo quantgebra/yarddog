@@ -1,7 +1,7 @@
 import * as z from "zod";
-import type { AuthorizationTarget } from "@quantgebra/yarddog-runtime/authorization/AuthorizationTarget.ts";
-import { PermissionSchema } from "@quantgebra/yarddog-runtime/authorization/Permission.ts";
-import type { Permission, SubjectKind } from "@quantgebra/yarddog-runtime/authorization/Permission.ts";
+import type { AuthorizationTarget } from "./AuthorizationTarget.js";
+import { PermissionSchema } from "./Permission.js";
+import type { Permission, SubjectKind } from "./Permission.js";
 
 // =====================================================================================================================
 // one thing a person is allowed to do, optionally only for one subject: the permission says which kinds of subject it

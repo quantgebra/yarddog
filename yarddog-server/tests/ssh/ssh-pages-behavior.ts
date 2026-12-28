@@ -5,7 +5,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import * as authServersModule from "@quantgebra/yarddog-server/tests/support/AuthServers.ts";
 import type { AuthenticatedServer } from "@quantgebra/yarddog-server/tests/support/AuthServers.ts";
-import * as runProcessModule from "@quantgebra/workdog-runtime/core/run-process.js";
+import * as runProcessModule from "@quantgebra/workdog-runtime/utils/run-process.js";
 import { TestBrowser } from "@quantgebra/yarddog-server/tests/support/TestBrowser.ts";
 import type { Answer } from "@quantgebra/yarddog-server/tests/support/TestBrowser.ts";
 

@@ -1,6 +1,6 @@
 import type { SubjectKind } from "@quantgebra/yarddog-runtime/authorization/Permission.ts";
-import type { SubjectChoice, SubjectDirectory } from "@quantgebra/yarddog-server/permissions/SubjectDirectory.ts";
-import type { LiveConfiguration } from "@quantgebra/yarddog-server/LiveConfiguration.ts";
+import type { SubjectChoice, SubjectDirectory } from "../permissions/SubjectDirectory.js";
+import type { LiveConfiguration } from "./LiveConfiguration.js";
 
 // =====================================================================================================================
 // the projects and environments of the configuration in use, as the subjects that grants are limited to

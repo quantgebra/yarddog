@@ -2,7 +2,7 @@ import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
 import * as url from "node:url";
-import { PluginRegistry } from "@quantgebra/workdog-config/core/plugin-registry.js";
+import { PluginRegistry } from "@quantgebra/workdog-config/loading/plugin-registry.js";
 import { ShippedPlugins } from "../../support/ShippedPlugins.ts";
 import { StepPlugin } from "@quantgebra/workdog-config/automation/step-plugin.js";
 import { ExampleKindPlugin } from "@quantgebra/yarddog-plugins/tests/support/ExampleKindPlugin.ts";

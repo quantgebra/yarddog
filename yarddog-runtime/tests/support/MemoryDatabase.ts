@@ -2,7 +2,7 @@ import * as crypto from "node:crypto";
 import type { EntityManager, MikroORM } from "@mikro-orm/core";
 import { MikroORM as PostgreSqlMikroORM } from "@mikro-orm/postgresql";
 import { MikroORM as SqliteMikroORM } from "@mikro-orm/sqlite";
-import * as runtimeSchemasModule from "@quantgebra/yarddog-runtime/RuntimeSchemas.ts";
+import * as runtimeSchemasModule from "@quantgebra/yarddog-runtime/records/RuntimeSchemas.ts";
 
 const POSTGRES_URL_REGEXP: RegExp = /^postgres(?:ql)?:\/\//i;
 

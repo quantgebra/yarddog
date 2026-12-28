@@ -1,8 +1,8 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
-import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
+import { ConfigRepositories } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
+import { DeployServerConfig } from "@quantgebra/yarddog-server/server/DeployServerConfig.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 
 const repositoryRoot: string = pathsModule.REPOSITORY_ROOT;

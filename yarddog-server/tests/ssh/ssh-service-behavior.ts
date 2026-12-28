@@ -8,7 +8,7 @@ import { SshTarget } from "@quantgebra/workdog-config/targets/ssh-target.js";
 import { Target } from "@quantgebra/workdog-config/targets/target.js";
 import type { TargetJsonType } from "@quantgebra/workdog-config/targets/target.js";
 import { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
-import * as runProcessModule from "@quantgebra/workdog-runtime/core/run-process.js";
+import * as runProcessModule from "@quantgebra/workdog-runtime/utils/run-process.js";
 import { SshDirectory } from "@quantgebra/workdog-runtime/ssh/ssh-directory.js";
 import { SshError } from "@quantgebra/workdog-runtime/ssh/ssh-error.js";
 import { SshHosts } from "@quantgebra/workdog-runtime/ssh/ssh-hosts.js";
@@ -17,7 +17,7 @@ import { SshKeyStore } from "@quantgebra/workdog-runtime/ssh/ssh-key-store.js";
 import type { SshKey } from "@quantgebra/workdog-runtime/ssh/ssh-key-store.js";
 import { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
-import { Database } from "@quantgebra/yarddog-server/Database.ts";
+import { Database } from "@quantgebra/yarddog-server/server/Database.ts";
 import { SshService } from "@quantgebra/yarddog-server/ssh/SshService.ts";
 import type { SshTargetRow } from "@quantgebra/yarddog-server/ssh/SshService.ts";
 

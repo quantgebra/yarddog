@@ -15,11 +15,11 @@ import type {
 } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
 import { WorkItemRecord } from "@quantgebra/workdog-runtime/records/work-item-record.js";
 import type { HostEndpoint, HostReport } from "@quantgebra/workdog-runtime/ssh/ssh-hosts.js";
-import type { ConfigFileKind } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
-import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
+import type { ConfigFileKind } from "@quantgebra/yarddog-config/loading/ConfigDirectory.ts";
+import type { ConfigurationReport } from "@quantgebra/yarddog-config/projects/Configuration.ts";
 import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
-import { ConfigRepositoryError } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryError.ts";
-import type { SshService } from "@quantgebra/yarddog-server/ssh/SshService.ts";
+import { ConfigRepositoryError } from "./ConfigRepositoryError.js";
+import type { SshService } from "../ssh/SshService.js";
 
 // =====================================================================================================================
 // the name of a config repository: letters, digits and . _ - , starting with a letter or a digit, since it is part of

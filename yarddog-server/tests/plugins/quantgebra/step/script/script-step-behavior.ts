@@ -6,7 +6,7 @@ import * as path from "node:path";
 import * as url from "node:url";
 import type { Step, StepOwner } from "@quantgebra/workdog-config/automation/step.js";
 import { ScriptStepPlugin } from "@quantgebra/workdog-plugins/quantgebra/step/script/script-step-plugin.js";
-import { StepLogWriter } from "@quantgebra/workdog-runtime/core/step-log-writer.js";
+import { StepLogWriter } from "@quantgebra/workdog-runtime/logging/step-log-writer.js";
 import * as runStepCommandLocallyModule from "@quantgebra/yarddog-server/tests/support/RunStepCommandLocally.ts";
 
 const projectDirectory: string = path.join(

@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
-import { SecretMasker } from "@quantgebra/workdog-runtime/core/secret-masker.js";
+import { SecretMasker } from "@quantgebra/workdog-runtime/logging/secret-masker.js";
 
 // =====================================================================================================================
 // everything that comes out of a masker for the pieces that go in, including what is held back at the end

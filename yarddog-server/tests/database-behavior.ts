@@ -8,10 +8,10 @@ import { DatabaseSync } from "node:sqlite";
 import type { EntityManager } from "@mikro-orm/core";
 import { LoginSessionRecord } from "@quantgebra/barnowl-auth/LoginSessionRecord.js";
 import { UserRecord } from "@quantgebra/barnowl-auth/UserRecord.js";
-import { ConfigBlobRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigBlobRecord.ts";
-import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
-import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
-import { Database } from "@quantgebra/yarddog-server/Database.ts";
+import { ConfigBlobRecord } from "@quantgebra/yarddog-runtime/records/ConfigBlobRecord.ts";
+import { DeploymentRecord } from "@quantgebra/yarddog-runtime/records/DeploymentRecord.ts";
+import { ReleaseRecord } from "@quantgebra/yarddog-runtime/records/ReleaseRecord.ts";
+import { Database } from "@quantgebra/yarddog-server/server/Database.ts";
 
 test("Database identifies PostgreSQL URLs, refuses unknown URL schemes, and opens SQLite WAL files securely", async () => {
     assert.equal(Database.isPostgresUrl("postgres://user:pass@localhost:5432/yarddog"), true);

@@ -3,7 +3,7 @@ import type { Permissions } from "@quantgebra/yarddog-server/permissions/Permiss
 import * as net from "node:net";
 import * as path from "node:path";
 import * as z from "zod";
-import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
+import { ConfigRepositories } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
 import type {
     InviteLink,
     LocalAuthentication,
@@ -15,9 +15,9 @@ import { OidcProviderRecord } from "@quantgebra/barnowl-auth/oidc/OidcProviderRe
 import { OidcProviderJsonSchema } from "@quantgebra/barnowl-auth/oidc/OidcProviderSettings.js";
 import type { OidcProviderJsonType } from "@quantgebra/barnowl-auth/oidc/OidcProviderSettings.js";
 import { FAKE_CLIENT_SECRET } from "@quantgebra/yarddog-server/tests/support/FakeOidcProvider.ts";
-import { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
-import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
-import type { TrustProxySetting } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
+import { DeployServer } from "@quantgebra/yarddog-server/server/DeployServer.ts";
+import { DeployServerConfig } from "@quantgebra/yarddog-server/server/DeployServerConfig.ts";
+import type { TrustProxySetting } from "@quantgebra/yarddog-server/server/DeployServerConfig.ts";
 import { GrantRule, GrantRuleJsonSchema } from "@quantgebra/yarddog-server/permissions/GrantRule.ts";
 import type { GrantRuleJsonType } from "@quantgebra/yarddog-server/permissions/GrantRule.ts";
 import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
@@ -28,7 +28,7 @@ import { UserRecord } from "@quantgebra/barnowl-auth/UserRecord.js";
 import { HttpServer } from "@quantgebra/yarddog-server/http/HttpServer.ts";
 import { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
 import type { HttpThrottleSettings } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
-import { ServerVersion } from "@quantgebra/yarddog-server/ServerVersion.ts";
+import { ServerVersion } from "@quantgebra/yarddog-server/server/ServerVersion.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 
 // =====================================================================================================================

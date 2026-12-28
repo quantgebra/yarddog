@@ -1,8 +1,8 @@
 import * as z from "zod";
 import {
     DirectoryGetPackageStep,
-} from "@quantgebra/yarddog-plugins/quantgebra/step/directory-get-package/DirectoryGetPackageStep.ts";
-import type { ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
+} from "./DirectoryGetPackageStep.js";
+import type { ReleaseSubject } from "@quantgebra/yarddog-config/packages/ReleaseSubject.ts";
 import type { Step, StepOwner } from "@quantgebra/workdog-config/automation/step.js";
 import { StepPlugin } from "@quantgebra/workdog-config/automation/step-plugin.js";
 

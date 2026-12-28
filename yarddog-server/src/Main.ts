@@ -10,11 +10,11 @@ import type {
 } from "@quantgebra/barnowl-auth/local/LocalAuthentication.js";
 import { RoleRecord } from "@quantgebra/barnowl-rbac/RoleRecord.js";
 import { UserRoleRecord } from "@quantgebra/barnowl-rbac/UserRoleRecord.js";
-import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
-import { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
-import { ServerVersion } from "@quantgebra/yarddog-server/ServerVersion.ts";
-import { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
-import { HttpServer } from "@quantgebra/yarddog-server/http/HttpServer.ts";
+import { DeployServerConfig } from "./server/DeployServerConfig.js";
+import { DeployServer } from "./server/DeployServer.js";
+import { ServerVersion } from "./server/ServerVersion.js";
+import { HttpServerConfig } from "./http/HttpServerConfig.js";
+import { HttpServer } from "./http/HttpServer.js";
 
 // =====================================================================================================================
 // the program: the deploy server run as a long-lived process. It creates the deploy server, serves it over http, and

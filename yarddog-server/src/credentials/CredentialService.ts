@@ -2,24 +2,24 @@ import type { ActionRepository } from "@quantgebra/workdog-config/actions/action
 import type { ActionRepositoryRegistry } from "@quantgebra/workdog-config/actions/action-repository-registry.js";
 import type { Process } from "@quantgebra/workdog-config/automation/process.js";
 import type { ProcessRegistry } from "@quantgebra/workdog-config/automation/process-registry.js";
-import type { BasicCredentials } from "@quantgebra/workdog-config/core/credential-source.js";
+import type { BasicCredentials } from "@quantgebra/workdog-config/execution/credential-source.js";
 import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 import type { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
 import { CredentialStore } from "@quantgebra/workdog-runtime/credentials/credential-store.js";
 import type { CredentialKind, StoredCredential } from "@quantgebra/workdog-runtime/credentials/credential-store.js";
 import { GitClient } from "@quantgebra/workdog-runtime/git/git-client.js";
-import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
-import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import type { Environment } from "@quantgebra/yarddog-config/environments/Environment.ts";
+import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/environments/EnvironmentRegistry.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 import type {
     PackageRepositoryRegistry,
-} from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
-import * as stepSecretsModule from "@quantgebra/yarddog-config/deploy/config/StepSecrets.ts";
+} from "@quantgebra/yarddog-config/packages/PackageRepositoryRegistry.ts";
+import * as stepSecretsModule from "@quantgebra/yarddog-config/environments/StepSecrets.ts";
 import type {
     PackageRepositoryReadiness,
 } from "@quantgebra/yarddog-runtime/deploy/PackageRepositoryReadiness.ts";
 import type { SecretReadiness } from "@quantgebra/yarddog-runtime/deploy/SecretReadiness.ts";
-import { CredentialError } from "@quantgebra/yarddog-server/credentials/CredentialError.ts";
+import { CredentialError } from "./CredentialError.js";
 
 // =====================================================================================================================
 // where the service finds what needs credentials, which is replaced when the configuration is

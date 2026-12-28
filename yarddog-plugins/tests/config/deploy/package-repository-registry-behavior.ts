@@ -1,8 +1,8 @@
 import { beforeAll, test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
-import { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
+import { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/packages/PackageRepositoryRegistry.ts";
 import { filesOf } from "@quantgebra/yarddog-config/tests/support/FixtureFiles.ts";
 import { ShippedPlugins } from "../../support/ShippedPlugins.ts";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";

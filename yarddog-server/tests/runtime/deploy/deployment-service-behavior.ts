@@ -5,9 +5,9 @@ import * as path from "node:path";
 import type { EntityManager } from "@mikro-orm/core";
 import type { ProcessRegistry } from "@quantgebra/workdog-config/automation/process-registry.js";
 import type { Step } from "@quantgebra/workdog-config/automation/step.js";
-import type { Command } from "@quantgebra/workdog-config/core/command.js";
-import type { CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
-import type { ResolvedVariables } from "@quantgebra/workdog-config/core/variables.js";
+import type { Command } from "@quantgebra/workdog-config/execution/command.js";
+import type { CredentialSource } from "@quantgebra/workdog-config/execution/credential-source.js";
+import type { ResolvedVariables } from "@quantgebra/workdog-config/execution/variables.js";
 import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 import { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
 import { ProcessRunRecorder } from "@quantgebra/workdog-runtime/automation/process-run-recorder.js";
@@ -18,19 +18,19 @@ import { ProcessRun } from "@quantgebra/workdog-runtime/records/process-run.js";
 import { WorkItemRecord } from "@quantgebra/workdog-runtime/records/work-item-record.js";
 import { Worker } from "@quantgebra/workdog-runtime/work/worker.js";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
-import { Database } from "@quantgebra/yarddog-server/Database.ts";
-import { DeployError } from "@quantgebra/yarddog-runtime/deploy/DeployError.ts";
-import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
+import { Database } from "@quantgebra/yarddog-server/server/Database.ts";
+import { DeployError } from "@quantgebra/yarddog-runtime/utils/DeployError.ts";
+import { DeploymentRecord } from "@quantgebra/yarddog-runtime/records/DeploymentRecord.ts";
 import type { DeploymentRequest } from "@quantgebra/yarddog-runtime/deploy/DeploymentRequest.ts";
 import { DeploymentService } from "@quantgebra/yarddog-runtime/deploy/DeploymentService.ts";
-import { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
-import { EnvironmentReader } from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
-import { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
+import { Environment } from "@quantgebra/yarddog-config/environments/Environment.ts";
+import { EnvironmentReader } from "@quantgebra/yarddog-config/environments/EnvironmentReader.ts";
+import { EnvironmentRegistry } from "@quantgebra/yarddog-config/environments/EnvironmentRegistry.ts";
 import { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
 import { PackageCatalog } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
 import type { PackageVersions } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
-import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
+import { ConfigRepositories } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
 import type {
     PackageRepositoryReadiness,
 } from "@quantgebra/yarddog-runtime/deploy/PackageRepositoryReadiness.ts";
@@ -45,9 +45,9 @@ import type {
 } from "@quantgebra/yarddog-runtime/deploy/DeploymentService.ts";
 import * as deploymentServiceModule from "@quantgebra/yarddog-runtime/deploy/DeploymentService.ts";
 import { DeploymentRunHandler } from "@quantgebra/yarddog-runtime/deploy/DeploymentRunHandler.ts";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
-import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
-import type { PipelineRegistry } from "@quantgebra/yarddog-config/deploy/config/PipelineRegistry.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
+import type { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/packages/PackageRepositoryRegistry.ts";
+import type { PipelineRegistry } from "@quantgebra/yarddog-config/pipelines/PipelineRegistry.ts";
 import { filesOf } from "@quantgebra/yarddog-config/tests/support/FixtureFiles.ts";
 import { readFixturePipelines } from "@quantgebra/yarddog-plugins/tests/support/FixturePipelines.ts";
 import { readFixtureProcesses } from "@quantgebra/yarddog-plugins/tests/support/FixtureProcesses.ts";
@@ -55,10 +55,10 @@ import {
     readFixturePackageRepositories,
 } from "@quantgebra/yarddog-plugins/tests/support/FixturePackageRepositories.ts";
 import { ShippedPlugins } from "@quantgebra/yarddog-plugins/tests/support/ShippedPlugins.ts";
-import { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
-import { ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
+import { Project } from "@quantgebra/yarddog-config/projects/Project.ts";
+import { ProjectRegistry } from "@quantgebra/yarddog-config/projects/ProjectRegistry.ts";
 import { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
-import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
+import { ReleaseRecord } from "@quantgebra/yarddog-runtime/records/ReleaseRecord.ts";
 import { RunnableTarget } from "@quantgebra/yarddog-runtime/tests/support/RunnableTarget.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 

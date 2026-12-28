@@ -2,7 +2,7 @@ import type { EntityManager } from "@mikro-orm/core";
 import { EntitySchema } from "@mikro-orm/core";
 import * as crypto from "node:crypto";
 import type { Permission, SubjectKind } from "@quantgebra/yarddog-runtime/authorization/Permission.ts";
-import type { GrantRuleJsonType } from "@quantgebra/yarddog-server/permissions/GrantRule.ts";
+import type { GrantRuleJsonType } from "./GrantRule.js";
 import { RoleRecord } from "@quantgebra/barnowl-rbac/RoleRecord.js";
 
 // =====================================================================================================================

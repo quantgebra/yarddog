@@ -2,8 +2,8 @@ import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
-import type { BasicCredentials, CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import type { BasicCredentials, CredentialSource } from "@quantgebra/workdog-config/execution/credential-source.js";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 import {
     OciPackageRepository,
 } from "@quantgebra/yarddog-plugins/quantgebra/package-repository/oci/OciPackageRepository.ts";

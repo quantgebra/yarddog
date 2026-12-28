@@ -3,8 +3,8 @@ import type { WorkerHostInfoJsonType } from "@quantgebra/workdog-config/protocol
 import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 import type { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
 import { WorkerTarget } from "@quantgebra/workdog-config/targets/worker-target.js";
-import * as hashingModule from "@quantgebra/workdog-runtime/core/hashing.js";
-import type { MintedWorkerToken } from "@quantgebra/workdog-runtime/core/hashing.js";
+import * as hashingModule from "@quantgebra/workdog-runtime/utils/hashing.js";
+import type { MintedWorkerToken } from "@quantgebra/workdog-runtime/utils/hashing.js";
 import { WorkerTokenRecord } from "@quantgebra/workdog-runtime/records/worker-token-record.js";
 import type { WorkerTokenScopeKind } from "@quantgebra/workdog-runtime/records/worker-token-record.js";
 import type {

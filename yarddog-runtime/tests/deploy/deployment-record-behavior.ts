@@ -2,9 +2,9 @@ import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import type { EntityManager } from "@mikro-orm/core";
 import { MemoryDatabase } from "@quantgebra/yarddog-runtime/tests/support/MemoryDatabase.ts";
-import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
-import type { DeploymentRecordInput } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
-import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
+import { DeploymentRecord } from "@quantgebra/yarddog-runtime/records/DeploymentRecord.ts";
+import type { DeploymentRecordInput } from "@quantgebra/yarddog-runtime/records/DeploymentRecord.ts";
+import { ReleaseRecord } from "@quantgebra/yarddog-runtime/records/ReleaseRecord.ts";
 
 // =====================================================================================================================
 async function runScenarios(): Promise<void> {

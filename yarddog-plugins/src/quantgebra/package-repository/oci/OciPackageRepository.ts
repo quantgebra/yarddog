@@ -1,7 +1,7 @@
 import * as crypto from "node:crypto";
 import * as z from "zod";
-import type { BasicCredentials } from "@quantgebra/workdog-config/core/credential-source.js";
-import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import type { BasicCredentials } from "@quantgebra/workdog-config/execution/credential-source.js";
+import { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 
 // =====================================================================================================================
 // a Docker Registry tag-list response; a repository without tags may use null instead of an empty array

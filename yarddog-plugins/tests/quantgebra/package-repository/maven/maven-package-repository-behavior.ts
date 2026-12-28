@@ -5,8 +5,8 @@ import type { AddressInfo } from "node:net";
 import type {
     BasicCredentials,
     CredentialSource,
-} from "@quantgebra/workdog-config/core/credential-source.js";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+} from "@quantgebra/workdog-config/execution/credential-source.js";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 import {
     MavenPackageRepository,
 } from "@quantgebra/yarddog-plugins/quantgebra/package-repository/maven/MavenPackageRepository.ts";

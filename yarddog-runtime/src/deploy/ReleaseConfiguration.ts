@@ -7,23 +7,23 @@ import { ActionRegistry } from "@quantgebra/workdog-config/actions/action-regist
 import type { Process } from "@quantgebra/workdog-config/automation/process.js";
 import { ProcessRegistry } from "@quantgebra/workdog-config/automation/process-registry.js";
 import type { StepPluginRegistry } from "@quantgebra/workdog-config/automation/step-plugin.js";
-import * as parseConfigModule from "@quantgebra/workdog-config/core/parse-config.js";
+import * as parseConfigModule from "@quantgebra/workdog-config/utils/parse-config.js";
 import type { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";
 import type { ConfigOrigin } from "@quantgebra/workdog-runtime/git/config-origin.js";
-import type { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import { ConfigSnapshot } from "@quantgebra/yarddog-config/deploy/config/ConfigSnapshot.ts";
-import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
-import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
-import { Project, ProjectJsonSchema } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
-import type { ProjectJsonType } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
-import type { ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
-import * as stepSecretsModule from "@quantgebra/yarddog-config/deploy/config/StepSecrets.ts";
-import { ConfigBlobRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigBlobRecord.ts";
-import { ConfigSnapshotRecord } from "@quantgebra/yarddog-runtime/deploy/ConfigSnapshotRecord.ts";
-import type { ConfigSnapshotEntry } from "@quantgebra/yarddog-runtime/deploy/ConfigSnapshotRecord.ts";
-import { DeployError } from "@quantgebra/yarddog-runtime/deploy/DeployError.ts";
-import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
-import type { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
+import type { ConfigRepositories } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
+import { ConfigSnapshot } from "@quantgebra/yarddog-config/loading/ConfigSnapshot.ts";
+import type { Environment } from "@quantgebra/yarddog-config/environments/Environment.ts";
+import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/environments/EnvironmentRegistry.ts";
+import { Project, ProjectJsonSchema } from "@quantgebra/yarddog-config/projects/Project.ts";
+import type { ProjectJsonType } from "@quantgebra/yarddog-config/projects/Project.ts";
+import type { ProjectRegistry } from "@quantgebra/yarddog-config/projects/ProjectRegistry.ts";
+import * as stepSecretsModule from "@quantgebra/yarddog-config/environments/StepSecrets.ts";
+import { ConfigBlobRecord } from "../records/ConfigBlobRecord.js";
+import { ConfigSnapshotRecord } from "../records/ConfigSnapshotRecord.js";
+import type { ConfigSnapshotEntry } from "../records/ConfigSnapshotRecord.js";
+import { DeployError } from "../utils/DeployError.js";
+import type { Release } from "./Release.js";
+import type { ReleaseRecord } from "../records/ReleaseRecord.js";
 
 // =====================================================================================================================
 // what the folder of a snapshot is written as before it is put in place, so that a deployment never finds one that is

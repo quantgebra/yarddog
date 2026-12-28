@@ -1,12 +1,12 @@
 import * as z from "zod";
 import {
     OciPackageRepository,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/oci/OciPackageRepository.ts";
-import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
+} from "./OciPackageRepository.js";
+import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/packages/PackageRepositoryPlugin.ts";
 import type {
     PackageRepository,
     PackageRepositoryJsonType,
-} from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+} from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 
 // =====================================================================================================================
 // an OCI registry origin, a required version-tag pattern, an optional credential (omission means anonymous access), and

@@ -1,4 +1,4 @@
-import { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryRegistry.ts";
+import { PackageRepositoryRegistry } from "@quantgebra/yarddog-config/packages/PackageRepositoryRegistry.ts";
 import { filesOf } from "@quantgebra/yarddog-config/tests/support/FixtureFiles.ts";
 import type { ShippedPlugins } from "./ShippedPlugins.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";

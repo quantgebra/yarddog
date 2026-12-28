@@ -1,5 +1,5 @@
-import type { BasicCredentials } from "@quantgebra/workdog-config/core/credential-source.js";
-import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import type { BasicCredentials } from "@quantgebra/workdog-config/execution/credential-source.js";
+import { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 
 // =====================================================================================================================
 // how long to wait for the repository when it is only asked whether it can be used

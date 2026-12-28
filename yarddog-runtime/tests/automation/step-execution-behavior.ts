@@ -3,8 +3,8 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Command } from "@quantgebra/workdog-config/core/command.js";
-import type { ResolvedVariables } from "@quantgebra/workdog-config/core/variables.js";
+import { Command } from "@quantgebra/workdog-config/execution/command.js";
+import type { ResolvedVariables } from "@quantgebra/workdog-config/execution/variables.js";
 import { SshTarget } from "@quantgebra/workdog-config/targets/ssh-target.js";
 import { StepExecution } from "@quantgebra/workdog-runtime/automation/step-execution.js";
 import type {

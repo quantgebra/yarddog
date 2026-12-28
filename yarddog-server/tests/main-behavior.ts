@@ -1,10 +1,10 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
-import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
+import { ReleaseRecord } from "@quantgebra/yarddog-runtime/records/ReleaseRecord.ts";
 import * as net from "node:net";
 import type { AddressInfo, Server } from "node:net";
-import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
+import { ConfigRepositories } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
+import { DeployServerConfig } from "@quantgebra/yarddog-server/server/DeployServerConfig.ts";
 import { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
 import { Main } from "@quantgebra/yarddog-server/Main.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";

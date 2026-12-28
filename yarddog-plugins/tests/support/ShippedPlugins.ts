@@ -1,11 +1,11 @@
 import type { AutomationContext } from "@quantgebra/workdog-config/automation/automation-context.js";
 import type { StepPluginRegistry } from "@quantgebra/workdog-config/automation/step-plugin.js";
-import { PluginRegistry } from "@quantgebra/workdog-config/core/plugin-registry.js";
-import { Configuration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
+import { PluginRegistry } from "@quantgebra/workdog-config/loading/plugin-registry.js";
+import { Configuration } from "@quantgebra/yarddog-config/projects/Configuration.ts";
+import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/packages/PackageRepositoryPlugin.ts";
 import type {
     PackageRepositoryPluginRegistry,
-} from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
+} from "@quantgebra/yarddog-config/packages/PackageRepositoryPlugin.ts";
 
 // =====================================================================================================================
 // the plugins of every kind found under a plugins directory alongside WorkDog's built-in step plugins and target types

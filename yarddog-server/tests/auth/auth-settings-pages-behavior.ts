@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import type { OidcProviderSettings } from "@quantgebra/barnowl-auth/oidc/OidcProviderSettings.js";
-import type { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
+import type { DeployServer } from "@quantgebra/yarddog-server/server/DeployServer.ts";
 import { OidcProviderRecord } from "@quantgebra/barnowl-auth/oidc/OidcProviderRecord.js";
 import type { EntityManager } from "@mikro-orm/core";
 import { GrantRuleRecord } from "@quantgebra/yarddog-server/permissions/GrantRuleRecord.ts";

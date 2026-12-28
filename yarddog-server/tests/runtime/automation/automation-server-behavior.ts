@@ -3,7 +3,7 @@ import * as assert from "node:assert/strict";
 import * as path from "node:path";
 import * as workdogPluginsDirectoryModule from "@quantgebra/workdog-plugins/plugins-directory.js";
 import { AutomationServer } from "@quantgebra/workdog-runtime/automation/automation-server.js";
-import { Database } from "@quantgebra/yarddog-server/Database.ts";
+import { Database } from "@quantgebra/yarddog-server/server/Database.ts";
 import { filesOf } from "@quantgebra/yarddog-config/tests/support/FixtureFiles.ts";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";

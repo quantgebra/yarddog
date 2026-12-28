@@ -5,7 +5,7 @@ import type { ActionRegistry } from "@quantgebra/workdog-config/actions/action-r
 import { ActionRepositoryRegistry } from "@quantgebra/workdog-config/actions/action-repository-registry.js";
 import type { Process } from "@quantgebra/workdog-config/automation/process.js";
 import type { Step } from "@quantgebra/workdog-config/automation/step.js";
-import type { CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
+import type { CredentialSource } from "@quantgebra/workdog-config/execution/credential-source.js";
 import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 import type {
     ActionResolver,
@@ -15,30 +15,30 @@ import type { ProcessRunResponse } from "@quantgebra/workdog-runtime/automation/
 import type { ProcessRunner } from "@quantgebra/workdog-runtime/automation/process-runner.js";
 import type { ProcessRun } from "@quantgebra/workdog-runtime/records/process-run.js";
 import { WorkItemRecord } from "@quantgebra/workdog-runtime/records/work-item-record.js";
-import type { BrokenConfiguration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
-import type { BrokenEnvironment } from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
-import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
-import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
-import type { BrokenProject, ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
-import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
-import { AuthorizationTarget } from "@quantgebra/yarddog-runtime/authorization/AuthorizationTarget.ts";
-import { DeployError } from "@quantgebra/yarddog-runtime/deploy/DeployError.ts";
-import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
-import { DeploymentRequest } from "@quantgebra/yarddog-runtime/deploy/DeploymentRequest.ts";
-import type { PackageCatalog, PackageVersions } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
+import type { BrokenConfiguration } from "@quantgebra/yarddog-config/projects/Configuration.ts";
+import type { Environment } from "@quantgebra/yarddog-config/environments/Environment.ts";
+import type { BrokenEnvironment } from "@quantgebra/yarddog-config/environments/EnvironmentReader.ts";
+import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/environments/EnvironmentRegistry.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
+import type { Project } from "@quantgebra/yarddog-config/projects/Project.ts";
+import type { BrokenProject, ProjectRegistry } from "@quantgebra/yarddog-config/projects/ProjectRegistry.ts";
+import type { Actor } from "../authorization/Actor.js";
+import { AuthorizationTarget } from "../authorization/AuthorizationTarget.js";
+import { DeployError } from "../utils/DeployError.js";
+import { DeploymentRecord } from "../records/DeploymentRecord.js";
+import { DeploymentRequest } from "./DeploymentRequest.js";
+import type { PackageCatalog, PackageVersions } from "./PackageCatalog.js";
 import type {
     PackageRepositoryReadiness,
-} from "@quantgebra/yarddog-runtime/deploy/PackageRepositoryReadiness.ts";
-import { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
+} from "./PackageRepositoryReadiness.js";
+import { Release } from "./Release.js";
 import type {
     ReleaseConfiguration,
     ResolvedProcess,
-} from "@quantgebra/yarddog-runtime/deploy/ReleaseConfiguration.ts";
-import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
-import type { SecretReadiness } from "@quantgebra/yarddog-runtime/deploy/SecretReadiness.ts";
-import type { TargetReadiness } from "@quantgebra/yarddog-runtime/deploy/TargetReadiness.ts";
+} from "./ReleaseConfiguration.js";
+import { ReleaseRecord } from "../records/ReleaseRecord.js";
+import type { SecretReadiness } from "./SecretReadiness.js";
+import type { TargetReadiness } from "./TargetReadiness.js";
 
 // =====================================================================================================================
 // the kind of the work items that carry out deployments

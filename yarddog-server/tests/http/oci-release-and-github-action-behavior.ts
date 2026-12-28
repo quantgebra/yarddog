@@ -7,13 +7,13 @@ import type { AddressInfo } from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as util from "node:util";
-import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
+import { ConfigRepositories } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
-import { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
-import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
+import { DeployServer } from "@quantgebra/yarddog-server/server/DeployServer.ts";
+import { DeployServerConfig } from "@quantgebra/yarddog-server/server/DeployServerConfig.ts";
 import { HttpServer } from "@quantgebra/yarddog-server/http/HttpServer.ts";
 import { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
-import type { ReleaseResponse } from "@quantgebra/yarddog-server/http/ReleasesResource.ts";
+import type { ReleaseResponse } from "@quantgebra/yarddog-server/api/ReleasesResource.ts";
 
 const execFileAsync: (
     file: string,

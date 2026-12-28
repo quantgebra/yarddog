@@ -44,6 +44,7 @@ WORKDIR /app
 COPY --from=dependencies /app /app
 COPY yarddog-config/src yarddog-config/src
 COPY yarddog-plugins/src yarddog-plugins/src
+COPY yarddog-plugins/scripts yarddog-plugins/scripts
 COPY yarddog-runtime/src yarddog-runtime/src
 COPY yarddog-config-tool/src yarddog-config-tool/src
 COPY yarddog-skills/src yarddog-skills/src

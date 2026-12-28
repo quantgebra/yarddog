@@ -3,13 +3,13 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as url from "node:url";
 import { RemoteActionSchemaValidator } from "@quantgebra/workdog-plugins/validation/remote-action-schema-validator.js";
-import type { ConfigFiles } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
-import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import { Configuration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import { IdAssigner } from "@quantgebra/yarddog-config-tool/IdAssigner.ts";
-import { Renamer } from "@quantgebra/yarddog-config-tool/Renamer.ts";
-import type { RenamableKind } from "@quantgebra/yarddog-config-tool/Renamer.ts";
+import type { ConfigFiles } from "@quantgebra/yarddog-config/loading/ConfigDirectory.ts";
+import { ConfigRepositories } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
+import { Configuration } from "@quantgebra/yarddog-config/projects/Configuration.ts";
+import type { ConfigurationReport } from "@quantgebra/yarddog-config/projects/Configuration.ts";
+import { IdAssigner } from "./commands/IdAssigner.js";
+import { Renamer } from "./commands/Renamer.js";
+import type { RenamableKind } from "./commands/Renamer.js";
 import * as pluginsDirectoryModule from "@quantgebra/yarddog-plugins/pluginsDirectory.ts";
 
 // =====================================================================================================================

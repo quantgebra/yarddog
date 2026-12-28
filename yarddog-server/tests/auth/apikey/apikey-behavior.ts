@@ -4,7 +4,7 @@ import type { EntityManager } from "@mikro-orm/core";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
 import { UserRecord } from "@quantgebra/barnowl-auth/UserRecord.js";
 import { ApiKeyRecord } from "@quantgebra/barnowl-auth/apikey/ApiKeyRecord.js";

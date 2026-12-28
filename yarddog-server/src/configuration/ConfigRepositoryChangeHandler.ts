@@ -5,15 +5,15 @@ import type { ConfigRepositoryState } from "@quantgebra/workdog-runtime/records/
 import type { WorkItemRecord } from "@quantgebra/workdog-runtime/records/work-item-record.js";
 import { WorkFailure } from "@quantgebra/workdog-runtime/work/work-failure.js";
 import type { WorkItemHandler } from "@quantgebra/workdog-runtime/work/work-item-handler.js";
-import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import { ConfigRepositoryError } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryError.ts";
-import * as configRepositoryServiceModule from "@quantgebra/yarddog-server/configuration/ConfigRepositoryService.ts";
+import type { ConfigurationReport } from "@quantgebra/yarddog-config/projects/Configuration.ts";
+import { ConfigRepositoryError } from "./ConfigRepositoryError.js";
+import * as configRepositoryServiceModule from "./ConfigRepositoryService.js";
 import type {
     ConfigRepositoryChangeJsonType,
     ConfigRepositoryService,
     RepositoryRead,
-} from "@quantgebra/yarddog-server/configuration/ConfigRepositoryService.ts";
-import { ConfigRepositoryChangeJsonSchema } from "@quantgebra/yarddog-server/configuration/ConfigRepositoryService.ts";
+} from "./ConfigRepositoryService.js";
+import { ConfigRepositoryChangeJsonSchema } from "./ConfigRepositoryService.js";
 
 // =====================================================================================================================
 // what a change to a config repository made: the repository, and for one that was read again, what the reading found

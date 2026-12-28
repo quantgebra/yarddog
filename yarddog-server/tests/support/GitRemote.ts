@@ -1,7 +1,7 @@
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import * as runProcessModule from "@quantgebra/workdog-runtime/core/run-process.js";
+import * as runProcessModule from "@quantgebra/workdog-runtime/utils/run-process.js";
 
 // =====================================================================================================================
 // a git repository on this machine for tests to fetch, and a working folder to commit to it and push: made with the

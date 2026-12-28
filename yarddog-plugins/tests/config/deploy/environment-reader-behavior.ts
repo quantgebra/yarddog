@@ -3,9 +3,9 @@ import type { AutomationContext } from "@quantgebra/workdog-config/automation/au
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
-import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
-import { EnvironmentReader } from "@quantgebra/yarddog-config/deploy/config/EnvironmentReader.ts";
-import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/deploy/config/EnvironmentRegistry.ts";
+import type { Environment } from "@quantgebra/yarddog-config/environments/Environment.ts";
+import { EnvironmentReader } from "@quantgebra/yarddog-config/environments/EnvironmentReader.ts";
+import type { EnvironmentRegistry } from "@quantgebra/yarddog-config/environments/EnvironmentRegistry.ts";
 import { filesOf } from "@quantgebra/yarddog-config/tests/support/FixtureFiles.ts";
 import { ShippedPlugins } from "../../support/ShippedPlugins.ts";
 import { TargetRegistry } from "@quantgebra/workdog-config/targets/target-registry.js";

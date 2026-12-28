@@ -1,17 +1,18 @@
-import * as path from "node:path";
 import * as url from "node:url";
 import { Step } from "@quantgebra/workdog-config/automation/step.js";
 import type { StepOwner } from "@quantgebra/workdog-config/automation/step.js";
-import { Command } from "@quantgebra/workdog-config/core/command.js";
-import type { CommandUpload } from "@quantgebra/workdog-config/core/command.js";
-import type { BasicCredentials } from "@quantgebra/workdog-config/core/credential-source.js";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
-import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
+import { Command } from "@quantgebra/workdog-config/execution/command.js";
+import type { CommandUpload } from "@quantgebra/workdog-config/execution/command.js";
+import type { BasicCredentials } from "@quantgebra/workdog-config/execution/credential-source.js";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
+import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/packages/ReleaseSubject.ts";
 import {
     OciPackageRepository,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/oci/OciPackageRepository.ts";
+} from "../../package-repository/oci/OciPackageRepository.js";
 
-const pluginDirectory: string = path.dirname(url.fileURLToPath(import.meta.url));
+const OCI_COMPOSE_DEPLOY_SCRIPT_PATH: string = url.fileURLToPath(
+    new URL("../../../../scripts/oci-compose-deploy.sh", import.meta.url),
+);
 
 // =====================================================================================================================
 // deploys the release's selected OCI image with the configured Compose file and a stable Compose project name
@@ -78,7 +79,7 @@ export class OciComposeStep extends Step<ReleaseSubject> {
 
         return new Command(
             "bash",
-            [path.join(pluginDirectory, "steps", "deploy", "step.sh")],
+            [OCI_COMPOSE_DEPLOY_SCRIPT_PATH],
             environment,
             secrets,
             [upload],

@@ -1,14 +1,14 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
-import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
+import { ReleaseRecord } from "@quantgebra/yarddog-runtime/records/ReleaseRecord.ts";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
-import { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
-import { Database } from "@quantgebra/yarddog-server/Database.ts";
+import type { ConfigurationReport } from "@quantgebra/yarddog-config/projects/Configuration.ts";
+import { ConfigRepositories } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
+import { DeployServerConfig } from "@quantgebra/yarddog-server/server/DeployServerConfig.ts";
+import { DeployServer } from "@quantgebra/yarddog-server/server/DeployServer.ts";
+import { Database } from "@quantgebra/yarddog-server/server/Database.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 import * as configRepositoryChangesModule from "@quantgebra/yarddog-server/tests/support/ConfigRepositoryChanges.ts";
 

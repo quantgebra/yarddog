@@ -504,27 +504,27 @@ packages:
       '@mikro-orm/core': ^7.2.4
 
   '@quantgebra/workdog-config@file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz':
-    resolution: {integrity: sha512-8Hi06E8Z9BdZPsZ3ar8L/G1HlRJQ0F0dwfLF/W5aWtnCOHcoUVXpsZ1QFsIPsLphzX6SKTyJpHGtSZRPfn0TQQ==, tarball: file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz}
+    resolution: {integrity: sha512-CMJeYYM+ilMy5HWDPFMPJd+tPygEnbd3mYO0s3t/TBwAUadbOq0ioQNwOAhEHOfZkTsXrDe/Ygm98sw8z1SOXA==, tarball: file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz}
     version: 0.1.0
     engines: {node: '>=22.13.0'}
 
   '@quantgebra/workdog-http@file:../workdog/.packed/quantgebra-workdog-http-0.1.0.tgz':
-    resolution: {integrity: sha512-VCw2w4RcalV+l4FVncpPKlhpJIpDF04/GQugUlPX++UsHmotaRYWnkwv0qnWwR8qw4UswhBhShlhXu6B1cfdtw==, tarball: file:../workdog/.packed/quantgebra-workdog-http-0.1.0.tgz}
+    resolution: {integrity: sha512-lEBPpdKIkguywtIoJwoPxRA0WIfv5f6UOvb0jSXBVvdC135n5qoQ4NMywSiEbqdT27ap6rKwIznLgiM2YVhppg==, tarball: file:../workdog/.packed/quantgebra-workdog-http-0.1.0.tgz}
     version: 0.1.0
     engines: {node: '>=22.13.0'}
 
   '@quantgebra/workdog-plugins@file:../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz':
-    resolution: {integrity: sha512-ik+rS41LsurrCzef4QN6ckp7hg0ZM1MVa4GKx7qxDAOqmZn3O8Q+LW7sEZmnei455Sy9CF16TzGwg/8hOj7VMA==, tarball: file:../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz}
+    resolution: {integrity: sha512-+QH3Zp46et8PbM1tXlmb+ah0UV0mFYD1kLDHVVXesoUvQ6FP+2CRWGNzbEexOkmQPAmJTmW7fxCQX/vtr/J/pg==, tarball: file:../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz}
     version: 0.1.0
     engines: {node: '>=22.13.0'}
 
   '@quantgebra/workdog-runtime@file:../workdog/.packed/quantgebra-workdog-runtime-0.1.0.tgz':
-    resolution: {integrity: sha512-XDRXz7Mkj3ZmSUfhxNqKiVkLlE70YNqScQ8RztYAMyxooj22iGgCEYM0NmiZzPoM5Uxbdm+m6YSVn0Ndc1+k3w==, tarball: file:../workdog/.packed/quantgebra-workdog-runtime-0.1.0.tgz}
+    resolution: {integrity: sha512-IfmGyp75IcuPNAOypG25evq7cgWZQ8s3XKQHif0W81YfFvmkosfznUCPDthHi2GVAN1PcHe0J7LqR3aS0O/nvg==, tarball: file:../workdog/.packed/quantgebra-workdog-runtime-0.1.0.tgz}
     version: 0.1.0
     engines: {node: '>=22.13.0'}
 
   '@quantgebra/workdog-worker@file:../workdog/.packed/quantgebra-workdog-worker-0.1.0.tgz':
-    resolution: {integrity: sha512-rwWbZP4xz44TkHyRth8ILK2cwO2DCJHqdG4w43XHHYWpuUzGyzSCSnlKvVn1sPL112SFj6AsCRSYc1uALjfXMw==, tarball: file:../workdog/.packed/quantgebra-workdog-worker-0.1.0.tgz}
+    resolution: {integrity: sha512-O2SaYkIBC9cNMTqd1BII6SlXI9XUNOyLAkbr2nUCWlTypF6WTKQs32T/xF1iqKnblvixFuiRTjvRiIEO+qS4dA==, tarball: file:../workdog/.packed/quantgebra-workdog-worker-0.1.0.tgz}
     version: 0.1.0
     engines: {node: '>=22.13.0'}
     hasBin: true

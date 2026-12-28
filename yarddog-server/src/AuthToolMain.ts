@@ -7,13 +7,13 @@ import type { EntityManager } from "@mikro-orm/core";
 import { AuthService } from "@quantgebra/barnowl-auth/AuthService.js";
 import { AuthTool } from "@quantgebra/barnowl-auth/local/AuthTool.js";
 import type { OpenedAuth } from "@quantgebra/barnowl-auth/local/AuthTool.js";
-import { Database } from "@quantgebra/yarddog-server/Database.ts";
-import { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
-import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
+import { Database } from "./server/Database.js";
+import { DeployServer } from "./server/DeployServer.js";
+import { DeployServerConfig } from "./server/DeployServerConfig.js";
 import { RoleService } from "@quantgebra/barnowl-rbac/RoleService.js";
-import { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
+import { HttpServerConfig } from "./http/HttpServerConfig.js";
 import { LocalAuthentication } from "@quantgebra/barnowl-auth/local/LocalAuthentication.js";
-import { RuleService } from "@quantgebra/yarddog-server/permissions/RuleService.ts";
+import { RuleService } from "./permissions/RuleService.js";
 
 // =====================================================================================================================
 // what the help of the tool says about where it finds the server's database and settings

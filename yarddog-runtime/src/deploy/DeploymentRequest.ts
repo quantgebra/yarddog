@@ -1,17 +1,17 @@
 import * as crypto from "node:crypto";
 import { ActionRegistry } from "@quantgebra/workdog-config/actions/action-registry.js";
 import type { Process } from "@quantgebra/workdog-config/automation/process.js";
-import type { CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
-import * as requiredStringModule from "@quantgebra/workdog-config/core/required-string.js";
-import * as variablesModule from "@quantgebra/workdog-config/core/variables.js";
+import type { CredentialSource } from "@quantgebra/workdog-config/execution/credential-source.js";
+import * as requiredStringModule from "@quantgebra/workdog-config/utils/required-string.js";
+import * as variablesModule from "@quantgebra/workdog-config/execution/variables.js";
 import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 import { ProcessRunRequest } from "@quantgebra/workdog-runtime/automation/process-run-request.js";
 import { ProcessRunner } from "@quantgebra/workdog-runtime/automation/process-runner.js";
 import type { ConfigOrigin } from "@quantgebra/workdog-runtime/git/config-origin.js";
-import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
-import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
-import type { DeploymentRecordInput } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
-import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
+import type { Environment } from "@quantgebra/yarddog-config/environments/Environment.ts";
+import type { Project } from "@quantgebra/yarddog-config/projects/Project.ts";
+import type { DeploymentRecordInput } from "../records/DeploymentRecord.js";
+import type { Release } from "./Release.js";
 
 // =====================================================================================================================
 type DeploymentRequestInput = {

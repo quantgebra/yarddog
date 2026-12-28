@@ -3,7 +3,7 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import * as skillsDirectoryModule from "@quantgebra/yarddog-skills/skillsDirectory.ts";
+import * as skillsDirectoryModule from "@quantgebra/yarddog-skills/catalog/skillsDirectory.ts";
 import { SkillsTool } from "@quantgebra/yarddog-skills/SkillsTool.ts";
 
 // =====================================================================================================================

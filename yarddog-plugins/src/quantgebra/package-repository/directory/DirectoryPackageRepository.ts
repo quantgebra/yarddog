@@ -2,7 +2,7 @@ import * as fsSync from "node:fs";
 import * as fs from "node:fs/promises";
 import type { Dirent, Stats } from "node:fs";
 import * as path from "node:path";
-import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 
 // =====================================================================================================================
 // a package repository that is a folder of the server's machine, laid out as <folder>/<package>/<version>/, where a

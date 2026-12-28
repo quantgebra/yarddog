@@ -5,11 +5,11 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { Process } from "@quantgebra/workdog-config/automation/process.js";
-import type { Command } from "@quantgebra/workdog-config/core/command.js";
+import type { Command } from "@quantgebra/workdog-config/execution/command.js";
 import { MemoryDatabase } from "@quantgebra/yarddog-runtime/tests/support/MemoryDatabase.ts";
 import { Target } from "@quantgebra/workdog-config/targets/target.js";
 import { ProcessRunRecorder } from "@quantgebra/workdog-runtime/automation/process-run-recorder.js";
-import { StepLogWriter } from "@quantgebra/workdog-runtime/core/step-log-writer.js";
+import { StepLogWriter } from "@quantgebra/workdog-runtime/logging/step-log-writer.js";
 import { ProcessRun } from "@quantgebra/workdog-runtime/records/process-run.js";
 import { StepRun } from "@quantgebra/workdog-runtime/records/step-run.js";
 

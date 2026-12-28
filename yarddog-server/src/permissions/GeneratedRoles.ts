@@ -4,7 +4,7 @@ import { RoleRecord } from "@quantgebra/barnowl-rbac/RoleRecord.js";
 import { UserRoleRecord } from "@quantgebra/barnowl-rbac/UserRoleRecord.js";
 import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
 import type { SubjectKind } from "@quantgebra/yarddog-runtime/authorization/Permission.ts";
-import type { SubjectChoice, SubjectDirectory } from "@quantgebra/yarddog-server/permissions/SubjectDirectory.ts";
+import type { SubjectChoice, SubjectDirectory } from "./SubjectDirectory.js";
 
 // =====================================================================================================================
 // the roles that YardDog makes itself, one for each config repository, project and environment, so that nobody has to

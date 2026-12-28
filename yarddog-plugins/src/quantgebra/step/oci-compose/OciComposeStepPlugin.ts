@@ -1,10 +1,10 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as z from "zod";
-import { OciComposeStep } from "@quantgebra/yarddog-plugins/quantgebra/step/oci-compose/OciComposeStep.ts";
+import { OciComposeStep } from "./OciComposeStep.js";
 import type { Step, StepOwner } from "@quantgebra/workdog-config/automation/step.js";
 import { StepPlugin } from "@quantgebra/workdog-config/automation/step-plugin.js";
-import type { ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
+import type { ReleaseSubject } from "@quantgebra/yarddog-config/packages/ReleaseSubject.ts";
 
 // =====================================================================================================================
 // the package alias to deploy, the Compose file to upload (relative inside the config repository), and the safe, stable

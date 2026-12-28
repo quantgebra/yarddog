@@ -2,18 +2,18 @@ import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import type { EntityManager } from "@mikro-orm/core";
 import * as path from "node:path";
-import type { ConfigRepository } from "@quantgebra/workdog-config/core/config-directory.js";
+import type { ConfigRepository } from "@quantgebra/workdog-config/loading/config-directory.js";
 import type { ConfigOrigin } from "@quantgebra/workdog-runtime/git/config-origin.js";
 import { ConfigRepositorySync } from "@quantgebra/workdog-runtime/git/config-repository-sync.js";
 import type { ConfigurationReloader } from "@quantgebra/workdog-runtime/git/configuration-reloader.js";
 import { ConfigRepositoryBuilder } from "@quantgebra/workdog-runtime/records/config-repository-builder.js";
 import { ConfigRepositoryRecord } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
 import type { ConfigRepositoryState } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
-import { ConfigDirectory } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
-import type { ConfigFileKind } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
-import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import type { AnyConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import type { ConfigurationReport } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
+import { ConfigDirectory } from "@quantgebra/yarddog-config/loading/ConfigDirectory.ts";
+import type { ConfigFileKind } from "@quantgebra/yarddog-config/loading/ConfigDirectory.ts";
+import { ConfigRepositories } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
+import type { AnyConfigRepositories } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
+import type { ConfigurationReport } from "@quantgebra/yarddog-config/projects/Configuration.ts";
 import { MemoryDatabase } from "@quantgebra/yarddog-runtime/tests/support/MemoryDatabase.ts";
 
 // =====================================================================================================================

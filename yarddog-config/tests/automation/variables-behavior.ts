@@ -1,14 +1,14 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as crypto from "node:crypto";
-import { Command } from "@quantgebra/workdog-config/core/command.js";
-import type { CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
-import { Environment, EnvironmentJsonSchema } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
-import type { EnvironmentJsonType } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
+import { Command } from "@quantgebra/workdog-config/execution/command.js";
+import type { CredentialSource } from "@quantgebra/workdog-config/execution/credential-source.js";
+import { Environment, EnvironmentJsonSchema } from "@quantgebra/yarddog-config/environments/Environment.ts";
+import type { EnvironmentJsonType } from "@quantgebra/yarddog-config/environments/Environment.ts";
 import { Target, TargetJsonSchema } from "@quantgebra/workdog-config/targets/target.js";
 import type { TargetJsonType } from "@quantgebra/workdog-config/targets/target.js";
-import * as variablesModule from "@quantgebra/workdog-config/core/variables.js";
-import type { ResolvedVariables } from "@quantgebra/workdog-config/core/variables.js";
+import * as variablesModule from "@quantgebra/workdog-config/execution/variables.js";
+import type { ResolvedVariables } from "@quantgebra/workdog-config/execution/variables.js";
 
 // =====================================================================================================================
 // the secrets that the server keeps, which a scenario changes

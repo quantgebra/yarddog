@@ -1,29 +1,29 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
-import type { ConfigSource } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
+import type { ConfigSource } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
 import { Process } from "@quantgebra/workdog-config/automation/process.js";
 import { Step } from "@quantgebra/workdog-config/automation/step.js";
-import { Command } from "@quantgebra/workdog-config/core/command.js";
+import { Command } from "@quantgebra/workdog-config/execution/command.js";
 import { ProcessRunRequest } from "@quantgebra/workdog-runtime/automation/process-run-request.js";
 import type { ProcessRunResponse } from "@quantgebra/workdog-runtime/automation/process-run-response.js";
 import type { ProcessRunner } from "@quantgebra/workdog-runtime/automation/process-runner.js";
-import type { TargetRunOptions } from "@quantgebra/workdog-runtime/core/target-executor.js";
+import type { TargetRunOptions } from "@quantgebra/workdog-runtime/workers/target-executor.js";
 import { ProcessRun } from "@quantgebra/workdog-runtime/records/process-run.js";
 import * as path from "node:path";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
 import type { EntityManager } from "@mikro-orm/core";
-import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import { DeployServerConfig } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
-import { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
+import { ConfigRepositories } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
+import { DeployServerConfig } from "@quantgebra/yarddog-server/server/DeployServerConfig.ts";
+import { DeployServer } from "@quantgebra/yarddog-server/server/DeployServer.ts";
 import { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
 import { HttpServer } from "@quantgebra/yarddog-server/http/HttpServer.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 import * as crypto from "node:crypto";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 import { PackageCatalog } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
 import type { PackageVersions } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
-import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
-import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
+import { DeploymentRecord } from "@quantgebra/yarddog-runtime/records/DeploymentRecord.ts";
+import { ReleaseRecord } from "@quantgebra/yarddog-runtime/records/ReleaseRecord.ts";
 import {
     RunnableTarget,
     RunnableTargetExecutor,

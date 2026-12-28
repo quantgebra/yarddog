@@ -4,7 +4,7 @@ import type { EntityManager } from "@mikro-orm/core";
 import { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { AuthorizationTarget } from "@quantgebra/yarddog-runtime/authorization/AuthorizationTarget.ts";
 import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
-import { Database } from "@quantgebra/yarddog-server/Database.ts";
+import { Database } from "@quantgebra/yarddog-server/server/Database.ts";
 import { PermissionRecord } from "@quantgebra/yarddog-server/permissions/PermissionRecord.ts";
 import type { PermissionDefinition } from "@quantgebra/yarddog-runtime/authorization/Permission.ts";
 import { PERMISSION_DEFINITIONS } from "@quantgebra/yarddog-runtime/authorization/Permission.ts";
@@ -16,7 +16,7 @@ import type { UserRecord } from "@quantgebra/barnowl-auth/UserRecord.js";
 import { RoleRecord } from "@quantgebra/barnowl-rbac/RoleRecord.js";
 import { UserRoleRecord } from "@quantgebra/barnowl-rbac/UserRoleRecord.js";
 import { Permissions } from "@quantgebra/yarddog-server/permissions/Permissions.ts";
-import * as parseConfigModule from "@quantgebra/workdog-config/core/parse-config.js";
+import * as parseConfigModule from "@quantgebra/workdog-config/utils/parse-config.js";
 
 // =====================================================================================================================
 async function runScenarios(): Promise<void> {

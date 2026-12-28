@@ -7,19 +7,19 @@ import * as os from "node:os";
 import * as path from "node:path";
 import * as util from "node:util";
 import type { AutomationContext } from "@quantgebra/workdog-config/automation/automation-context.js";
-import { PluginRegistry } from "@quantgebra/workdog-config/core/plugin-registry.js";
-import { Configuration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
+import { PluginRegistry } from "@quantgebra/workdog-config/loading/plugin-registry.js";
+import { Configuration } from "@quantgebra/yarddog-config/projects/Configuration.ts";
+import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/packages/PackageRepositoryPlugin.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 import { HttpServerConfig } from "@quantgebra/yarddog-server/http/HttpServerConfig.ts";
-import { McpTools } from "@quantgebra/yarddog-server/http/mcp/McpTools.ts";
-import type { McpResources, McpToolDefinition } from "@quantgebra/yarddog-server/http/mcp/McpTools.ts";
-import { SkillsArchive } from "@quantgebra/yarddog-server/http/skills/SkillsArchive.ts";
+import { McpTools } from "@quantgebra/yarddog-server/mcp/McpTools.ts";
+import type { McpResources, McpToolDefinition } from "@quantgebra/yarddog-server/mcp/McpTools.ts";
+import { SkillsArchive } from "@quantgebra/yarddog-server/api/SkillsArchive.ts";
 import type {
     SkillDiscoveryEntryJsonType,
     SkillDiscoveryIndexJsonType,
     SkillSummary,
-} from "@quantgebra/yarddog-server/http/skills/SkillsArchive.ts";
+} from "@quantgebra/yarddog-server/api/SkillsArchive.ts";
 import * as authServersModule from "@quantgebra/yarddog-server/tests/support/AuthServers.ts";
 import type { AuthenticatedServer } from "@quantgebra/yarddog-server/tests/support/AuthServers.ts";
 import { TestBrowser } from "@quantgebra/yarddog-server/tests/support/TestBrowser.ts";

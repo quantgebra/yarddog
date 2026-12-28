@@ -1,5 +1,5 @@
-import type { BasicCredentials } from "@quantgebra/workdog-config/core/credential-source.js";
-import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import type { BasicCredentials } from "@quantgebra/workdog-config/execution/credential-source.js";
+import { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 
 // =====================================================================================================================
 // the JSON payload returned by a NuGet v3 flat-container package version index

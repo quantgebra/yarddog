@@ -7,7 +7,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import * as util from "node:util";
 import type { EntityManager } from "@mikro-orm/core";
-import * as runProcessModule from "@quantgebra/workdog-runtime/core/run-process.js";
+import * as runProcessModule from "@quantgebra/workdog-runtime/utils/run-process.js";
 import type { ConfigRepositoryRecord } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 import { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";

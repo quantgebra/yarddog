@@ -1,4 +1,4 @@
-import type { SubjectKind } from "@quantgebra/yarddog-runtime/authorization/Permission.ts";
+import type { SubjectKind } from "./Permission.js";
 
 // =====================================================================================================================
 // a project or environment as authorization needs it: its id and the id of the config repository that holds it, when

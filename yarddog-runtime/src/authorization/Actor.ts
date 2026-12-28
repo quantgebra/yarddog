@@ -1,6 +1,6 @@
-import type { AuthorizationTarget } from "@quantgebra/yarddog-runtime/authorization/AuthorizationTarget.ts";
-import type { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
-import type { Permission } from "@quantgebra/yarddog-runtime/authorization/Permission.ts";
+import type { AuthorizationTarget } from "./AuthorizationTarget.js";
+import type { Grant } from "./Grant.js";
+import type { Permission } from "./Permission.js";
 
 // =====================================================================================================================
 // who is making a request: the user, where the user's identity comes from, the roles the user is in, and what those

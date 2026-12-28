@@ -1,17 +1,19 @@
 import * as path from "node:path";
 import * as url from "node:url";
-import { Command } from "@quantgebra/workdog-config/core/command.js";
-import type { BasicCredentials } from "@quantgebra/workdog-config/core/credential-source.js";
+import { Command } from "@quantgebra/workdog-config/execution/command.js";
+import type { BasicCredentials } from "@quantgebra/workdog-config/execution/credential-source.js";
 import {
     NugetPackageRepository,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/nuget/NugetPackageRepository.ts";
-import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+} from "../../package-repository/nuget/NugetPackageRepository.js";
+import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/packages/ReleaseSubject.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 import {
     PackageRepositoryGetArtifactsStep,
-} from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryGetArtifactsStep.ts";
+} from "@quantgebra/yarddog-config/packages/PackageRepositoryGetArtifactsStep.ts";
 
-const pluginDirectory: string = path.dirname(url.fileURLToPath(import.meta.url));
+const NUGET_GET_REPO_ARTIFACTS_SCRIPT_PATH: string = url.fileURLToPath(
+    new URL("../../../../scripts/nuget-get-repo-artifacts.sh", import.meta.url),
+);
 
 // =====================================================================================================================
 // downloads and extracts one package of the release, the one that the step names, from a NuGet package repository
@@ -29,7 +31,7 @@ export class NugetGetRepoArtifactsStep
     public command(release: ReleaseSubject): Command {
         const result: Command = new Command(
             "bash",
-            [path.join(pluginDirectory, "steps", "get-repo-artifacts", "step.sh")],
+            [NUGET_GET_REPO_ARTIFACTS_SCRIPT_PATH],
             artifactVariables(release.packageFor(this.packageAlias), this.outputPath()),
             ["DOWNLOAD_PASSWORD"],
         );

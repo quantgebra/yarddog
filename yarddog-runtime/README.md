@@ -1,53 +1,160 @@
-# yarddog-runtime
+# `@quantgebra/yarddog-runtime`
 
-The engine that runs processes and deployments, makes releases and keeps their records. It has no database setup, no
-login, no ssh and no web server: those belong to the product built on it (see
-[`yarddog-server/`](../yarddog-server/README.md)). It uses `yarddog-config` (see
-[`yarddog-config/`](../yarddog-config/README.md)) for what is configured, and it does not use the plugins: a
-configuration is given to it already read.
+Release snapshot engine, DAG pipeline promotion service, package catalog, RBAC permission model, and MikroORM persistence schemas for [YardDog](https://github.com/quantgebra/yarddog).
 
-## What is in it
+`@quantgebra/yarddog-runtime` layers YardDog's release and deployment domain on top of `@quantgebra/workdog-runtime` (process execution, SSH and outbound worker executors, reusable action resolution, credentials, Git sync, and background work queues) and [`@quantgebra/yarddog-config`](../yarddog-config/README.md), without coupling to Express, HTML views, or OIDC login flows (which live in [`@quantgebra/yarddog-server`](../yarddog-server/README.md)).
 
-`yarddog-runtime/src`:
-- `automation/`: the step plugins, the executors of the types of target and the runner, created by
-  `AutomationServer.create`. It works on its own for a subject of any type. A target (in `yarddog-config`) is only what
-  its file says; `TargetExecutors` finds the executor for its `type` (`SshTargetExecutor`, in
-  `automation/targets/`) which runs commands on it. `ProcessRunner` runs the steps of a process on the targets that they select, one
-  at a time, holding a lock on each target; the runs (`ProcessRun`, which names its process and its target by id and by
-  the name they had, and `StepRun`) are what the runner updates and also what is stored, with their table mappings
-  (`ProcessRunSchema`, `StepRunSchema`). The `ProcessRunRecorder` is what the runner reports to, and `StepLogWriter`
-  writes what a step prints, with the secrets that it was given hidden (`SecretMasker`).
-- `deploy/`: the deploy domain on top of an `AutomationServer<Release>`: `Release`, `ReleaseService` (makes a release),
-  `DeploymentRequest` and `DeploymentService` (deploys one), the records (`ReleaseRecord`, `DeploymentRecord`, the
-  snapshots of configuration, and which config repositories and commits they were read from, `ConfigOrigin`) with their
-  table mappings and repositories, `PackageCatalog` and the readiness interfaces
-  (`TargetReadiness`, `PackageRepositoryReadiness`, `SecretReadiness`) through which the product says that something a
-  release or deployment needs is not there yet.
-- `ssh/`: what talking to machines over ssh needs: the ssh directory of the server (`SshDirectory`), the keys that targets
-  log in with (`SshKeyStore`), the machines that are trusted (`SshHosts`, in a `known_hosts`), the options that every
-  ssh and scp call is made with (`SshOptions`) and `RunProcess`. Which of it an administrator may change is the
-  product's business.
-- `configuration/`: the config repositories that the configuration is read from (`ConfigRepositoryRecord` and its
-  store) and what it takes to read them: `GitClient` and `GitSupport` (fetching a commit of a git repository into a
-  folder of its own, with a key of the server or an access token), and `ConfigRepositorySync`, which turns the
-  definitions into the repositories and origins of a configuration, reads a repository again, and reads the git ones
-  again on their interval, one change at a time. It asks a `ConfigurationReloader`, which the product provides, to put a
-  configuration in use.
-- `credentials/`: `CredentialStore`, the secrets that are not keys: logins for package repositories and secret values for
-  variables, one file each in a folder that only the server can enter. It is the `CredentialSource` that the
-  configuration asks, each time a secret is used.
-- `authorization/`: who may do what, as the runtime enforces it: `Actor` (who is asking and what they may do), `Grant`
-  and `Permission`. How an `Actor` is found (logging in, rules, groups) is the product's business.
-- `RuntimeSchemas.ts`: the table mappings of every record of the runtime, which a database registers along with its own.
-  The classes that read and write records take an `EntityManager` and never open a database themselves.
+## Package Concept Map
 
-`automation` does not know the deploy domain: it runs a process against a subject of any type. The deploy configuration
-classes in `yarddog-config` are generic over that subject in the same way (`Project<TSubject>`), and only the runtime
-says that the subject is a `Release`. `pnpm exec depcruise` enforces these boundaries, and that the runtime knows
-nothing of the product.
+`@quantgebra/yarddog-runtime` is organized into four strictly downward layers (`utils` &rarr; `authorization` &rarr; `records` &rarr; `deploy`):
+
+```mermaid
+flowchart TD
+    subgraph Deploy["deploy/ — Releases, Snapshots, Readiness & Pipeline Promotion"]
+        DepHandler["DeploymentRunHandler (WorkItemHandler for deployment.run)"]
+        DepSvc["DeploymentService (requestDeployment, planRun, launch)"]
+        DepReq["DeploymentRequest"]
+        RelSvc["ReleaseService (resolveMissingDigests, createRelease)"]
+        RelCfg["ReleaseConfiguration (snapshotOf, deployProcessOf, deployProcessWith)"]
+        PkgCat["PackageCatalog"]
+        Rel["Release (AutomationSubject implementation)"]
+        Readiness["TargetReadiness, PackageRepositoryReadiness & SecretReadiness"]
+    end
+
+    subgraph Records["records/ — MikroORM Entities & Schemas (SQLite / PostgreSQL)"]
+        Schemas["RUNTIME_SCHEMAS (RuntimeSchemas.ts)"]
+        DepRec["DeploymentRecord"]
+        RelRec["ReleaseRecord & ReleasePackageRecord"]
+        SnapRec["ConfigSnapshotRecord & ConfigBlobRecord"]
+    end
+
+    subgraph Authorization["authorization/ — Scoped RBAC Vocabulary"]
+        Act["Actor (can / grants)"]
+        Grant["Grant"]
+        AuthTgt["AuthorizationTarget (project / environment / config-repository)"]
+        Perm["Permission & PERMISSION_DEFINITIONS (view, deploy, deploy-to, sync-config, admin)"]
+    end
+
+    subgraph Utils["utils/ — Domain Error Types"]
+        Err["DeployError (not_found, invalid_request, forbidden, conflict, refused)"]
+    end
+
+    subgraph WorkDog["@quantgebra/workdog-runtime & @quantgebra/yarddog-config"]
+        WdRun["ProcessRunner, ActionResolver, WorkItemRecord, WORKDOG_RUNTIME_SCHEMAS"]
+        YdCfg["Project, Environment, Pipeline, PackageRepository, ConfigSnapshot"]
+    end
+
+    DepHandler --> DepSvc
+    DepSvc --> DepReq
+    DepSvc --> RelCfg
+    DepSvc --> PkgCat
+    DepSvc --> Readiness
+    DepSvc --> Rel
+    DepSvc --> DepRec
+    DepSvc --> RelRec
+    DepSvc --> Act
+    DepSvc --> Err
+    DepSvc --> WdRun
+
+    RelSvc --> RelCfg
+    RelSvc --> Readiness
+    RelSvc --> RelRec
+    RelSvc --> Act
+    RelSvc --> Err
+
+    RelCfg --> SnapRec
+    RelCfg --> YdCfg
+    PkgCat --> YdCfg
+
+    Schemas --> DepRec
+    Schemas --> RelRec
+    Schemas --> SnapRec
+    Schemas --> WdRun
+
+    Act --> Grant
+    Grant --> AuthTgt
+    Grant --> Perm
+```
+
+## Core Lifecycles
+
+### 1. Release Registration, Digest Pinning & Content-Addressed Config Snapshotting (`ReleaseService`)
+
+Creating a release runs in two phases so network calls to external artifact registries never hold a database transaction open: `resolveMissingDigests(...)` first queries OCI/Maven repositories for immutable `sha256:…` digests outside any transaction, and `createRelease(...)` then verifies permissions, deduplicates the project's `ConfigSnapshot` blobs in `ConfigBlobRecord` / `ConfigSnapshotRecord`, and persists the immutable `ReleaseRecord`:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Caller as DeployServer / API / MCP
+    participant RelSvc as ReleaseService
+    participant Repo as PackageRepository (OCI / Maven / NuGet / Directory)
+    participant RelCfg as ReleaseConfiguration
+    participant Snap as ConfigSnapshot (@quantgebra/yarddog-config)
+    participant DB as MikroORM EntityManager (ReleaseRecord & ConfigSnapshotRecord)
+
+    Caller->>RelSvc: resolveMissingDigests(actor, input)
+    RelSvc->>RelSvc: verify actor.can("deploy", project) & PackageRepositoryReadiness
+    par Each package alias without an explicit digest
+        RelSvc->>Repo: resolvePackageDigest(packageName, version)
+        Repo-->>RelSvc: sha256 digest or null
+    end
+    RelSvc-->>Caller: ReleaseParameters (normalized versions + resolved packageDigests)
+
+    Caller->>RelSvc: createRelease(entityManager, actor, resolvedParameters)
+    RelSvc->>RelCfg: snapshotOf(entityManager, project)
+    RelCfg->>Snap: ConfigSnapshot.capture(project, repositories, localActions)
+    Snap-->>RelCfg: ConfigSnapshot (hash + file blobs)
+    RelCfg->>DB: store missing ConfigBlobRecord & ConfigSnapshotRecord rows
+    RelSvc->>DB: ReleaseRecord.create(version, packages + digests, configHash, origins)
+    DB-->>RelSvc: ReleaseRecord
+    RelSvc-->>Caller: ReleaseRecord
+```
+
+### 2. Deployment Queueing, DAG Stage Gate Enforcement & Background Execution (`DeploymentService`)
+
+Requesting a deployment validates RBAC (`deploy` on the project and `deploy-to` on the environment), target/credential/package readiness, and pipeline DAG stage prerequisites in one short transaction that writes a `queued` `DeploymentRecord` and a `WorkItemRecord`. The background `Worker` then invokes `DeploymentRunHandler.perform(...)`, which materializes the pinned `ConfigSnapshot` on disk, resolves external reusable actions, verifies package availability, and runs `ProcessRunner`:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Caller as DeployServer / API / MCP
+    participant DepSvc as DeploymentService
+    participant RelCfg as ReleaseConfiguration
+    participant DB as MikroORM EntityManager (DeploymentRecord & WorkItemRecord)
+    participant Worker as Background Worker (@quantgebra/workdog-runtime)
+    participant Handler as DeploymentRunHandler
+    participant ActRes as ActionResolver & PackageCatalog
+    participant Runner as ProcessRunner (@quantgebra/workdog-runtime)
+
+    Caller->>DepSvc: requestDeployment(entityManager, parameters)
+    DepSvc->>DepSvc: verify RBAC, readiness (SSH/worker, secrets, repos) & pipeline stage DAG
+    DepSvc->>RelCfg: deployProcessOf(entityManager, project, releaseRecord, shouldUseCurrentConfig)
+    RelCfg-->>DepSvc: ResolvedProcess (pinned process, local actions, configHash)
+    DepSvc->>DB: DeploymentRecord.create("queued") + WorkItemRecord.create("deployment.run", lockScopes)
+    DepSvc-->>Caller: queued DeploymentRecord
+
+    Worker->>Handler: perform(entityManager, workItem)
+    Handler->>DepSvc: planRun(innerEm, deploymentId)
+    DepSvc->>RelCfg: verify environmentHash unchanged & materialize snapshot folder on disk
+    DepSvc-->>Handler: DeploymentRequest
+    Handler->>DepSvc: launch(request)
+    DepSvc->>ActRes: resolve external npm/Git actions & verify package versions exist
+    DepSvc->>Runner: start(ProcessRunRequest with Release subject & YARDDOG_* env vars)
+    Runner-->>DepSvc: ProcessRunResponse (live completion promise)
+    Handler->>Handler: await completion (updates DeploymentRecord to "running" -> "success" / "failure")
+```
+
+## Key Subpaths
+
+- `@quantgebra/yarddog-runtime/utils/DeployError.js` — `DeployError` and `DeployErrorCode` (`not_found`, `invalid_request`, `forbidden`, `conflict`, `refused`).
+- `@quantgebra/yarddog-runtime/authorization/*` — `Permission` (`view`, `deploy`, `deploy-to`, `sync-config`, `admin`), `AuthorizationTarget`, `Grant`, and `Actor`.
+- `@quantgebra/yarddog-runtime/records/*` — `ReleaseRecord`, `ReleasePackageRecord`, `DeploymentRecord`, `ConfigSnapshotRecord`, `ConfigBlobRecord`, and `RUNTIME_SCHEMAS`.
+- `@quantgebra/yarddog-runtime/deploy/*` — `Release`, `ReleaseConfiguration`, `ReleaseService`, `DeploymentRequest`, `DeploymentService`, `DeploymentRunHandler`, `PackageCatalog`, `TargetReadiness`, `PackageRepositoryReadiness`, and `SecretReadiness`.
 
 ## Tests
 
-`yarddog-runtime/tests` holds the tests that need only the runtime and the configuration model, with
-`tests/support/MemoryDatabase.ts`, a database in memory with the tables of the runtime. Tests that also need the shipped
-plugins or the assembled server are in `yarddog-server/tests/runtime/`.
+`yarddog-runtime/tests/` contains behavior suites exercising release progression, snapshot persistence, pipeline DAG gates, SSH target execution, and background worker recovery against `tests/support/MemoryDatabase.ts` (SQLite in-memory or PostgreSQL via `TEST_DATABASE_URL`). Full end-to-end suites combining shipped plugins and HTTP endpoints live in `yarddog-server/tests/`.
+
+## License
+
+Apache-2.0 — see [`LICENSE`](../LICENSE).

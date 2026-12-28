@@ -88,7 +88,7 @@ YardDog gives engineering teams structured release snapshots, multi-stage enviro
 YardDog cleanly separates control-plane state from target machines and workstations:
 
 - **On the YardDog server:** A single unprivileged Node.js process (`yarddog-server`) stores release records, content-addressed configuration snapshots, deployment logs, generated SSH keys, explicit `known_hosts` fingerprints, worker registration tokens, owner-only package & environment credentials, cached reusable actions, and RBAC rules inside one `/data` directory (SQLite by default, or PostgreSQL via `DATABASE_URL`).
-- **On target hosts:** Use **agentless OpenSSH targets** (`"type": "ssh"` — nothing installed beyond `sshd` and your runtime such as `docker compose` or `bash`) or **outbound worker targets** (`"type": "worker"` — lightweight `@quantgebra/workdog-worker` agents that dial outbound HTTPS to YardDog from private NATs or firewalled subnets using `ydw_…` tokens, requiring zero inbound ports).
+- **On target hosts:** Use **agentless OpenSSH targets** (`"type": "ssh"` — nothing installed beyond `sshd` and your runtime such as `docker compose` or `bash`) or **outbound worker targets** (`"type": "worker"` — lightweight `@quantgebra/workdog-worker` agents that dial outbound HTTPS to YardDog from private NATs or firewalled subnets using `wd_…` tokens, requiring zero inbound ports).
 - **On developer workstations and CI runners:** The zero-database `@quantgebra/yarddog-config-tool` CLI validates configuration repositories offline before commit, composite GitHub Actions register releases and trigger Git config syncs, and AI coding assistants connect directly to `/mcp` and `/.well-known/agent-skills/index.json`.
 
 Your servers. Immutable releases. Agentless SSH or outbound workers.
@@ -110,7 +110,7 @@ Your servers. Immutable releases. Agentless SSH or outbound workers.
 ## Why YardDog
 
 - **Immutable release snapshots, not mutable branch pushes:** Creating a release captures exact package versions, optional `sha256:…` OCI manifest digests, and the SHA-256 content-addressed snapshot of the project's process, local actions, and script files at that moment — so promoting or rolling back weeks later runs the exact logic that was tested.
-- **Explicit host trust and secret isolation:** SSH host keys are verified against YardDog's managed `known_hosts` store (`StrictHostKeyChecking=yes`, never TOFU), worker targets authenticate with scoped `ydw_…` tokens, secrets live on the server rather than in Git, and every secret value is automatically scrubbed (`***`) from stdout, stderr, step outputs, and recorded command metadata.
+- **Explicit host trust and secret isolation:** SSH host keys are verified against YardDog's managed `known_hosts` store (`StrictHostKeyChecking=yes`, never TOFU), worker targets authenticate with scoped `wd_…` tokens, secrets live on the server rather than in Git, and every secret value is automatically scrubbed (`***`) from stdout, stderr, step outputs, and recorded command metadata.
 - **Graceful partial configuration loading:** A broken JSON file or renamed entity disables only the affected project or target in the UI while healthy projects continue releasing and deploying uninterrupted.
 
 | Approach | Correctness &amp; operational gaps | Performance vs. YardDog |
@@ -141,7 +141,7 @@ YardDog trades dynamic thousand-node cluster orchestration for deterministic, si
 | Concept | What it is |
 | :--- | :--- |
 | **Config repository** | A Git repository (synced via webhook or polling) or mounted directory containing declarative `*.<kind>.json` files, reusable actions, and confined step scripts. |
-| **Target** (`*.target.json`) | A deployment destination — either `"type": "ssh"` (agentless `user@host:port` over OpenSSH) or `"type": "worker"` (an outbound `@quantgebra/workdog-worker` connected via `ydw_…` token) — with remote `workDirectory`, capability `tags`, and target variables/secrets. |
+| **Target** (`*.target.json`) | A deployment destination — either `"type": "ssh"` (agentless `user@host:port` over OpenSSH) or `"type": "worker"` (an outbound `@quantgebra/workdog-worker` connected via `wd_…` token) — with remote `workDirectory`, capability `tags`, and target variables/secrets. |
 | **Package repository** (`*.package-repository.json`) | An artifact source (`oci`, `maven`, `nuget`, or `directory`) from which YardDog lists available package versions, resolves manifest digests, and links out to external registry UIs (PackRat, GHCR, Maven Central, NuGet.org). |
 | **Action &amp; Action repository** (`*.action.json`, `*.action-repository.json`) | Typed, parameterized reusable step bundles loaded either locally from the config repository (and pinned in release snapshots) or from external `npm` (including PackRat), `git`, or `directory` action repositories. |
 | **Process &amp; Step** (`*.process.json`) | An ordered list of steps (`script`, polyglot `run`, reusable `action`, `http`, `oci-compose`, `maven-get-repo-artifacts`, `nuget-get-repo-artifacts`, `directory-get-package`) selecting targets via tag filters (`allOf`, `anyOf`, `noneOf`) and passing `STEP_OUTPUT` values downstream. |
@@ -162,7 +162,7 @@ YardDog trades dynamic thousand-node cluster orchestration for deterministic, si
 - **DAG promotion gates with audited overrides:** Enforces `after` stage prerequisites automatically while allowing authorized operators to perform out-of-order emergency rollouts when an explicit audit reason is supplied.
 
 ### Dual Target Execution, Polyglot Steps &amp; Reusable Actions
-- **Agentless OpenSSH &amp; outbound pull workers:** Mix push-over-SSH Linux targets (`"type": "ssh"` with managed Ed25519 keys and verified `known_hosts`) with pull-based `"type": "worker"` targets (`ydw_…` registration tokens on `/admin/worker-tokens` and live worker status on `/workers`) in the same YardDog server.
+- **Agentless OpenSSH &amp; outbound pull workers:** Mix push-over-SSH Linux targets (`"type": "ssh"` with managed Ed25519 keys and verified `known_hosts`) with pull-based `"type": "worker"` targets (`wd_…` registration tokens on `/admin/worker-tokens` and live worker status on `/workers`) in the same YardDog server.
 - **Polyglot steps, HTTP webhooks &amp; `STEP_OUTPUT`:** Run `bash`, `pwsh`, `python`, `uv`, `node`, or direct `exec` commands (`RunStepPlugin`), invoke outbound HTTP(S) webhooks or health checks (`HttpStepPlugin`), and pass structured `STEP_OUTPUT` variables and `STEP_SUMMARY` blocks between steps.
 - **Reusable typed actions:** Package multi-file deployment logic as parameterized `*.action.json` definitions distributed internally via Git, npm, or PackRat (`ActionStepPlugin`).
 - **Full `Command & environment` capture:** Every executed step records its target destination, working directory, copy-ready shell invocation, sorted environment variable table (with secrets masked as `***` and badged `secret`), and uploaded script previews alongside `stdout` and `stderr`.
@@ -298,7 +298,7 @@ npx @quantgebra/yarddog-config-tool validate ./deploy-config
 ### 3. Connect configuration, target trust, and credentials
 
 1. Log in to the YardDog Web UI (`http://localhost:8420` or your HTTPS reverse-proxy URL).
-2. For `"type": "ssh"` targets, open **SSH** (`/admin/ssh`) to generate an Ed25519 key (add its public key to `authorized_keys` on target hosts) and scan/trust each target host's fingerprint. For `"type": "worker"` targets, open **Worker tokens** (`/admin/worker-tokens`) to issue a `ydw_…` registration token.
+2. For `"type": "ssh"` targets, open **SSH** (`/admin/ssh`) to generate an Ed25519 key (add its public key to `authorized_keys` on target hosts) and scan/trust each target host's fingerprint. For `"type": "worker"` targets, open **Worker tokens** (`/admin/worker-tokens`) to issue a `wd_…` registration token.
 3. Open **Credentials** (`/admin/credentials`) to add any referenced package-repository logins or environment secrets.
 4. Open **Config repositories** (`/config`) and add your Git configuration repository (copying the generated webhook URL and `whsec_…` secret into your Git hosting webhook settings).
 
@@ -360,7 +360,7 @@ CLI tools (`yarddog-config`, `yarddog-skills`), outbound workers, MCP clients, a
 | Variable / File | Component | Description |
 | :--- | :--- | :--- |
 | `~/.config/yarddog/credentials.env` | Workstation CLI &amp; MCP | Conventional `0600` file holding `YARDDOG_API_KEY=yd_…` so commands never expose tokens in shell history. |
-| `ydw_…` registration token | Outbound worker (`@quantgebra/workdog-worker`) | Scoped registration token minted on `/admin/worker-tokens` allowing a `"type": "worker"` target to poll and stream step logs over HTTPS. |
+| `wd_…` registration token | Outbound worker (`@quantgebra/workdog-worker`) | Scoped registration token minted on `/admin/worker-tokens` allowing a `"type": "worker"` target to poll and stream step logs over HTTPS. |
 | `yarddog-url` / `api-key` | `.github/actions/create-release` | Base server URL (`https://yarddog.example.com`) and `yd_…` API key with `deploy` (and `deploy-to` when auto-deploying). |
 | `yarddog-url` / `repository` / `webhook-secret` | `.github/actions/sync-config` | Triggers a synchronous Git config reload using either the repository's `whsec_…` webhook secret or an `api-key` with `sync-config`. |
 
@@ -370,12 +370,13 @@ CLI tools (`yarddog-config`, `yarddog-skills`), outbound workers, MCP clients, a
 
 ```text
 yarddog/
-├── yarddog-config/         # Deployment configuration model (environments, pipelines, projects, package repos)
-├── yarddog-plugins/        # Built-in deployment step (oci-compose, maven, nuget, directory) & package-repo plugins
+├── yarddog-config/         # Layered config model (loading, packages, environments, pipelines, projects)
+├── yarddog-plugins/        # Built-in OCI, Maven, NuGet & directory plugins + target scripts (`scripts/*.sh`)
 ├── yarddog-config-tool/    # Offline CLI (`yarddog-config`) to validate configs, assign UUIDs, and rename entities
-├── yarddog-runtime/        # Release snapshots, deployment progression, package catalog, MikroORM persistence
+├── yarddog-runtime/        # Release snapshots, deployment progression, RBAC vocabulary, MikroORM records
 ├── yarddog-skills/         # Official LLM agent skills (`yarddog-config`, `yarddog-server`) and installer CLI
-├── yarddog-server/         # Express HTTP server, Web UI, REST API, worker hub, `/mcp`, and `yarddog-auth` CLI
+├── yarddog-server/         # Layered Express HTTP server, Web UI, REST API, worker hub, `/mcp`, and `yarddog-auth`
+├── tools/                  # Architectural downward-layer, DAG, barrel, and subfolder verifier (`check:layers`)
 ├── docker/                 # Hardened non-root Dockerfile (`libnss-wrapper`), entrypoint, healthcheck, compose.yaml
 ├── scripts/                # Build import rewriter and CI-only npm OIDC provenance publisher
 ├── docs/                   # Release management architecture, OIDC setup guide, and documentation screenshots
@@ -386,7 +387,7 @@ yarddog/
 
 ### Main packages
 
-All six workspace packages are published to [npmjs.org](https://www.npmjs.com/) under `@quantgebra/*` with strictly one-way architectural dependencies enforced in CI by [`.dependency-cruiser.cjs`](./.dependency-cruiser.cjs):
+All six workspace packages are published to [npmjs.org](https://www.npmjs.com/) under `@quantgebra/*` with strictly downward internal concept layers and one-way package dependencies enforced in CI by [`tools/check-layers.ts`](./tools/check-layers.ts) (`pnpm run check:layers`) and [`.dependency-cruiser.cjs`](./.dependency-cruiser.cjs):
 
 | Directory | Published Package | CLI Binaries | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -427,7 +428,8 @@ pnpm install
 Run static checks, behavior tests, builds, and local CLIs from the repository root:
 
 ```bash
-# TypeScript typecheck + dependency-cruiser layer and cycle verification:
+# Downward concept-layer check, TypeScript strict typecheck, and dependency-cruiser verification:
+pnpm run check:layers
 pnpm run check
 
 # Run all Vitest behavior suites against in-memory SQLite:
@@ -456,7 +458,7 @@ pnpm exec depcruise \
   yarddog-config-tool/src yarddog-config/src yarddog-plugins/src yarddog-runtime/src yarddog-skills/src yarddog-server/src \
   --include-only "^(yarddog-config-tool|yarddog-config|yarddog-plugins|yarddog-runtime|yarddog-skills|yarddog-server)/src" \
   --prefix "file://$PWD/" \
-  --collapse "^yarddog-(config|runtime|server)/src/(automation|deploy|authorization|plugins|utils|http)|^yarddog-plugins/src/[^/]+/[^/]+/[^/]+" \
+  --collapse "^yarddog-(config|config-tool|runtime|skills|server)/src/[^/]+/|^yarddog-plugins/src/[^/]+/[^/]+/[^/]+" \
   --output-type archi \
   | dot -T svg | pnpm exec depcruise-wrap-stream-in-html > reports/deps-modules.html
 ```
@@ -523,7 +525,7 @@ YardDog is in **active development (`0.1.x`)** and runs production self-hosted d
 * [x] Declarative JSON configuration model (`target`, `package-repository`, `action`, `action-repository`, `process`, `environment`, `pipeline`, `project`) and `yarddog-config` CLI
 * [x] Content-addressed release snapshots and `sha256:…` OCI manifest digest pinning
 * [x] OpenSSH target execution with managed keys, explicit `known_hosts` trust, and secret-masked logs + `Command & environment` capture
-* [x] Outbound pull-based worker targets (`ydw_…` registration tokens), polyglot `run` / `http` steps, reusable actions, and `STEP_OUTPUT` propagation
+* [x] Outbound pull-based worker targets (`wd_…` registration tokens), polyglot `run` / `http` steps, reusable actions, and `STEP_OUTPUT` propagation
 * [x] Built-in OCI Docker Compose, Maven, NuGet (PackRat &amp; NuGet.org), directory, and confined script plugins with external registry deep links
 * [x] Local Argon2id auth, OIDC + PKCE SSO, group-to-role mapping, `yd_…` API keys, and scoped RBAC via BarnOwl
 * [x] Operational Release board, paginated history, REST API, Streamable HTTP `/mcp` server, and `/.well-known/agent-skills/index.json` discovery
@@ -557,7 +559,7 @@ Production hardening checklist:
 
 - **Terminate TLS (`https://`)** at a reverse proxy in front of YardDog, leave `YARDDOG_ALLOW_INSECURE_HTTP` unset (`false`), and set `YARDDOG_TRUST_PROXY` to your proxy hop count or CIDR range.
 - **Run unprivileged:** Keep the container non-root (`YARDDOG_UID` / `YARDDOG_GID`, read-only rootfs, `cap_drop: ALL`, `no-new-privileges`) with `0750` permissions on `/data`.
-- **Verify target identity:** Verify SSH target fingerprints out-of-band before trusting hosts in `/admin/ssh`, and scope outbound worker registration tokens (`ydw_…`) per worker target on `/admin/worker-tokens`.
+- **Verify target identity:** Verify SSH target fingerprints out-of-band before trusting hosts in `/admin/ssh`, and scope outbound worker registration tokens (`wd_…`) per worker target on `/admin/worker-tokens`.
 - **Scope automation tokens:** Mint dedicated service accounts with `view`-only keys for read-only MCP troubleshooting, role-scoped `yd_…` keys for CI release registration, and per-repository `whsec_…` secrets for Git webhooks rather than sharing administrator keys.
 - **Back up `/data` encrypted at rest:** `/data` contains your database, generated SSH private keys, Git tokens, and package/environment credentials.
 

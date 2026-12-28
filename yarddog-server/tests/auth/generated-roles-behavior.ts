@@ -16,7 +16,7 @@ import { RoleService } from "@quantgebra/barnowl-rbac/RoleService.js";
 import type { RoleView } from "@quantgebra/barnowl-rbac/RoleService.js";
 import type { SubjectChoice, SubjectDirectory } from "@quantgebra/yarddog-server/permissions/SubjectDirectory.ts";
 import { UserRecord } from "@quantgebra/barnowl-auth/UserRecord.js";
-import { Database } from "@quantgebra/yarddog-server/Database.ts";
+import { Database } from "@quantgebra/yarddog-server/server/Database.ts";
 import { GeneratedRoles } from "@quantgebra/yarddog-server/permissions/GeneratedRoles.ts";
 import { Permissions } from "@quantgebra/yarddog-server/permissions/Permissions.ts";
 import { RuleService } from "@quantgebra/yarddog-server/permissions/RuleService.ts";

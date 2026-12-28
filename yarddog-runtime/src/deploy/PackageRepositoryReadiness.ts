@@ -1,4 +1,4 @@
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 
 // =====================================================================================================================
 // whether a package repository can be used now, as far as the server can tell without asking it: whatever it needs that

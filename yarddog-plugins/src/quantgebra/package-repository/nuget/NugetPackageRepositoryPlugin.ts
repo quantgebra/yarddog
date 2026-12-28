@@ -1,14 +1,14 @@
 import * as z from "zod";
 import {
     NugetPackageRepository,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/nuget/NugetPackageRepository.ts";
-import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
+} from "./NugetPackageRepository.js";
+import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/packages/PackageRepositoryPlugin.ts";
 import {
     PackageRepository,
-} from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+} from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 import type {
     PackageRepositoryJsonType,
-} from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+} from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 
 // =====================================================================================================================
 // the instance configuration of a NuGet v3 package repository: where it is, and the name of the credential that it logs

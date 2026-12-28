@@ -1,17 +1,19 @@
 import * as path from "node:path";
 import * as url from "node:url";
-import { Command } from "@quantgebra/workdog-config/core/command.js";
-import type { BasicCredentials } from "@quantgebra/workdog-config/core/credential-source.js";
+import { Command } from "@quantgebra/workdog-config/execution/command.js";
+import type { BasicCredentials } from "@quantgebra/workdog-config/execution/credential-source.js";
 import {
     MavenPackageRepository,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/maven/MavenPackageRepository.ts";
-import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+} from "../../package-repository/maven/MavenPackageRepository.js";
+import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/packages/ReleaseSubject.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 import {
     PackageRepositoryGetArtifactsStep,
-} from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryGetArtifactsStep.ts";
+} from "@quantgebra/yarddog-config/packages/PackageRepositoryGetArtifactsStep.ts";
 
-const pluginDirectory: string = path.dirname(url.fileURLToPath(import.meta.url));
+const MAVEN_GET_REPO_ARTIFACTS_SCRIPT_PATH: string = url.fileURLToPath(
+    new URL("../../../../scripts/maven-get-repo-artifacts.sh", import.meta.url),
+);
 
 // =====================================================================================================================
 // canonical pinned package digest format stored on a release package (sha256:<64 hex characters>)
@@ -32,7 +34,7 @@ export class MavenGetRepoArtifactsStep extends PackageRepositoryGetArtifactsStep
     public override command(release: ReleaseSubject): Command {
         return new Command(
             "bash",
-            [path.join(pluginDirectory, "steps", "get-repo-artifacts", "step.sh")],
+            [MAVEN_GET_REPO_ARTIFACTS_SCRIPT_PATH],
             artifactVariables(release.packageFor(this.packageAlias), this.outputPath()),
             ["DOWNLOAD_PASSWORD"],
         );

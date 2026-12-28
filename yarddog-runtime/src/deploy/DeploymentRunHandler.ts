@@ -1,13 +1,13 @@
 import type { EntityManager } from "@mikro-orm/core";
-import { DeploymentRecord } from "@quantgebra/yarddog-runtime/deploy/DeploymentRecord.ts";
-import type { DeploymentRequest } from "@quantgebra/yarddog-runtime/deploy/DeploymentRequest.ts";
-import * as deploymentServiceModule from "@quantgebra/yarddog-runtime/deploy/DeploymentService.ts";
+import { DeploymentRecord } from "../records/DeploymentRecord.js";
+import type { DeploymentRequest } from "./DeploymentRequest.js";
+import * as deploymentServiceModule from "./DeploymentService.js";
 import type {
     DeploymentRunJsonType,
     DeploymentService,
     LaunchedDeployment,
-} from "@quantgebra/yarddog-runtime/deploy/DeploymentService.ts";
-import { DeploymentRunJsonSchema } from "@quantgebra/yarddog-runtime/deploy/DeploymentService.ts";
+} from "./DeploymentService.js";
+import { DeploymentRunJsonSchema } from "./DeploymentService.js";
 import type { WorkItemRecord } from "@quantgebra/workdog-runtime/records/work-item-record.js";
 import type { WorkItemHandler } from "@quantgebra/workdog-runtime/work/work-item-handler.js";
 

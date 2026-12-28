@@ -3,9 +3,9 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import { ConfigRepository } from "@quantgebra/yarddog-config/deploy/config/ConfigRepository.ts";
-import { ConfigSnapshot } from "@quantgebra/yarddog-config/deploy/config/ConfigSnapshot.ts";
+import { ConfigRepositories } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
+import { ConfigRepository } from "@quantgebra/yarddog-config/loading/ConfigRepository.ts";
+import { ConfigSnapshot } from "@quantgebra/yarddog-config/loading/ConfigSnapshot.ts";
 
 let root: string = "";
 

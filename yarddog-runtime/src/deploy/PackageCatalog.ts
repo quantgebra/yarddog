@@ -1,7 +1,7 @@
-import type { BrokenConfiguration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
-import type { ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
-import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
+import type { BrokenConfiguration } from "@quantgebra/yarddog-config/projects/Configuration.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
+import type { ProjectRegistry } from "@quantgebra/yarddog-config/projects/ProjectRegistry.ts";
+import type { Release } from "./Release.js";
 
 // =====================================================================================================================
 // how long to wait for a package repository to list the versions of a package, which is a request to another machine

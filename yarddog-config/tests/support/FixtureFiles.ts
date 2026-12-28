@@ -1,5 +1,5 @@
-import { ConfigDirectory } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
-import type { ConfigFileKind, ConfigFiles } from "@quantgebra/yarddog-config/deploy/config/ConfigDirectory.ts";
+import { ConfigDirectory } from "@quantgebra/yarddog-config/loading/ConfigDirectory.ts";
+import type { ConfigFileKind, ConfigFiles } from "@quantgebra/yarddog-config/loading/ConfigDirectory.ts";
 
 // =====================================================================================================================
 // the configuration files of a kind in a folder of fixtures and the folders below it; a folder that does not exist is

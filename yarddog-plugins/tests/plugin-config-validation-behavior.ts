@@ -10,7 +10,7 @@ import type { SshTarget } from "@quantgebra/workdog-config/targets/ssh-target.js
 import { SshTargetType } from "@quantgebra/workdog-config/targets/ssh-target-type.js";
 import { Target, TargetJsonSchema } from "@quantgebra/workdog-config/targets/target.js";
 import type { TargetJsonType } from "@quantgebra/workdog-config/targets/target.js";
-import { ProjectJsonSchema } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
+import { ProjectJsonSchema } from "@quantgebra/yarddog-config/projects/Project.ts";
 
 test("the config envelope rejects the old layout", envelopeRejectsTheOldLayout);
 test("a package repository plugin validates its instance config", packageRepositoryPluginValidatesItsInstanceConfig);

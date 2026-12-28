@@ -7,10 +7,10 @@ import * as path from "node:path";
 import * as url from "node:url";
 import type { ActionReference, ResolvedActionBundle } from "@quantgebra/workdog-config/actions/action-reference.js";
 import type { Step } from "@quantgebra/workdog-config/automation/step.js";
-import type { Command } from "@quantgebra/workdog-config/core/command.js";
-import type { BasicCredentials, CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
-import { StepLogWriter } from "@quantgebra/workdog-runtime/core/step-log-writer.js";
-import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
+import type { Command } from "@quantgebra/workdog-config/execution/command.js";
+import type { BasicCredentials, CredentialSource } from "@quantgebra/workdog-config/execution/credential-source.js";
+import { StepLogWriter } from "@quantgebra/workdog-runtime/logging/step-log-writer.js";
+import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/packages/ReleaseSubject.ts";
 import {
     OciPackageRepository,
 } from "@quantgebra/yarddog-plugins/quantgebra/package-repository/oci/OciPackageRepository.ts";

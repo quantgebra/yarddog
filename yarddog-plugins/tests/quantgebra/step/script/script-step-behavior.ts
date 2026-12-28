@@ -5,7 +5,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { StepJsonSchema } from "@quantgebra/workdog-config/automation/step.js";
 import type { Step, StepOwner } from "@quantgebra/workdog-config/automation/step.js";
-import type { Command } from "@quantgebra/workdog-config/core/command.js";
+import type { Command } from "@quantgebra/workdog-config/execution/command.js";
 import { ScriptStepPlugin } from "@quantgebra/workdog-plugins/quantgebra/step/script/script-step-plugin.js";
 
 test("script step passes configured literal env parameters and rejects reserved names", async () => {

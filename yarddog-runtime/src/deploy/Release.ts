@@ -5,13 +5,13 @@ import type {
     ResolvedActionBundle,
 } from "@quantgebra/workdog-config/actions/action-reference.js";
 import type { ActionRegistry } from "@quantgebra/workdog-config/actions/action-registry.js";
-import type { CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
-import * as requiredStringModule from "@quantgebra/workdog-config/core/required-string.js";
-import type { Package } from "@quantgebra/yarddog-config/deploy/config/Package.ts";
-import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
-import * as releaseSubjectModule from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
-import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
-import type { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
+import type { CredentialSource } from "@quantgebra/workdog-config/execution/credential-source.js";
+import * as requiredStringModule from "@quantgebra/workdog-config/utils/required-string.js";
+import type { Package } from "@quantgebra/yarddog-config/packages/Package.ts";
+import type { Project } from "@quantgebra/yarddog-config/projects/Project.ts";
+import * as releaseSubjectModule from "@quantgebra/yarddog-config/packages/ReleaseSubject.ts";
+import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/packages/ReleaseSubject.ts";
+import type { ReleaseRecord } from "../records/ReleaseRecord.js";
 
 // =====================================================================================================================
 // runtime context bound onto a Release when a deployment executes against an environment

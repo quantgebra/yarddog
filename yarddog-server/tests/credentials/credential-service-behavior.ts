@@ -8,17 +8,17 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 import { CredentialStore } from "@quantgebra/workdog-runtime/credentials/credential-store.js";
-import { Configuration } from "@quantgebra/yarddog-config/deploy/config/Configuration.ts";
-import { ConfigRepositories } from "@quantgebra/yarddog-config/deploy/config/ConfigRepositories.ts";
-import { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import { Configuration } from "@quantgebra/yarddog-config/projects/Configuration.ts";
+import { ConfigRepositories } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
+import { Environment } from "@quantgebra/yarddog-config/environments/Environment.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 import * as pathsModule from "@quantgebra/yarddog-config/tests/support/Paths.ts";
 import {
     NugetPackageRepository,
 } from "@quantgebra/yarddog-plugins/quantgebra/package-repository/nuget/NugetPackageRepository.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
-import { Database } from "@quantgebra/yarddog-server/Database.ts";
-import { LiveConfiguration } from "@quantgebra/yarddog-server/LiveConfiguration.ts";
+import { Database } from "@quantgebra/yarddog-server/server/Database.ts";
+import { LiveConfiguration } from "@quantgebra/yarddog-server/configuration/LiveConfiguration.ts";
 import { CredentialError } from "@quantgebra/yarddog-server/credentials/CredentialError.ts";
 import { CredentialService } from "@quantgebra/yarddog-server/credentials/CredentialService.ts";
 import type {

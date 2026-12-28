@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
-import { PluginRegistry } from "@quantgebra/workdog-config/core/plugin-registry.js";
+import { PluginRegistry } from "@quantgebra/workdog-config/loading/plugin-registry.js";
 
 type Widget = { readonly label: string };
 

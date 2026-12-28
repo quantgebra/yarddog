@@ -2,12 +2,12 @@ import * as path from "node:path";
 import * as z from "zod";
 import {
     DirectoryPackageRepository,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/directory/DirectoryPackageRepository.ts";
-import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+} from "./DirectoryPackageRepository.js";
+import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/packages/PackageRepositoryPlugin.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 import type {
     PackageRepositoryJsonType,
-} from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+} from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 
 // =====================================================================================================================
 // the instance configuration of a directory package repository: the absolute path of its folder on the server's machine

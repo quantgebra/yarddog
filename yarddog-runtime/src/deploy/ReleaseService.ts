@@ -1,19 +1,19 @@
 import * as crypto from "node:crypto";
 import type { EntityManager } from "@mikro-orm/core";
-import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
-import { AuthorizationTarget } from "@quantgebra/yarddog-runtime/authorization/AuthorizationTarget.ts";
-import { DeployError } from "@quantgebra/yarddog-runtime/deploy/DeployError.ts";
-import type { ConfigSnapshot } from "@quantgebra/yarddog-config/deploy/config/ConfigSnapshot.ts";
-import type { ReleaseConfiguration } from "@quantgebra/yarddog-runtime/deploy/ReleaseConfiguration.ts";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+import type { Actor } from "../authorization/Actor.js";
+import { AuthorizationTarget } from "../authorization/AuthorizationTarget.js";
+import { DeployError } from "../utils/DeployError.js";
+import type { ConfigSnapshot } from "@quantgebra/yarddog-config/loading/ConfigSnapshot.ts";
+import type { ReleaseConfiguration } from "./ReleaseConfiguration.js";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 import type {
     PackageRepositoryReadiness,
-} from "@quantgebra/yarddog-runtime/deploy/PackageRepositoryReadiness.ts";
-import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
-import type { ProjectsSource } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
-import type { BrokenProject, ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
-import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
-import { ReleaseRecord } from "@quantgebra/yarddog-runtime/deploy/ReleaseRecord.ts";
+} from "./PackageRepositoryReadiness.js";
+import type { Project } from "@quantgebra/yarddog-config/projects/Project.ts";
+import type { ProjectsSource } from "./PackageCatalog.js";
+import type { BrokenProject, ProjectRegistry } from "@quantgebra/yarddog-config/projects/ProjectRegistry.ts";
+import type { Release } from "./Release.js";
+import { ReleaseRecord } from "../records/ReleaseRecord.js";
 
 // =====================================================================================================================
 // the longest version label of a release

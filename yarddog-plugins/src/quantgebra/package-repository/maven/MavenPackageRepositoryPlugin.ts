@@ -1,14 +1,14 @@
 import * as z from "zod";
 import {
     MavenPackageRepository,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/maven/MavenPackageRepository.ts";
-import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryPlugin.ts";
+} from "./MavenPackageRepository.js";
+import { PackageRepositoryPlugin } from "@quantgebra/yarddog-config/packages/PackageRepositoryPlugin.ts";
 import {
     PackageRepository,
-} from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+} from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 import type {
     PackageRepositoryJsonType,
-} from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+} from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 
 // =====================================================================================================================
 // a Maven repository URL, server-held credential, and the classified archive used for deployment

@@ -4,9 +4,9 @@ import type { LoginSessionRecord } from "@quantgebra/barnowl-auth/LoginSessionRe
 import type { RolePolicy } from "@quantgebra/barnowl-rbac/RolePolicy.js";
 import { RoleService } from "@quantgebra/barnowl-rbac/RoleService.js";
 import { Grant } from "@quantgebra/yarddog-runtime/authorization/Grant.ts";
-import { GeneratedRoles } from "@quantgebra/yarddog-server/permissions/GeneratedRoles.ts";
-import { GrantRule } from "@quantgebra/yarddog-server/permissions/GrantRule.ts";
-import { GrantRuleRecord } from "@quantgebra/yarddog-server/permissions/GrantRuleRecord.ts";
+import { GeneratedRoles } from "./GeneratedRoles.js";
+import { GrantRule } from "./GrantRule.js";
+import { GrantRuleRecord } from "./GrantRuleRecord.js";
 import { RoleRecord } from "@quantgebra/barnowl-rbac/RoleRecord.js";
 import type { UserRecord } from "@quantgebra/barnowl-auth/UserRecord.js";
 

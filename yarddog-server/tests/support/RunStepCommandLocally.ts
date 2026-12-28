@@ -4,8 +4,8 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { Readable } from "node:stream";
-import type { Command, CommandUpload } from "@quantgebra/workdog-config/core/command.js";
-import type { CommandOutput } from "@quantgebra/workdog-runtime/core/target-executor.js";
+import type { Command, CommandUpload } from "@quantgebra/workdog-config/execution/command.js";
+import type { CommandOutput } from "@quantgebra/workdog-runtime/logging/step-log-writer.js";
 
 const COMMAND_TIMEOUT_MINUTES: number = 2;
 const COMMAND_TIMEOUT_MS: number = COMMAND_TIMEOUT_MINUTES * 60 * 1000;

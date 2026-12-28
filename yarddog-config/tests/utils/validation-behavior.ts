@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as z from "zod";
-import * as parseConfigModule from "@quantgebra/workdog-config/core/parse-config.js";
+import * as parseConfigModule from "@quantgebra/workdog-config/utils/parse-config.js";
 
 test("parseConfig names the failing fields", parseConfigNamesTheFailingFields);
 test("parseConfig returns the parsed value", parseConfigReturnsTypedValue);

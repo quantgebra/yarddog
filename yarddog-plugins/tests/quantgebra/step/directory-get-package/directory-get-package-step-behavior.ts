@@ -5,10 +5,10 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { ResolvedActionBundle } from "@quantgebra/workdog-config/actions/action-reference.js";
 import type { Step, StepOwner } from "@quantgebra/workdog-config/automation/step.js";
-import type { Command } from "@quantgebra/workdog-config/core/command.js";
-import type { CredentialSource } from "@quantgebra/workdog-config/core/credential-source.js";
-import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
-import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
+import type { Command } from "@quantgebra/workdog-config/execution/command.js";
+import type { CredentialSource } from "@quantgebra/workdog-config/execution/credential-source.js";
+import { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
+import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/packages/ReleaseSubject.ts";
 import {
     DirectoryGetPackageStepPlugin,
 } from "@quantgebra/yarddog-plugins/quantgebra/step/directory-get-package/DirectoryGetPackageStepPlugin.ts";
@@ -139,7 +139,7 @@ async function stepUploadsTheVersionFolderIntoAFolderOfItsOwn(plugin: DirectoryG
         const command: Command = createStep(plugin, { package: "server" }).command(release);
 
         assert.equal(command.executable, "bash");
-        assert.ok(command.args[0]?.endsWith(path.join("directory-get-package", "steps", "report-package", "step.sh")));
+        assert.ok(command.args[0]?.endsWith(path.join("scripts", "directory-report-package.sh")));
         await fs.access(command.args[0] ?? "");
         assert.deepEqual(command.uploads, [
             {

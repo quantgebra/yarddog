@@ -1,17 +1,18 @@
-import * as path from "node:path";
 import * as url from "node:url";
-import { Command } from "@quantgebra/workdog-config/core/command.js";
-import type { CommandUpload } from "@quantgebra/workdog-config/core/command.js";
+import { Command } from "@quantgebra/workdog-config/execution/command.js";
+import type { CommandUpload } from "@quantgebra/workdog-config/execution/command.js";
 import {
     DirectoryPackageRepository,
-} from "@quantgebra/yarddog-plugins/quantgebra/package-repository/directory/DirectoryPackageRepository.ts";
-import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
-import type { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
+} from "../../package-repository/directory/DirectoryPackageRepository.js";
+import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/packages/ReleaseSubject.ts";
+import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 import {
     PackageRepositoryGetArtifactsStep,
-} from "@quantgebra/yarddog-config/deploy/config/PackageRepositoryGetArtifactsStep.ts";
+} from "@quantgebra/yarddog-config/packages/PackageRepositoryGetArtifactsStep.ts";
 
-const pluginDirectory: string = path.dirname(url.fileURLToPath(import.meta.url));
+const DIRECTORY_REPORT_PACKAGE_SCRIPT_PATH: string = url.fileURLToPath(
+    new URL("../../../../scripts/directory-report-package.sh", import.meta.url),
+);
 
 // =====================================================================================================================
 // puts one package of the release, the one that the step names, from a directory package repository into a folder of
@@ -43,7 +44,7 @@ export class DirectoryGetPackageStep extends PackageRepositoryGetArtifactsStep<R
 
         return new Command(
             "bash",
-            [path.join(pluginDirectory, "steps", "report-package", "step.sh")],
+            [DIRECTORY_REPORT_PACKAGE_SCRIPT_PATH],
             variables,
             [],
             [upload],

@@ -1,15 +1,15 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import type { EntityManager } from "@mikro-orm/core";
-import type { DeployServer } from "@quantgebra/yarddog-server/DeployServer.ts";
+import type { DeployServer } from "@quantgebra/yarddog-server/server/DeployServer.ts";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
 import { AuthorizationTarget } from "@quantgebra/yarddog-runtime/authorization/AuthorizationTarget.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
-import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
-import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
+import type { Environment } from "@quantgebra/yarddog-config/environments/Environment.ts";
+import type { Project } from "@quantgebra/yarddog-config/projects/Project.ts";
 import type { OidcProviderSettings } from "@quantgebra/barnowl-auth/oidc/OidcProviderSettings.js";
 import { OidcProviderRecord } from "@quantgebra/barnowl-auth/oidc/OidcProviderRecord.js";
 import type { LoginSessionRecord } from "@quantgebra/barnowl-auth/LoginSessionRecord.js";

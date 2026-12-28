@@ -9,13 +9,13 @@ import * as url from "node:url";
 import * as zlib from "node:zlib";
 import type { ResolvedActionBundle } from "@quantgebra/workdog-config/actions/action-reference.js";
 import type { Step, StepOwner } from "@quantgebra/workdog-config/automation/step.js";
-import type { Command } from "@quantgebra/workdog-config/core/command.js";
+import type { Command } from "@quantgebra/workdog-config/execution/command.js";
 import type {
     BasicCredentials,
     CredentialSource,
-} from "@quantgebra/workdog-config/core/credential-source.js";
-import { PackageRepository } from "@quantgebra/yarddog-config/deploy/config/PackageRepository.ts";
-import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
+} from "@quantgebra/workdog-config/execution/credential-source.js";
+import { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
+import type { ReleasePackage, ReleaseSubject } from "@quantgebra/yarddog-config/packages/ReleaseSubject.ts";
 import {
     MavenGetRepoArtifactsStepPlugin,
 } from "@quantgebra/yarddog-plugins/quantgebra/step/maven-get-repo-artifacts/MavenGetRepoArtifactsStepPlugin.ts";

@@ -4,7 +4,7 @@ import type { Dirent } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as url from "node:url";
-import * as skillsDirectoryModule from "@quantgebra/yarddog-skills/skillsDirectory.ts";
+import * as skillsDirectoryModule from "./catalog/skillsDirectory.js";
 
 // =====================================================================================================================
 // where the skills CLI writes informational output and error messages

@@ -5,7 +5,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { ConfigRepositoryRecord } from "@quantgebra/workdog-runtime/records/config-repository-record.js";
-import * as runProcessModule from "@quantgebra/workdog-runtime/core/run-process.js";
+import * as runProcessModule from "@quantgebra/workdog-runtime/utils/run-process.js";
 import * as authServersModule from "@quantgebra/yarddog-server/tests/support/AuthServers.ts";
 import type { AuthenticatedServer } from "@quantgebra/yarddog-server/tests/support/AuthServers.ts";
 import { GitRemote } from "@quantgebra/yarddog-server/tests/support/GitRemote.ts";

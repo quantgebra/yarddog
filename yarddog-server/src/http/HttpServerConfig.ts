@@ -1,6 +1,6 @@
-import * as skillsDirectoryModule from "@quantgebra/yarddog-skills/skillsDirectory.ts";
-import type { TrustProxySetting } from "@quantgebra/yarddog-server/DeployServerConfig.ts";
-import { ServerVersion } from "@quantgebra/yarddog-server/ServerVersion.ts";
+import * as skillsDirectoryModule from "@quantgebra/yarddog-skills/catalog/skillsDirectory.ts";
+import type { TrustProxySetting } from "../server/DeployServerConfig.js";
+import { ServerVersion } from "../server/ServerVersion.js";
 
 // =====================================================================================================================
 // per-IP rate limits applied by HttpServer to public webhooks, invitation links, and failed API-key requests

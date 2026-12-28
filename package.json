@@ -17,8 +17,10 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "build": "pnpm --filter @quantgebra/yarddog-config run build && pnpm --filter @quantgebra/yarddog-plugins run build && pnpm --filter @quantgebra/yarddog-config-tool run build && pnpm --filter @quantgebra/yarddog-runtime run build && pnpm --filter @quantgebra/yarddog-skills run build && pnpm --filter @quantgebra/yarddog-server run build",
-    "check": "tsc --noEmit && depcruise yarddog-config/src yarddog-plugins/src yarddog-config-tool/src yarddog-runtime/src yarddog-skills/src yarddog-server/src",
+    "build:packages": "pnpm --filter @quantgebra/yarddog-config run build && pnpm --filter @quantgebra/yarddog-plugins run build && pnpm --filter @quantgebra/yarddog-config-tool run build && pnpm --filter @quantgebra/yarddog-runtime run build && pnpm --filter @quantgebra/yarddog-skills run build && pnpm --filter @quantgebra/yarddog-server run build",
+    "check:layers": "tsx tools/check-layers.ts",
+    "build": "pnpm run check:layers && pnpm run build:packages",
+    "check": "pnpm run check:layers && tsc --noEmit && depcruise yarddog-config/src yarddog-plugins/src yarddog-config-tool/src yarddog-runtime/src yarddog-skills/src yarddog-server/src",
     "daemon": "tsx yarddog-server/src/Main.ts",
     "config-tool": "tsx yarddog-config-tool/src/ConfigTool.ts",
     "auth-tool": "tsx yarddog-server/src/AuthToolMain.ts",

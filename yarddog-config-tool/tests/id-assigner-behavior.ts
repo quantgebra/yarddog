@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
-import { IdAssigner } from "@quantgebra/yarddog-config-tool/IdAssigner.ts";
+import { IdAssigner } from "@quantgebra/yarddog-config-tool/commands/IdAssigner.ts";
 
 const ID: string = "a0000000-0000-4000-8000-000000000001";
 

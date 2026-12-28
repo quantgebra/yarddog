@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import * as assert from "node:assert/strict";
-import { RequestThrottle } from "@quantgebra/yarddog-server/http/RequestThrottle.ts";
-import type { ThrottleDecision } from "@quantgebra/yarddog-server/http/RequestThrottle.ts";
+import { RequestThrottle } from "@quantgebra/yarddog-server/api/RequestThrottle.ts";
+import type { ThrottleDecision } from "@quantgebra/yarddog-server/api/RequestThrottle.ts";
 
 test(
     "consume allows hits up to maximumCount per address and refuses excess hits until the window expires",

@@ -1,6 +1,6 @@
 import type { Process } from "@quantgebra/workdog-config/automation/process.js";
 import type { Target } from "@quantgebra/workdog-config/targets/target.js";
-import type { Environment } from "@quantgebra/yarddog-config/deploy/config/Environment.ts";
+import type { Environment } from "@quantgebra/yarddog-config/environments/Environment.ts";
 
 // =====================================================================================================================
 // whether the secrets that an environment, its targets, and a process's steps or external action repositories require

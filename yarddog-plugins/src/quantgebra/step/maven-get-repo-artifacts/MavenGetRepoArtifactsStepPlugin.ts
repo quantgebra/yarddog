@@ -1,8 +1,8 @@
 import * as z from "zod";
 import {
     MavenGetRepoArtifactsStep,
-} from "@quantgebra/yarddog-plugins/quantgebra/step/maven-get-repo-artifacts/MavenGetRepoArtifactsStep.ts";
-import type { ReleaseSubject } from "@quantgebra/yarddog-config/deploy/config/ReleaseSubject.ts";
+} from "./MavenGetRepoArtifactsStep.js";
+import type { ReleaseSubject } from "@quantgebra/yarddog-config/packages/ReleaseSubject.ts";
 import type { Step, StepOwner } from "@quantgebra/workdog-config/automation/step.js";
 import { StepPlugin } from "@quantgebra/workdog-config/automation/step-plugin.js";
 

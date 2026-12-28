@@ -4,7 +4,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Command } from "@quantgebra/workdog-config/core/command.js";
+import { Command } from "@quantgebra/workdog-config/execution/command.js";
 import { SshTarget } from "@quantgebra/workdog-config/targets/ssh-target.js";
 import type { TargetJsonType } from "@quantgebra/workdog-config/targets/target.js";
 import { SshTargetExecutor } from "@quantgebra/workdog-runtime/workers/ssh-target-executor.js";

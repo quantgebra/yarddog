@@ -2,8 +2,8 @@ import { test } from "vitest";
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
 import * as fixtureIdsModule from "@quantgebra/yarddog-config/tests/support/FixtureIds.ts";
-import type { Project } from "@quantgebra/yarddog-config/deploy/config/Project.ts";
-import { ProjectRegistry } from "@quantgebra/yarddog-config/deploy/config/ProjectRegistry.ts";
+import type { Project } from "@quantgebra/yarddog-config/projects/Project.ts";
+import { ProjectRegistry } from "@quantgebra/yarddog-config/projects/ProjectRegistry.ts";
 import { filesOf } from "@quantgebra/yarddog-config/tests/support/FixtureFiles.ts";
 import {
     readFixtureEnvironments,
