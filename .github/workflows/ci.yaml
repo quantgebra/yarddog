@@ -89,7 +89,7 @@ jobs:
       PACKRAT_API_KEY: ${{ secrets.PACKRAT_API_KEY }}
 
   publish-oci:
-    name: Publish OCI image to PackRat & register YardDog release
+    name: Publish OCI image to PackRat
     needs:
       - publish-packages
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
@@ -99,12 +99,7 @@ jobs:
       oci_repository: ${{ vars.PACKRAT_OCI_REPO || format('{0}/yarddog-server', github.repository_owner) }}
       packrat_url: ${{ vars.PACKRAT_URL }}
       packrat_oci_registry: ${{ vars.PACKRAT_OCI_REGISTRY }}
-      yarddog_url: ${{ vars.YARDDOG_URL }}
-      yarddog_project: ${{ vars.YARDDOG_PROJECT || '' }}
-      yarddog_deploy_to: ${{ vars.YARDDOG_DEPLOY_TO || '' }}
     secrets:
       PACKRAT_URL: ${{ secrets.PACKRAT_URL }}
       PACKRAT_OCI_REGISTRY: ${{ secrets.PACKRAT_OCI_REGISTRY }}
       PACKRAT_API_KEY: ${{ secrets.PACKRAT_API_KEY }}
-      YARDDOG_URL: ${{ secrets.YARDDOG_URL }}
-      YARDDOG_API_KEY: ${{ secrets.YARDDOG_API_KEY }}
