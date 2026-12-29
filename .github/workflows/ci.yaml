@@ -96,7 +96,7 @@ jobs:
     uses: quantgebra/yarddog-workflows/.github/workflows/publish-oci.yaml@main
     with:
       version: ${{ needs.publish-packages.outputs.version }}
-      oci_repository: ${{ vars.PACKRAT_OCI_REPO || 'yarddog/yarddog-server' }}
+      oci_repository: ${{ vars.PACKRAT_OCI_REPO || format('{0}/yarddog-server', github.repository_owner) }}
       packrat_url: ${{ vars.PACKRAT_URL }}
       packrat_oci_registry: ${{ vars.PACKRAT_OCI_REGISTRY }}
       yarddog_url: ${{ vars.YARDDOG_URL }}
