@@ -27,6 +27,8 @@ jobs:
       packages: "@quantgebra/yarddog-config @quantgebra/yarddog-plugins @quantgebra/yarddog-config-tool @quantgebra/yarddog-runtime @quantgebra/yarddog-skills @quantgebra/yarddog-server"
       oci_source_repository: ${{ vars.PACKRAT_OCI_REPO || 'yarddog/yarddog-server' }}
       ghcr_image: ghcr.io/${{ github.repository_owner }}/yarddog-server
+      packrat_url: ${{ vars.PACKRAT_URL }}
+      packrat_oci_registry: ${{ vars.PACKRAT_OCI_REGISTRY }}
     secrets:
       PACKRAT_URL: ${{ secrets.PACKRAT_URL }}
       PACKRAT_OCI_REGISTRY: ${{ secrets.PACKRAT_OCI_REGISTRY }}

@@ -53,7 +53,7 @@ jobs:
       - name: Configure PackRat npm registry
         uses: quantgebra/yarddog-workflows/.github/actions/setup-packrat-npm@main
         with:
-          packrat-url: ${{ secrets.PACKRAT_URL }}
+          packrat-url: ${{ vars.PACKRAT_URL || secrets.PACKRAT_URL }}
           packrat-api-key: ${{ secrets.PACKRAT_API_KEY }}
 
       - name: Install dependencies
@@ -83,6 +83,7 @@ jobs:
       packages: "yarddog-config yarddog-plugins yarddog-config-tool yarddog-runtime yarddog-skills yarddog-server"
       version_manifest: "yarddog-config/package.json"
       build_info_path: "yarddog-server/build-info.json"
+      packrat_url: ${{ vars.PACKRAT_URL }}
     secrets:
       PACKRAT_URL: ${{ secrets.PACKRAT_URL }}
       PACKRAT_API_KEY: ${{ secrets.PACKRAT_API_KEY }}
@@ -96,6 +97,9 @@ jobs:
     with:
       version: ${{ needs.publish-packages.outputs.version }}
       oci_repository: ${{ vars.PACKRAT_OCI_REPO || 'yarddog/yarddog-server' }}
+      packrat_url: ${{ vars.PACKRAT_URL }}
+      packrat_oci_registry: ${{ vars.PACKRAT_OCI_REGISTRY }}
+      yarddog_url: ${{ vars.YARDDOG_URL }}
       yarddog_project: ${{ vars.YARDDOG_PROJECT || 'YardDog to Docker' }}
       yarddog_deploy_to: ${{ vars.YARDDOG_DEPLOY_TO || '' }}
     secrets:
