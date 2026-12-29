@@ -58,8 +58,8 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
-    "@quantgebra/workdog-config": "0.1.0",
-    "@quantgebra/workdog-plugins": "0.1.0",
+    "@quantgebra/workdog-config": "^0.1.10",
+    "@quantgebra/workdog-plugins": "^0.1.10",
     "@quantgebra/yarddog-config": "workspace:*",
     "zod": "^4.6.5"
   }

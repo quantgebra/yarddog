@@ -64,13 +64,13 @@
     "@mikro-orm/core": "^7.2.15",
     "@mikro-orm/postgresql": "^7.2.15",
     "@mikro-orm/sqlite": "^7.2.15",
-    "@quantgebra/barnowl-auth": "^0.1.0-dev.12.g090a3b0",
-    "@quantgebra/barnowl-http": "^0.1.0-dev.12.g090a3b0",
-    "@quantgebra/barnowl-rbac": "^0.1.0-dev.12.g090a3b0",
-    "@quantgebra/workdog-config": "0.1.0",
-    "@quantgebra/workdog-http": "0.1.0",
-    "@quantgebra/workdog-plugins": "0.1.0",
-    "@quantgebra/workdog-runtime": "0.1.0",
+    "@quantgebra/barnowl-auth": "^0.1.7",
+    "@quantgebra/barnowl-http": "^0.1.7",
+    "@quantgebra/barnowl-rbac": "^0.1.7",
+    "@quantgebra/workdog-config": "^0.1.10",
+    "@quantgebra/workdog-http": "^0.1.10",
+    "@quantgebra/workdog-plugins": "^0.1.10",
+    "@quantgebra/workdog-runtime": "^0.1.10",
     "@quantgebra/yarddog-config": "workspace:*",
     "@quantgebra/yarddog-plugins": "workspace:*",
     "@quantgebra/yarddog-runtime": "workspace:*",
@@ -83,7 +83,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@quantgebra/workdog-worker": "0.1.0",
+    "@quantgebra/workdog-worker": "^0.1.10",
     "@types/express": "^5.0.6",
     "@types/mustache": "^4.2.6"
   }

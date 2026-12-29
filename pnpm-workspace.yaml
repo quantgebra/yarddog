@@ -11,10 +11,3 @@ ignoredBuiltDependencies:
 
 onlyBuiltDependencies:
   - esbuild
-
-overrides:
-  "@quantgebra/workdog-config": "file:../workdog/.packed/quantgebra-workdog-config-0.1.0.tgz"
-  "@quantgebra/workdog-plugins": "file:../workdog/.packed/quantgebra-workdog-plugins-0.1.0.tgz"
-  "@quantgebra/workdog-worker": "file:../workdog/.packed/quantgebra-workdog-worker-0.1.0.tgz"
-  "@quantgebra/workdog-runtime": "file:../workdog/.packed/quantgebra-workdog-runtime-0.1.0.tgz"
-  "@quantgebra/workdog-http": "file:../workdog/.packed/quantgebra-workdog-http-0.1.0.tgz"
