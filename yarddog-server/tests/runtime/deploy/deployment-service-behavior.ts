@@ -1609,12 +1609,15 @@ async function deploymentNeedsTheRightToDeployToTheEnvironmentAndAReasonToGoOutO
 
 // =====================================================================================================================
 // waits until something is so, which a test checks while a deployment goes on in the background
-async function until(condition: () => boolean): Promise<void> {
-    for (let attempt = 0; attempt < 200 && !condition(); attempt++) {
+async function until(condition: () => boolean | Promise<boolean>): Promise<void> {
+    let isSatisfied: boolean = await condition();
+
+    for (let attempt: number = 0; attempt < 200 && !isSatisfied; attempt++) {
         await new Promise<void>((resolve) => setTimeout(resolve, 10));
+        isSatisfied = await condition();
     }
 
-    assert.equal(condition(), true, "what the test waited for did not happen");
+    assert.equal(isSatisfied, true, "what the test waited for did not happen");
 }
 
 // =====================================================================================================================
@@ -1644,7 +1647,20 @@ async function aLaunchedDeploymentWaitsItsTurnAndRecordsWhoAskedAndWhatHappened(
         const records: EntityManager = recording.database.entityManager();
 
         // the first has its turn and goes on; the second is for the same project and target, so it waits
-        await until(() => firstLaunchedDeployment.deployment.status === "running");
+        await until(async (): Promise<boolean> => {
+            const isLiveRunning: boolean = firstLaunchedDeployment.deployment.status === "running";
+            let isStoredRunning: boolean = false;
+
+            if (isLiveRunning) {
+                const storedFirst: DeploymentRecord | null = await DeploymentRecord.findById(
+                    records.fork(),
+                    firstLaunchedDeployment.deployment.id,
+                );
+                isStoredRunning = storedFirst?.status === "running";
+            }
+
+            return isLiveRunning && isStoredRunning;
+        });
         assert.equal(secondLaunchedDeployment.deployment.status, "queued");
         assert.equal(
             (await DeploymentRecord.findById(records.fork(), secondLaunchedDeployment.deployment.id))?.status,
