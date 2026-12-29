@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.7
 # the YardDog server as a container. Build it from the root of the repository:
 #
 #     docker build -f docker/Dockerfile -t yarddog-server .
@@ -23,7 +24,7 @@ COPY yarddog-config-tool/package.json yarddog-config-tool/
 # workspace sources import their peer dependencies through the application root
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     --mount=type=secret,id=npmrc,target=/root/.npmrc,required=false \
-    pnpm install --frozen-lockfile --prod --node-linker=hoisted
+    NPM_CONFIG_USERCONFIG=/root/.npmrc pnpm install --frozen-lockfile --prod --node-linker=hoisted
 
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 
