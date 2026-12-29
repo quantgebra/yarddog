@@ -100,7 +100,7 @@ jobs:
       packrat_url: ${{ vars.PACKRAT_URL }}
       packrat_oci_registry: ${{ vars.PACKRAT_OCI_REGISTRY }}
       yarddog_url: ${{ vars.YARDDOG_URL }}
-      yarddog_project: ${{ vars.YARDDOG_PROJECT || 'YardDog to Docker' }}
+      yarddog_project: ${{ vars.YARDDOG_PROJECT || '' }}
       yarddog_deploy_to: ${{ vars.YARDDOG_DEPLOY_TO || '' }}
     secrets:
       PACKRAT_URL: ${{ secrets.PACKRAT_URL }}
