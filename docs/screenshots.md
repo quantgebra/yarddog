@@ -7,7 +7,7 @@
 
 Streamlined 4-column status board showing every project's latest release, last successful deployment per environment, and latest deployment activity, with attention-first sorting, triage filter pills (`Behind latest`, `Failed or running`, `Up to date`), and instant search.
 
-<img src="./images/release-board-status.png" alt="YardDog — Release board rollout status across projects and environments" width="100%">
+<img src="./images/release-board-overview.png" alt="YardDog — Release board rollout status across projects and environments" width="100%">
 
 ---
 

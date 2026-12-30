@@ -1458,12 +1458,92 @@ async function boardAndTargetDetailPagesShowInventoryAndHistory(
         assert.match(board.text, /9\.9\.9/);
         assert.match(board.text, new RegExp(`href="/deployments/${seededRuns.succeededDeploymentId}"`));
         assert.match(board.text, /class="board-slot-heading board-slot-spacer"/);
+        assert.match(board.text, /class="board-release-entry status-/);
+        assert.match(board.text, /class="board-environment-entry status-success"/);
         assert.match(board.text, /class="board-environment-release board-slot-version"/);
         assert.match(board.text, /class="board-activity-entry status-/);
+        assert.doesNotMatch(board.text, /<span class="badge success">current<\/span>/);
         assert.doesNotMatch(board.text, /class="board-activity-status"/);
         assert.doesNotMatch(board.text, /class="board-more-menu"/);
         assert.doesNotMatch(board.text, /class="board-proj-actions"/);
         assert.doesNotMatch(board.text, /Recent deployments/);
+
+        // a brand-new release with zero deployments gets status-new, then status-failure on a failed rollout, and
+        // status-success once a deployment of that release succeeds
+        const releaseTime: Date = new Date(Date.UTC(2029, 0, 1, 12, 0));
+        await deployServer.entityManager.transactional(async (entityManager: EntityManager): Promise<void> => {
+            ReleaseRecord.create(
+                entityManager,
+                {
+                    id: "board-border-release-new",
+                    projectId: fixtureIdsModule.FIXTURE_PROJECT_ID,
+                    version: "99.0.0-new",
+                    createdAt: releaseTime,
+                    createdBy: "actor-1",
+                    createdByName: "Alice",
+                    note: null,
+                    configHash: "",
+                    packages: [],
+                },
+            );
+        });
+
+        try {
+            const boardWithNewRelease: ApiAnswer = await getPage(httpServer, "/board");
+            assert.match(boardWithNewRelease.text, /class="board-release-entry status-new"/);
+
+            await deployServer.entityManager.transactional(async (entityManager: EntityManager): Promise<void> => {
+                const failedAttempt: DeploymentRecord = DeploymentRecord.create(
+                    entityManager,
+                    {
+                        id: "board-border-deploy-fail",
+                        releaseId: "board-border-release-new",
+                        processRunId: "board-border-run-fail",
+                        projectId: fixtureIdsModule.FIXTURE_PROJECT_ID,
+                        environmentId: fixtureIdsModule.DEV_ENVIRONMENT_ID,
+                        stage: "dev",
+                        source: "api",
+                        requestedBy: "actor-1",
+                        requestedByName: "Alice",
+                        requestedAt: new Date(Date.UTC(2029, 0, 1, 12, 5)),
+                    },
+                );
+                failedAttempt.fail("boom", new Date(Date.UTC(2029, 0, 1, 12, 6)));
+            });
+
+            const boardWithFailedRelease: ApiAnswer = await getPage(httpServer, "/board");
+            assert.match(boardWithFailedRelease.text, /class="board-release-entry status-failure"/);
+            // the prior successful deployment on Dev keeps its green border in Last successful deployment
+            assert.match(boardWithFailedRelease.text, /class="board-environment-entry status-success"/);
+
+            await deployServer.entityManager.transactional(async (entityManager: EntityManager): Promise<void> => {
+                const succeededRetry: DeploymentRecord = DeploymentRecord.create(
+                    entityManager,
+                    {
+                        id: "board-border-deploy-ok",
+                        releaseId: "board-border-release-new",
+                        processRunId: "board-border-run-ok",
+                        projectId: fixtureIdsModule.FIXTURE_PROJECT_ID,
+                        environmentId: fixtureIdsModule.DEV_ENVIRONMENT_ID,
+                        stage: "dev",
+                        source: "api",
+                        requestedBy: "actor-1",
+                        requestedByName: "Alice",
+                        requestedAt: new Date(Date.UTC(2029, 0, 1, 12, 10)),
+                    },
+                );
+                succeededRetry.succeed(new Date(Date.UTC(2029, 0, 1, 12, 11)));
+            });
+
+            const boardWithSucceededRelease: ApiAnswer = await getPage(httpServer, "/board");
+            assert.match(boardWithSucceededRelease.text, /class="board-release-entry status-success"/);
+        }
+        finally {
+            await deployServer.entityManager.transactional(async (entityManager: EntityManager): Promise<void> => {
+                await entityManager.nativeDelete(DeploymentRecord, { releaseId: "board-border-release-new" });
+                await entityManager.nativeDelete(ReleaseRecord, { id: "board-border-release-new" });
+            });
+        }
 
         assert.equal(targetDetail.status, 200);
         assert.match(targetDetail.text, /<h1>web-1<\/h1>/);

@@ -72,7 +72,7 @@
 </p>
 
 <p align="center">
-  <img src="./docs/images/release-board-status.png" alt="YardDog — Release board rollout status across projects and environments" width="1440" style="max-width: 100%;">
+  <img src="./docs/images/release-board-overview.png" alt="YardDog — Release board rollout status across projects and environments" width="1440" style="max-width: 100%;">
 </p>
 
 <p align="center">

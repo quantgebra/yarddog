@@ -86,10 +86,13 @@
         <div class="board-latest-release">
             <div class="board-slot-heading board-slot-spacer" aria-hidden="true"></div>
             {{#latestReleaseVersion}}
-            <div class="board-slot-version">
-                <a class="board-ver-code" href="/releases/{{latestReleaseId}}">{{latestReleaseVersion}}</a>
+            <div class="board-release-entry status-{{latestReleaseStatus}}" title="{{latestReleaseStatusLabel}}">
+                <div class="board-slot-version">
+                    <a class="board-ver-code" href="/releases/{{latestReleaseId}}">{{latestReleaseVersion}}</a>
+                    <span class="sr-only"> ({{latestReleaseStatusLabel}})</span>
+                </div>
+                {{#latestReleaseAge}}<div class="board-deploy-meta">{{.}}</div>{{/latestReleaseAge}}
             </div>
-            {{#latestReleaseAge}}<div class="board-deploy-meta">{{.}}</div>{{/latestReleaseAge}}
             {{/latestReleaseVersion}}
             {{^latestReleaseVersion}}
             <div class="board-slot-version"><span class="muted">No releases yet</span></div>
@@ -99,21 +102,23 @@
         <div class="board-deployed-environments">
             {{#stages}}
             <div class="board-environment-state">
-                <div class="board-environment-heading board-slot-heading">
-                    <span class="board-env-name">{{environmentName}}</span>
-                    <span class="board-stage-name">{{stage}}</span>
+                <div class="board-environment-entry{{#hasDeployment}} status-success{{/hasDeployment}}">
+                    <div class="board-environment-heading board-slot-heading">
+                        <span class="board-env-name">{{environmentName}}</span>
+                        <span class="board-stage-name">{{stage}}</span>
+                    </div>
+                    {{#hasDeployment}}
+                    <div class="board-environment-release board-slot-version">
+                        {{#releaseId}}<a class="board-ver-code" href="/releases/{{.}}">{{version}}</a>{{/releaseId}}
+                        {{^releaseId}}<a class="board-ver-code" href="/deployments/{{deploymentId}}">{{deploymentId}}</a>{{/releaseId}}
+                        <span class="sr-only"> (last successful deployment{{#isUpToDate}}, current release{{/isUpToDate}})</span>
+                    </div>
+                    <div class="board-deploy-meta"><a href="/deployments/{{deploymentId}}">{{#deployed}}{{> time}}{{/deployed}}</a></div>
+                    {{/hasDeployment}}
+                    {{^hasDeployment}}
+                    <div class="board-slot-version"><span class="muted">No successful deployment</span></div>
+                    {{/hasDeployment}}
                 </div>
-                {{#hasDeployment}}
-                <div class="board-environment-release board-slot-version">
-                    {{#releaseId}}<a class="board-ver-code" href="/releases/{{.}}">{{version}}</a>{{/releaseId}}
-                    {{^releaseId}}<a class="board-ver-code" href="/deployments/{{deploymentId}}">{{deploymentId}}</a>{{/releaseId}}
-                    {{#isUpToDate}}<span class="badge success">current</span>{{/isUpToDate}}
-                </div>
-                <div class="board-deploy-meta"><a href="/deployments/{{deploymentId}}">{{#deployed}}{{> time}}{{/deployed}}</a></div>
-                {{/hasDeployment}}
-                {{^hasDeployment}}
-                <div class="board-slot-version"><span class="muted">No successful deployment</span></div>
-                {{/hasDeployment}}
             </div>
             {{/stages}}
             {{^stages}}

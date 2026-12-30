@@ -31,6 +31,17 @@ type BoardFilterCategory = "attention" | "needs-deploy" | "up-to-date";
 type BoardVisualTone = "failure" | "running" | "outdated" | "up-to-date";
 
 // =====================================================================================================================
+// deployment status indicator shown on the left border of a project's latest release on the release board
+type BoardLatestReleaseStatus = "new" | "running" | "failure" | "success";
+
+// =====================================================================================================================
+// visual border state and accessible description of a project's latest release
+type LatestReleaseStatusPresentation = {
+    status: BoardLatestReleaseStatus;
+    statusLabel: string;
+};
+
+// =====================================================================================================================
 // one inline pill in the system readiness strip shown to administrators when something needs attention
 type BoardReadinessPillView = {
     label: string;
@@ -78,6 +89,8 @@ type BoardProjectView = {
     latestReleaseId: string | null;
     latestReleaseVersion: string | null;
     latestReleaseAge: string | null;
+    latestReleaseStatus: BoardLatestReleaseStatus | null;
+    latestReleaseStatusLabel: string | null;
     stages: BoardStageView[];
     latestActivity: BoardLatestActivityView | null;
     isBroken: boolean;
@@ -235,6 +248,14 @@ export class BoardPage extends PageResource {
             entityManager,
             projectIds,
         );
+        const latestReleaseIds: string[] = [...latestReleases.values()].map((release) => release.id);
+        const latestReleaseDeployments: DeploymentRecord[] = await DeploymentRecord.listByReleases(
+            entityManager,
+            latestReleaseIds,
+        );
+        const deploymentsByLatestRelease: Map<string, DeploymentRecord[]> = groupDeploymentsByRelease(
+            latestReleaseDeployments,
+        );
         const latestDeployments: DeploymentRecord[] = await DeploymentRecord.listLatestByProjects(
             entityManager,
             projectIds,
@@ -263,10 +284,15 @@ export class BoardPage extends PageResource {
         let isLive: boolean = false;
 
         for (const project of projects) {
+            const latestRelease: ReleaseRecord | null = latestReleases.get(project.id) ?? null;
+            const latestReleaseAttempts: DeploymentRecord[] = latestRelease === null
+                ? []
+                : (deploymentsByLatestRelease.get(latestRelease.id) ?? []);
             const builtProject: BoardProjectResult = this.describeProject(
                 project,
                 actor,
-                latestReleases.get(project.id) ?? null,
+                latestRelease,
+                latestReleaseAttempts,
                 latestByStage,
                 successfulByStage,
                 deployedReleases,
@@ -287,9 +313,13 @@ export class BoardPage extends PageResource {
                 latestRelease = latestReleases.get(brokenProject.id) ?? null;
             }
 
+            const latestReleaseAttempts: DeploymentRecord[] = latestRelease === null
+                ? []
+                : (deploymentsByLatestRelease.get(latestRelease.id) ?? []);
             const builtBroken: BoardProjectResult = this.describeBrokenProject(
                 brokenProject,
                 latestRelease,
+                latestReleaseAttempts,
                 latestByStage,
                 successfulByStage,
                 deployedReleases,
@@ -358,6 +388,7 @@ export class BoardPage extends PageResource {
         project: Project<Release>,
         actor: Actor | null,
         latestRelease: ReleaseRecord | null,
+        latestReleaseAttempts: readonly DeploymentRecord[],
         latestByStage: Map<string, DeploymentRecord>,
         successfulByStage: Map<string, DeploymentRecord>,
         deployedReleases: Map<string, ReleaseRecord>,
@@ -365,9 +396,13 @@ export class BoardPage extends PageResource {
     ): BoardProjectResult {
         const stages: BoardStageView[] = [];
         const attempts: DeploymentRecord[] = [];
-        const latestReleaseAge: string | null = latestRelease === null
-            ? null
-            : formatRelativeAge(latestRelease.createdAt, now);
+        let latestReleaseAge: string | null = null;
+        let latestReleasePresentation: LatestReleaseStatusPresentation | null = null;
+
+        if (latestRelease !== null) {
+            latestReleaseAge = formatRelativeAge(latestRelease.createdAt, now);
+            latestReleasePresentation = describeLatestReleaseStatus(latestReleaseAttempts);
+        }
 
         for (const stage of project.pipeline.stages) {
             const environment: Environment = project.environmentOf(stage.name);
@@ -418,6 +453,8 @@ export class BoardPage extends PageResource {
             latestReleaseId: latestRelease?.id ?? null,
             latestReleaseVersion: latestRelease?.version ?? null,
             latestReleaseAge,
+            latestReleaseStatus: latestReleasePresentation?.status ?? null,
+            latestReleaseStatusLabel: latestReleasePresentation?.statusLabel ?? null,
             stages,
             latestActivity,
             isBroken: false,
@@ -442,6 +479,7 @@ export class BoardPage extends PageResource {
     private describeBrokenProject(
         brokenProject: BrokenProject,
         latestRelease: ReleaseRecord | null,
+        latestReleaseAttempts: readonly DeploymentRecord[],
         latestByStage: Map<string, DeploymentRecord>,
         successfulByStage: Map<string, DeploymentRecord>,
         deployedReleases: Map<string, ReleaseRecord>,
@@ -449,9 +487,13 @@ export class BoardPage extends PageResource {
     ): BoardProjectResult {
         const stages: BoardStageView[] = [];
         const attempts: DeploymentRecord[] = [];
-        const latestReleaseAge: string | null = latestRelease === null
-            ? null
-            : formatRelativeAge(latestRelease.createdAt, now);
+        let latestReleaseAge: string | null = null;
+        let latestReleasePresentation: LatestReleaseStatusPresentation | null = null;
+
+        if (latestRelease !== null) {
+            latestReleaseAge = formatRelativeAge(latestRelease.createdAt, now);
+            latestReleasePresentation = describeLatestReleaseStatus(latestReleaseAttempts);
+        }
 
         for (const stageItem of brokenProject.stages) {
             const environmentId: string | null = this.findEnvironmentIdByName(stageItem.environmentName);
@@ -497,6 +539,8 @@ export class BoardPage extends PageResource {
             latestReleaseId: latestRelease?.id ?? null,
             latestReleaseVersion: latestRelease?.version ?? null,
             latestReleaseAge,
+            latestReleaseStatus: latestReleasePresentation?.status ?? null,
+            latestReleaseStatusLabel: latestReleasePresentation?.statusLabel ?? null,
             stages,
             latestActivity,
             isBroken: true,
@@ -801,6 +845,76 @@ export class BoardPage extends PageResource {
 
         return result;
     }
+}
+
+// =====================================================================================================================
+// groups deployment records by releaseId in a single pass
+function groupDeploymentsByRelease(deployments: readonly DeploymentRecord[]): Map<string, DeploymentRecord[]> {
+    const result: Map<string, DeploymentRecord[]> = new Map();
+
+    for (const deployment of deployments) {
+        const existing: DeploymentRecord[] | undefined = result.get(deployment.releaseId);
+
+        if (existing !== undefined) {
+            existing.push(deployment);
+        }
+        else {
+            result.set(deployment.releaseId, [deployment]);
+        }
+    }
+
+    return result;
+}
+
+// =====================================================================================================================
+// derives the Latest release column's left-border status from the most recent deployment outcome per environment
+function describeLatestReleaseStatus(attempts: readonly DeploymentRecord[]): LatestReleaseStatusPresentation {
+    const latestByEnvironment: Map<string, DeploymentRecord> = new Map();
+
+    for (const attempt of attempts) {
+        const existing: DeploymentRecord | undefined = latestByEnvironment.get(attempt.environmentId);
+        const isNewer: boolean = existing === undefined
+            || attempt.requestedAt.getTime() > existing.requestedAt.getTime()
+            || (attempt.requestedAt.getTime() === existing.requestedAt.getTime() && attempt.id > existing.id);
+
+        if (isNewer) {
+            latestByEnvironment.set(attempt.environmentId, attempt);
+        }
+    }
+
+    const outcomes: DeploymentRecord[] = [...latestByEnvironment.values()];
+    const hasActiveOutcome: boolean = outcomes.some(
+        (item) => item.status === "running" || item.status === "queued",
+    );
+    const hasFailedOutcome: boolean = outcomes.some((item) => item.status === "failure");
+    let result: LatestReleaseStatusPresentation;
+
+    if (outcomes.length === 0) {
+        result = {
+            status: "new",
+            statusLabel: "New release, not yet deployed",
+        };
+    }
+    else if (hasActiveOutcome) {
+        result = {
+            status: "running",
+            statusLabel: "Deployment in progress",
+        };
+    }
+    else if (hasFailedOutcome) {
+        result = {
+            status: "failure",
+            statusLabel: "Latest deployment failed",
+        };
+    }
+    else {
+        result = {
+            status: "success",
+            statusLabel: "Deployed successfully",
+        };
+    }
+
+    return result;
 }
 
 // =====================================================================================================================

@@ -4551,8 +4551,8 @@ details.step-file {
     line-height: 18px;
 }
 
-.board-latest-release .board-deploy-meta,
-.board-environment-state .board-deploy-meta,
+.board-release-entry .board-deploy-meta,
+.board-environment-entry .board-deploy-meta,
 .board-activity-entry .board-deploy-meta {
     margin-top: 2px;
     line-height: 18px;
@@ -4572,23 +4572,30 @@ details.step-file {
     content: "· ";
 }
 
+.board-release-entry,
+.board-environment-entry.status-success,
 .board-activity-entry {
     padding-left: 11px;
     border-left: 3px solid var(--border-strong);
 }
 
+.board-release-entry.status-success,
+.board-environment-entry.status-success,
 .board-activity-entry.status-success {
     border-left-color: var(--success);
 }
 
+.board-release-entry.status-failure,
 .board-activity-entry.status-failure {
     border-left-color: var(--failure);
 }
 
+.board-release-entry.status-running,
 .board-activity-entry.status-running {
     border-left-color: var(--running);
 }
 
+.board-release-entry.status-new,
 .board-activity-entry.status-queued {
     border-left-color: var(--info);
 }
