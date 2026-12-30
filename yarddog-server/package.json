@@ -67,10 +67,10 @@
     "@quantgebra/barnowl-auth": "^0.1.7",
     "@quantgebra/barnowl-http": "^0.1.7",
     "@quantgebra/barnowl-rbac": "^0.1.7",
-    "@quantgebra/workdog-config": "^0.1.10",
-    "@quantgebra/workdog-http": "^0.1.10",
-    "@quantgebra/workdog-plugins": "^0.1.10",
-    "@quantgebra/workdog-runtime": "^0.1.10",
+    "@quantgebra/workdog-config": "^0.2.1",
+    "@quantgebra/workdog-http": "^0.2.1",
+    "@quantgebra/workdog-plugins": "^0.2.1",
+    "@quantgebra/workdog-runtime": "^0.2.1",
     "@quantgebra/yarddog-config": "workspace:*",
     "@quantgebra/yarddog-plugins": "workspace:*",
     "@quantgebra/yarddog-runtime": "workspace:*",
@@ -83,7 +83,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@quantgebra/workdog-worker": "^0.1.10",
+    "@quantgebra/workdog-worker": "^0.2.1",
     "@types/express": "^5.0.6",
     "@types/mustache": "^4.2.6"
   }
