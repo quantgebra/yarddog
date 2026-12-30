@@ -1,7 +1,7 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { EntityManager, EntitySchema, MikroORM } from "@mikro-orm/core";
+import type { Connection, EntityManager, EntitySchema, MikroORM } from "@mikro-orm/core";
 import { MikroORM as PostgreSqlMikroORM } from "@mikro-orm/postgresql";
 import { MikroORM as SqliteMikroORM } from "@mikro-orm/sqlite";
 import * as authSchemasModule from "@quantgebra/barnowl-auth/AuthSchemas.js";
@@ -20,6 +20,18 @@ const SAFE_SCHEMA_NAME_REGEXP: RegExp = /^[a-z_][a-z0-9_]*$/;
 // =====================================================================================================================
 // the database engine backing a Database instance
 export type DatabaseDialect = "sqlite" | "postgresql";
+
+// =====================================================================================================================
+// one column row returned by SQLite PRAGMA table_info(...)
+type SqliteTableInfoRow = {
+    name: string;
+};
+
+// =====================================================================================================================
+// one column row returned by PostgreSQL information_schema.columns
+type PostgresColumnRow = {
+    column_name: string;
+};
 
 // =====================================================================================================================
 // the database that holds every record: SQLite by default (a file under the data directory, or ":memory:" in tests), or
@@ -107,6 +119,7 @@ export class Database {
             if (targetSchema !== null) {
                 await orm.em.getConnection().execute(`CREATE SCHEMA IF NOT EXISTS "${targetSchema}"`);
                 await AuthMigrations.run(orm.em.getConnection(), "postgresql", targetSchema);
+                await Database.migrateLegacyStepRunOutputs(orm.em.getConnection(), "postgresql", targetSchema);
                 await orm.schema.update({
                     schema: targetSchema,
                     safe: true,
@@ -114,6 +127,7 @@ export class Database {
             }
             else {
                 await AuthMigrations.run(orm.em.getConnection(), "postgresql");
+                await Database.migrateLegacyStepRunOutputs(orm.em.getConnection(), "postgresql", null);
                 await orm.schema.update({ safe: true });
             }
         }
@@ -125,6 +139,46 @@ export class Database {
         const result: Database = new Database(orm, "postgresql", ephemeralSchema);
 
         return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // backfills the non-null step_run.outputs JSON column with '{}' on existing 0.1.x databases before MikroORM's
+    // schema.update runs (SQLite and PostgreSQL reject adding a NOT NULL column without a default when rows exist)
+    private static async migrateLegacyStepRunOutputs(
+        connection: Connection,
+        dialect: DatabaseDialect,
+        targetSchema: string | null,
+    ): Promise<void> {
+        if (dialect === "sqlite") {
+            const columns: SqliteTableInfoRow[] = await connection.execute("PRAGMA table_info(\"step_run\")");
+            const hasStepRunTable: boolean = columns.length > 0;
+            const hasOutputsColumn: boolean = columns.some((column) => column.name === "outputs");
+
+            if (hasStepRunTable && !hasOutputsColumn) {
+                await connection.execute("ALTER TABLE \"step_run\" ADD COLUMN \"outputs\" json NOT NULL DEFAULT '{}'");
+            }
+        }
+        else {
+            const schemaName: string = targetSchema ?? "public";
+            const columns: PostgresColumnRow[] = await connection.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_schema = ? AND table_name = 'step_run'",
+                [schemaName],
+            );
+            const hasStepRunTable: boolean = columns.length > 0;
+            const hasOutputsColumn: boolean = columns.some((column) => column.column_name === "outputs");
+
+            if (hasStepRunTable && !hasOutputsColumn) {
+                let tableReference: string = "\"step_run\"";
+
+                if (targetSchema !== null) {
+                    tableReference = `"${targetSchema}"."step_run"`;
+                }
+
+                await connection.execute(
+                    `ALTER TABLE ${tableReference} ADD COLUMN "outputs" jsonb NOT NULL DEFAULT '{}'::jsonb`,
+                );
+            }
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -147,6 +201,7 @@ export class Database {
             }
 
             await AuthMigrations.run(orm.em.getConnection(), "sqlite");
+            await Database.migrateLegacyStepRunOutputs(orm.em.getConnection(), "sqlite", null);
             await orm.schema.update({ safe: true });
 
             if (isFileBacked) {

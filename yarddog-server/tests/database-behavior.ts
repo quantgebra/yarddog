@@ -8,6 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { EntityManager } from "@mikro-orm/core";
 import { LoginSessionRecord } from "@quantgebra/barnowl-auth/LoginSessionRecord.js";
 import { UserRecord } from "@quantgebra/barnowl-auth/UserRecord.js";
+import { StepRun } from "@quantgebra/workdog-runtime/records/step-run.js";
 import { ConfigBlobRecord } from "@quantgebra/yarddog-runtime/records/ConfigBlobRecord.ts";
 import { DeploymentRecord } from "@quantgebra/yarddog-runtime/records/DeploymentRecord.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/records/ReleaseRecord.ts";
@@ -133,6 +134,11 @@ test("Database persists blobs, releases, window queries, and users on SQLite and
 test(
     "opening a SQLite database with pre-0.1.0 app_login_session rows upgrades cleanly and preserves existing users",
     upgradesLegacyAppLoginSessionTableWithoutFailingOnMissingId,
+);
+
+test(
+    "opening a 0.1.x SQLite database with existing step_run rows backfills step_run.outputs cleanly",
+    upgradesLegacyStepRunTableWithoutFailingOnMissingOutputs,
 );
 
 // =====================================================================================================================
@@ -331,6 +337,83 @@ async function upgradesLegacyAppLoginSessionTableWithoutFailingOnMissingId(): Pr
 
             assert.equal(sessions.length, 1);
             assert.equal(sessions[0]?.userId, "u-1");
+        }
+        finally {
+            await reopenedDatabase.close();
+        }
+    }
+    finally {
+        await fs.rm(
+            tempDirectory,
+            {
+                recursive: true,
+                force: true,
+            },
+        );
+    }
+}
+
+// =====================================================================================================================
+async function upgradesLegacyStepRunTableWithoutFailingOnMissingOutputs(): Promise<void> {
+    const tempDirectory: string = await fs.mkdtemp(path.join(os.tmpdir(), "yarddog-step-run-upgrade-"));
+    const sqlitePath: string = path.join(tempDirectory, "yarddog.sqlite");
+
+    try {
+        const seedDb: DatabaseSync = new DatabaseSync(sqlitePath);
+
+        seedDb.exec(`
+            CREATE TABLE step_run (
+                id TEXT NOT NULL PRIMARY KEY,
+                run_id TEXT NOT NULL,
+                step_id TEXT NOT NULL,
+                step_index INTEGER NOT NULL,
+                step_name TEXT NOT NULL,
+                target_id TEXT NOT NULL,
+                target_name TEXT NOT NULL,
+                started_at DATETIME NOT NULL,
+                stdout_path TEXT NOT NULL,
+                stderr_path TEXT NOT NULL,
+                status TEXT NOT NULL,
+                ended_at DATETIME NULL,
+                error_message TEXT NULL
+            );
+            INSERT INTO step_run (
+                id, run_id, step_id, step_index, step_name, target_id, target_name,
+                started_at, stdout_path, stderr_path, status, ended_at, error_message
+            )
+            VALUES (
+                'step-legacy-1', 'run-legacy-1', '0-deploy-host1', 0, 'deploy', 'target-1', 'host1',
+                1700000000000, '/data/logs/stdout.log', '/data/logs/stderr.log', 'success', 1700000001000, NULL
+            );
+        `);
+        seedDb.close();
+
+        const database: Database = await Database.open(sqlitePath);
+
+        try {
+            const migratedStep: StepRun | null = await StepRun.findById(
+                database.entityManager().fork(),
+                "step-legacy-1",
+            );
+
+            assert.notEqual(migratedStep, null);
+            assert.deepEqual(migratedStep?.outputs, {});
+            assert.equal(migratedStep?.summaryMarkdown, null);
+        }
+        finally {
+            await database.close();
+        }
+
+        const reopenedDatabase: Database = await Database.open(sqlitePath);
+
+        try {
+            const reloadedStep: StepRun | null = await StepRun.findById(
+                reopenedDatabase.entityManager().fork(),
+                "step-legacy-1",
+            );
+
+            assert.notEqual(reloadedStep, null);
+            assert.deepEqual(reloadedStep?.outputs, {});
         }
         finally {
             await reopenedDatabase.close();
