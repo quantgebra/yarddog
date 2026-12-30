@@ -686,7 +686,19 @@ async function verifyTokenMintingIsolationAndRevocation(world: RunningWorkerWorl
 
     assert.equal(wdOnMcpResponse.status, 401);
 
-    // yd_... user API keys must be rejected on /api/worker/*
+    // yd_... user API keys and unauthenticated requests must be rejected on /api/worker/* (including bundle download)
+    const unauthBundleResponse: Response = await fetch(`${world.baseUrl}/api/worker/bundle/workdog.mjs`);
+
+    assert.equal(unauthBundleResponse.status, 401);
+
+    const ydOnBundleResponse: Response = await fetch(`${world.baseUrl}/api/worker/bundle/workdog.mjs`, {
+        headers: {
+            authorization: `Bearer ${world.adminApiKey}`,
+        },
+    });
+
+    assert.equal(ydOnBundleResponse.status, 401);
+
     const ydOnWorkerWatchesResponse: Response = await fetch(`${world.baseUrl}/api/worker/watches`, {
         headers: {
             authorization: `Bearer ${world.adminApiKey}`,
@@ -722,6 +734,35 @@ async function verifyTokenMintingIsolationAndRevocation(world: RunningWorkerWorl
     assert.equal(watchesJson.hasFileWatches, false);
     assert.deepEqual(watchesJson.watches, []);
 
+    // valid wd_... token downloads GET /api/worker/bundle/workdog.mjs with SHA-256, version headers, and 304 ETag cache
+    const bundleResponse: Response = await fetch(`${world.baseUrl}/api/worker/bundle/workdog.mjs`, {
+        headers: {
+            authorization: `Bearer ${result}`,
+        },
+    });
+
+    assert.equal(bundleResponse.status, 200);
+    assert.match(bundleResponse.headers.get("content-type") ?? "", /text\/javascript/);
+    const bundleVersionHeader: string = bundleResponse.headers.get("x-workdog-version") ?? "";
+    const bundleShaHeader: string = bundleResponse.headers.get("x-content-sha256") ?? "";
+    const bundleEtagHeader: string = bundleResponse.headers.get("etag") ?? "";
+    const bundleSourceText: string = await bundleResponse.text();
+    const computedBundleSha: string = crypto.createHash("sha256").update(bundleSourceText, "utf8").digest("hex");
+
+    assert.match(bundleVersionHeader, /^[0-9]+\.[0-9]+\.[0-9]+/);
+    assert.equal(bundleShaHeader, computedBundleSha);
+    assert.equal(bundleEtagHeader, `"${computedBundleSha}"`);
+    assert.ok(bundleSourceText.length > 1024);
+
+    const cachedBundleResponse: Response = await fetch(`${world.baseUrl}/api/worker/bundle/workdog.mjs`, {
+        headers: {
+            authorization: `Bearer ${result}`,
+            "if-none-match": bundleEtagHeader,
+        },
+    });
+
+    assert.equal(cachedBundleResponse.status, 304);
+
     return result;
 }
 
@@ -744,6 +785,8 @@ async function verifyLiveWorkerDaemonAndDeployment(world: RunningWorkerWorld, wo
     assert.equal(installPage.status, 200);
     assert.match(installPage.text, /https:\/\/deploy\.acme\.example/);
     assert.match(installPage.text, /\/api\/worker\/bundle\/workdog\.mjs/);
+    assert.match(installPage.text, /SHA-256\s*<code>[0-9a-f]{64}<\/code>/);
+    assert.match(installPage.text, /Authorization: Bearer/);
     assert.match(installPage.text, /@quantgebra\/workdog-worker@[0-9]+\.[0-9]+\.[0-9]+/);
     assert.match(installPage.text, /ghcr\.io\/quantgebra\/workdog:[0-9]+\.[0-9]+\.[0-9]+/);
     assert.match(installPage.text, /workdog\.service/);

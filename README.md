@@ -88,7 +88,7 @@ YardDog gives engineering teams structured release snapshots, multi-stage enviro
 YardDog cleanly separates control-plane state from target machines and workstations:
 
 - **On the YardDog server:** A single unprivileged Node.js process (`yarddog-server`) stores release records, content-addressed configuration snapshots, deployment logs, generated SSH keys, explicit `known_hosts` fingerprints, worker registration tokens, owner-only package & environment credentials, cached reusable actions, and RBAC rules inside one `/data` directory (SQLite by default, or PostgreSQL via `DATABASE_URL`).
-- **On target hosts:** Use **agentless OpenSSH targets** (`"type": "ssh"` — nothing installed beyond `sshd` and your runtime such as `docker compose` or `bash`) or **outbound worker targets** (`"type": "worker"` — lightweight `@quantgebra/workdog-worker` agents that dial outbound HTTPS to YardDog from private NATs or firewalled subnets using `wd_…` tokens, requiring zero inbound ports).
+- **On target hosts:** Use **agentless OpenSSH targets** (`"type": "ssh"` — nothing installed beyond `sshd` and your runtime such as `docker compose` or `bash`) or **outbound worker targets** (`"type": "worker"` — lightweight WorkDog agents bootstrapped directly from `GET /api/worker/bundle/workdog.mjs` with SHA-256 verification and `wd_…` tokens, dialing outbound HTTPS from private NATs or firewalled subnets with zero inbound ports or external registry credentials).
 - **On developer workstations and CI runners:** The zero-database `@quantgebra/yarddog-config-tool` CLI validates configuration repositories offline before commit, composite GitHub Actions register releases and trigger Git config syncs, and AI coding assistants connect directly to `/mcp` and `/.well-known/agent-skills/index.json`.
 
 Your servers. Immutable releases. Agentless SSH or outbound workers.
@@ -162,7 +162,7 @@ YardDog trades dynamic thousand-node cluster orchestration for deterministic, si
 - **DAG promotion gates with audited overrides:** Enforces `after` stage prerequisites automatically while allowing authorized operators to perform out-of-order emergency rollouts when an explicit audit reason is supplied.
 
 ### Dual Target Execution, Polyglot Steps &amp; Reusable Actions
-- **Agentless OpenSSH &amp; outbound pull workers:** Mix push-over-SSH Linux targets (`"type": "ssh"` with managed Ed25519 keys and verified `known_hosts`) with pull-based `"type": "worker"` targets (`wd_…` registration tokens on `/admin/worker-tokens` and live worker status on `/workers`) in the same YardDog server.
+- **Agentless OpenSSH &amp; outbound pull workers:** Mix push-over-SSH Linux targets (`"type": "ssh"` with managed Ed25519 keys and verified `known_hosts`) with pull-based `"type": "worker"` targets (`wd_…` registration tokens on `/admin/worker-tokens`, zero-registry SHA-256-verified `workdog.mjs` bundle bootstrap on `/workers/install`, and live worker presence + version-drift alerts on `/workers` and `/board`) in the same YardDog server.
 - **Polyglot steps, HTTP webhooks &amp; `STEP_OUTPUT`:** Run `bash`, `pwsh`, `python`, `uv`, `node`, or direct `exec` commands (`RunStepPlugin`), invoke outbound HTTP(S) webhooks or health checks (`HttpStepPlugin`), and pass structured `STEP_OUTPUT` variables and `STEP_SUMMARY` blocks between steps.
 - **Reusable typed actions:** Package multi-file deployment logic as parameterized `*.action.json` definitions distributed internally via Git, npm, or PackRat (`ActionStepPlugin`).
 - **Full `Command & environment` capture:** Every executed step records its target destination, working directory, copy-ready shell invocation, sorted environment variable table (with secrets masked as `***` and badged `secret`), and uploaded script previews alongside `stdout` and `stderr`.
@@ -298,7 +298,7 @@ npx @quantgebra/yarddog-config-tool validate ./deploy-config
 ### 3. Connect configuration, target trust, and credentials
 
 1. Log in to the YardDog Web UI (`http://localhost:8420` or your HTTPS reverse-proxy URL).
-2. For `"type": "ssh"` targets, open **SSH** (`/admin/ssh`) to generate an Ed25519 key (add its public key to `authorized_keys` on target hosts) and scan/trust each target host's fingerprint. For `"type": "worker"` targets, open **Worker tokens** (`/admin/worker-tokens`) to issue a `wd_…` registration token.
+2. For `"type": "ssh"` targets, open **SSH** (`/admin/ssh`) to generate an Ed25519 key (add its public key to `authorized_keys` on target hosts) and scan/trust each target host's fingerprint. For `"type": "worker"` targets, open **Worker tokens** (`/admin/worker-tokens`) to issue a `wd_…` registration token and **Install worker** (`/workers/install`) to pull the SHA-256-verified `workdog.mjs` bundle directly from `/api/worker/bundle/workdog.mjs`.
 3. Open **Credentials** (`/admin/credentials`) to add any referenced package-repository logins or environment secrets.
 4. Open **Config repositories** (`/config`) and add your Git configuration repository (copying the generated webhook URL and `whsec_…` secret into your Git hosting webhook settings).
 
@@ -360,7 +360,7 @@ CLI tools (`yarddog-config`, `yarddog-skills`), outbound workers, MCP clients, a
 | Variable / File | Component | Description |
 | :--- | :--- | :--- |
 | `~/.config/yarddog/credentials.env` | Workstation CLI &amp; MCP | Conventional `0600` file holding `YARDDOG_API_KEY=yd_…` so commands never expose tokens in shell history. |
-| `wd_…` registration token | Outbound worker (`@quantgebra/workdog-worker`) | Scoped registration token minted on `/admin/worker-tokens` allowing a `"type": "worker"` target to poll and stream step logs over HTTPS. |
+| `wd_…` registration token | Outbound worker (`workdog.mjs` / `@quantgebra/workdog-worker`) | Scoped registration token minted on `/admin/worker-tokens` allowing a `"type": "worker"` target to bootstrap `/api/worker/bundle/workdog.mjs`, poll leases, and stream step logs over HTTPS. |
 | `yarddog-url` / `api-key` | `.github/actions/create-release` | Base server URL (`https://yarddog.example.com`) and `yd_…` API key with `deploy` (and `deploy-to` when auto-deploying). |
 | `yarddog-url` / `repository` / `webhook-secret` | `.github/actions/sync-config` | Triggers a synchronous Git config reload using either the repository's `whsec_…` webhook secret or an `api-key` with `sync-config`. |
 
@@ -506,16 +506,16 @@ See [`docker/README.md`](./docker/README.md) for reverse-proxy setup, Linux volu
 
 All six `@quantgebra/yarddog-*` npm packages and the `ghcr.io/quantgebra/yarddog-server` container image share a single synchronized [Semantic Versioning](https://semver.org/) version number stamped across the monorepo:
 
-- **Main branch builds:** Every push to `main` passing SQLite and PostgreSQL CI builds once into PackRat (`<major>.<minor>.<patch>` npm packages and OCI image) with full GitHub build provenance and registers the digest-pinned release in YardDog.
+- **Main branch builds:** Every push to `main` passing SQLite and PostgreSQL CI stages once into PackRat transactions (`<major>.<minor>.<patch>` npm packages and OCI image) with sealed GitHub build provenance and exact lockfile dependency graphs.
 - **Public releases (`promote.yaml`):** Promoting a vetted version dispatches `promote.yaml`, which downloads the exact SHA-512-verified `.tgz` archives from PackRat, publishes them to `npmjs.org` via GitHub Actions OIDC Trusted Publishing (`--provenance`), copies the exact OCI manifest to `ghcr.io`, and cuts Git tag `v<version>` + GitHub Release notes. Local workstation publishing is disabled by policy. See [`docs/release-management.md`](./docs/release-management.md) for the multi-stage PackRat staging and OIDC promotion architecture.
 
 ---
 
 ## Project Status
 
-YardDog is in **active development (`0.1.x`)** and runs production self-hosted deployments.
+YardDog is in **active development (`0.2.x`)** and runs production self-hosted deployments.
 
-- While on `0.1.x`, minor releases may refine configuration schemas or internal APIs; review release notes before upgrading.
+- While on `0.2.x`, minor releases may refine configuration schemas or internal APIs; review release notes before upgrading.
 - Database schema updates apply automatically at server startup for both SQLite and PostgreSQL. Always back up your `YARDDOG_DATA` (`/data`) directory — which holds `yarddog.sqlite`, `credentials/`, `ssh/`, `git/`, `config-snapshots/`, `logs/`, and `action-cache/` — before upgrading.
 
 ---

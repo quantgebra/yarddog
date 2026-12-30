@@ -4,9 +4,10 @@ description: >-
   Deploy, configure, administer, troubleshoot, and automate the YardDog deployment
   server: Docker Compose and daemon setup, YARDDOG_* environment variables, auth-tool
   account recovery, OIDC providers and RBAC roles, yd_... API keys, SSH keys and
-  known_hosts trust, credentials, config repository syncing, release snapshots,
-  REST API, and MCP server setup. Use whenever the user asks about running,
-  operating, securing, debugging, or automating a YardDog server.
+  known_hosts trust, outbound wd_... WorkDog pull workers and server-direct workdog.mjs
+  bundle bootstrap, credentials, config repository syncing, release snapshots, REST API,
+  and MCP server setup. Use whenever the user asks about running, operating, securing,
+  debugging, or automating a YardDog server.
 ---
 
 # YardDog Server Administration & Operations (`yarddog-server`)
@@ -32,9 +33,10 @@ Reads environment variables or `yarddog-server/.env`:
 | :--- | :--- | :--- |
 | `YARDDOG_HOST` | `127.0.0.1` | Bind address (`0.0.0.0` in Docker; put an HTTPS reverse proxy in front before exposing off-host). |
 | `YARDDOG_PORT` | `8420` | HTTP listen port (`0` lets the OS pick an ephemeral port). |
+| `YARDDOG_PUBLIC_URL` | *(unset)* | Optional canonical external `http://` or `https://` URL (without embedded credentials) shown in outbound worker (`/workers/install`) and MCP setup snippets. |
 | `YARDDOG_TRUST_PROXY` | `false` | Reverse-proxy trust for `X-Forwarded-*` client IP, host, and scheme resolution (`1` behind one Nginx/Caddy/Traefik hop, `loopback`, or subnet CIDR). |
 | `YARDDOG_ALLOW_INSECURE_HTTP` | `false` | Omit the `Secure` cookie flag on `yarddog_session` for local plain-HTTP development without TLS. |
-| `YARDDOG_DATA` | `yarddog-data` | Base directory holding `config-snapshots/`, `logs/`, `git/`, `credentials/`, `ssh/`, and (when PostgreSQL is not configured) `yarddog.sqlite`. |
+| `YARDDOG_DATA` | `yarddog-data` | Base directory holding `config-snapshots/`, `logs/`, `git/`, `credentials/`, `ssh/`, `action-cache/`, and (when PostgreSQL is not configured) `yarddog.sqlite`. |
 | `DATABASE_URL` / `YARDDOG_DATABASE_URL` | *(unset -> SQLite)* | Optional `postgres://...` or `postgresql://...` connection URL for PostgreSQL (supports `?schema=<name>`; `YARDDOG_DATABASE_URL` takes precedence if both are set). |
 
 ### Docker / Docker Compose (`docker/`)
@@ -73,14 +75,16 @@ Reads environment variables or `yarddog-server/.env`:
    - Entry stages (`after: []`) are always open. Downstream stages open once a release has at least one path of **successful** deployments from an entry stage to an immediate predecessor stage.
    - Bypassing stage gating requires `"isOutOfOrderAllowed": true` and a `note`, and records `isOutOfOrder: true` permanently on the deployment.
 
-4. **Upfront Readiness Checks & Isolated SSH**:
-   - YardDog ignores the host OS's `~/.ssh/config`, `~/.ssh/known_hosts`, `~/.ssh/id_*`, and `process.env` secrets (`-F /dev/null`, `BatchMode=yes`, `StrictHostKeyChecking=yes`, `IdentitiesOnly=yes`).
-   - Before queueing a release or deployment, YardDog verifies every required **package-repository credential**, **variable secret** (`/admin/credentials`), **SSH key**, and **trusted host fingerprint** (`/admin/ssh`). Missing items fail immediately with an actionable message naming what an admin must add.
+4. **Upfront Readiness Checks, Isolated SSH & Outbound Pull Workers**:
+   - YardDog supports both push-over-OpenSSH targets (`"type": "ssh"`) and outbound pull-worker targets (`"type": "worker"`).
+   - For `"type": "ssh"` targets, YardDog ignores the host OS's `~/.ssh/config`, `~/.ssh/known_hosts`, `~/.ssh/id_*`, and `process.env` secrets (`-F /dev/null`, `BatchMode=yes`, `StrictHostKeyChecking=yes`, `IdentitiesOnly=yes`).
+   - For `"type": "worker"` targets, admins mint 1:1 target-bound or tag-pool `wd_...` registration tokens on `/admin/worker-tokens` and bootstrap target hosts directly from the YardDog server (`GET /api/worker/bundle/workdog.mjs` authenticated with `Authorization: Bearer wd_...` and verified via SHA-256 on `/workers/install` — zero npm/PackRat registry credentials needed on target hosts). `/workers` and the `/board` readiness strip automatically flag offline workers and server/worker `workdog` version drift.
+   - Before queueing a release or deployment, YardDog verifies every required **package-repository credential**, **variable secret** (`/admin/credentials`), **SSH key** and **trusted host fingerprint** (`/admin/ssh`), and **online worker presence** (`/workers`). Missing items fail immediately (`422`) with an actionable message naming what must be fixed.
 
-5. **RBAC Permissions & API Keys**:
+5. **RBAC Permissions, API Keys & Token Domain Isolation**:
    - Five permissions: `view` (implicit in any grant), `deploy` (create releases & deploy a project or config repo), `deploy-to` (deploy to an environment or config repo — deploying requires **both** `deploy` and `deploy-to`), `sync-config` (trigger a reload of one or all config repositories via REST/MCP), and `admin` (full control; built-in role `administrators`).
    - Auto-generated roles stay synced with config: `project:<name>`, `environment:<name>`, `repository:<name>` (lowercase).
-   - **API keys (`yd_...`)**: Created on `/account/keys` for yourself or for a **service account**. Valid only on `/api/*` and `/mcp` (`Authorization: Bearer yd_...`). Personal keys act with your directly assigned roles plus the mapped roles of the OIDC groups from your latest login (disable a departed OIDC user on `/admin/users` to revoke personal keys immediately). Use service accounts for CI and least-privilege automation.
+   - **API keys (`yd_...`) vs Worker tokens (`wd_...`)**: `yd_...` keys (created on `/account/keys` for yourself or for a **service account**) are valid **only** on `/api/*` and `/mcp` (`Authorization: Bearer yd_...`), whereas `wd_...` tokens (minted on `/admin/worker-tokens`) are valid **exclusively** on `/api/worker/*` (bundle download, lease polling, and step log/completion callbacks). Personal `yd_...` keys act with your directly assigned roles plus the mapped roles of the OIDC groups from your latest login (disable a departed OIDC user on `/admin/users` to revoke personal keys immediately). Use service accounts for CI and least-privilege automation.
 
 ---
 
@@ -102,5 +106,5 @@ npx skills add https://yarddog.example -g --skill '*' -a claude-code -a antigrav
 
 ## Progressive References (Read for Details)
 
-- **[Administration & Troubleshooting Guide](./references/admin-and-troubleshooting.md)** — Detailed setup and failure diagnosis for reverse proxies, OIDC (Authentik, Auth0, claim paths), RBAC & provider group mappings, Credentials, SSH keys/`known_hosts` (exit code 255), Git config repositories, and snapshot troubleshooting.
+- **[Administration & Troubleshooting Guide](./references/admin-and-troubleshooting.md)** — Detailed setup and failure diagnosis for reverse proxies, OIDC (Authentik, Auth0, claim paths), RBAC & provider group mappings, Credentials, SSH keys/`known_hosts` (exit code 255), outbound `wd_...` WorkDog pull workers (`workdog.mjs` bootstrap & version drift), Git config repositories, and snapshot troubleshooting.
 - **[REST API & MCP Integration Reference](./references/api-and-mcp.md)** — Complete `/api/*` endpoint catalog, request/response shapes, HTTP status codes, and ready-to-paste `/mcp` configuration snippets for Claude Code, Antigravity, and Kimi Code.

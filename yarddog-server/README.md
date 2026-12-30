@@ -180,7 +180,7 @@ Every page is server-rendered with [Mustache](https://mustache.github.io) templa
 | `/process-runs`, `/process-runs/{id}` | Paginated process run history and per-step target logs |
 | `/package-repositories`, `/package-repositories/{id}` | Configured OCI, Maven, NuGet, and directory artifact sources and live version listings |
 | `/pipelines`, `/environments`, `/targets`, `/processes`, `/config` | Server-rendered pipeline stage DAGs, environments, SSH & worker targets, processes, and Git/directory config repositories |
-| `/workers`, `/admin/worker-tokens` | Connected outbound pull workers and `wd_…` worker registration token management |
+| `/workers`, `/workers/install`, `/admin/worker-tokens` | Connected outbound pull workers, version-drift alerts, SHA-256-verified server-direct `workdog.mjs` bootstrap snippets, and `wd_…` worker registration token management |
 | `/llm-tools`, `/account`, `/account/keys` | Agent Skills + `/mcp` client setup snippets, password management, and personal/service-account `yd_…` API keys |
 | `/admin/auth`, `/admin/roles`, `/admin/users`, `/admin/ssh`, `/admin/credentials` | Local & OIDC authentication providers, RBAC grant rules & SSO group mappings, user invites, Ed25519 SSH keys & `known_hosts` trust, and encrypted/owner-only credentials |
 
@@ -188,7 +188,7 @@ Every page is server-rendered with [Mustache](https://mustache.github.io) templa
 
 - **Local accounts & OIDC + PKCE:** Administrators configure local Argon2id login and/or multiple OIDC providers (Authentik, Keycloak, Entra ID, Auth0, Google) on `/admin/auth`. On first boot with an empty database, YardDog creates `admin` in `administrators` and logs a one-time password-setup invite path (`yarddog-auth reset-link <user>` provides CLI account recovery). See [`docs/authentik-oidc.md`](../docs/authentik-oidc.md) for Authentik setup.
 - **API keys (`yd_…`):** Minted on `/account/keys` for personal users or headless service accounts, with optional expiration and optional permission ceilings (for example, `view`-only keys for read-only MCP diagnostics). Accepted on `/api/*` and `/mcp`.
-- **Worker registration tokens (`wd_…`):** Minted on `/admin/worker-tokens` (optionally pinned to a single worker target name) and accepted exclusively on `/api/worker/*` so worker hosts never hold general `/api` or RBAC credentials.
+- **Worker registration tokens (`wd_…`):** Minted on `/admin/worker-tokens` (pinned 1:1 to a single worker target or scoped to allowed target tags) and accepted exclusively on `/api/worker/*` (including `GET /api/worker/bundle/workdog.mjs` for zero-registry host bootstrap) so worker hosts never hold general `/api` or RBAC credentials.
 - **Permissions:**
   - `view` — read projects, releases, deployments, pipelines, targets, workers, and secret-masked step logs.
   - `deploy` — register releases and request deployments for a project (scoped globally, per config repository, or per project).

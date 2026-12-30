@@ -15,6 +15,14 @@
     </div>
 </div>
 
+{{#hasVersionMismatches}}
+<div class="secret">
+    <strong>{{mismatchedVersionCount}} online worker(s) running an older or mismatched <code>workdog</code> version.</strong>
+    This server bundles <code>v{{expectedWorkerVersion}}</code> — follow <a href="/workers/install">Install workdog worker</a>
+    to pull the server-matched <code>/api/worker/bundle/workdog.mjs</code> bundle directly.
+</div>
+{{/hasVersionMismatches}}
+
 <div class="worker-stats-grid">
     <div class="worker-stat-card">
         <span class="worker-stat-label">Configured worker targets</span>

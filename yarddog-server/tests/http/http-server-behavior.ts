@@ -116,7 +116,7 @@ async function healthCheckAnswersWithJson(deployServer: DeployServer): Promise<v
         assert.equal(response.headers.get("x-powered-by"), null);
         assert.deepEqual(await response.json(), {
             status: "ok",
-            version: "0.1.0-dev",
+            version: "0.2.0-dev",
             commit: null,
             builtAt: null,
         });
@@ -1089,7 +1089,7 @@ async function userInterfaceIsServedBesideTheApiWhenThereIsAFolderForIt(deploySe
         assert.match(String(unknownApi.body), /json/);
         assert.deepEqual(JSON.parse(api.text), {
             status: "ok",
-            version: "0.1.0-dev",
+            version: "0.2.0-dev",
             commit: null,
             builtAt: null,
         });

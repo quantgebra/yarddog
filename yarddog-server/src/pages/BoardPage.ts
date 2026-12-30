@@ -17,7 +17,9 @@ import type { Project } from "@quantgebra/yarddog-config/projects/Project.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/records/ReleaseRecord.ts";
 import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
+import * as workerInstallModule from "@quantgebra/workdog-http/ui/worker-install.js";
 import type { SshService, SshTargetRow } from "../ssh/SshService.js";
+import type { WorkerFleetSnapshot } from "../workers/WorkerTokenService.js";
 import * as requestEntityManagersModule from "@quantgebra/barnowl-http/RequestEntityManagers.js";
 
 // =====================================================================================================================
@@ -165,11 +167,22 @@ export class BoardPage extends PageResource {
         let readinessPills: BoardReadinessPillView[] = [];
 
         if (isAdministrator) {
+            const workerFleet: WorkerFleetSnapshot = this.deployServer.workerTokenService.listWorkerFleet(
+                this.deployServer.workerHub,
+            );
+            const mismatchedWorkerCount: number = workerFleet.workers.filter(
+                (member) => member.isOnline
+                    && workerInstallModule.isWorkerVersionMismatched(
+                        member.hostInfo?.workerVersion,
+                        workerInstallModule.WORKDOG_HTTP_VERSION,
+                    ),
+            ).length;
             readinessPills = this.buildReadinessPills(
                 configRepoCount,
                 activity.failedConfigRepoCount,
                 missingCredentialCount,
                 sshAlertCount,
+                mismatchedWorkerCount,
                 activity.mappedOidcGroupCount,
                 activity.unmappedOidcGroupCount,
             );
@@ -643,6 +656,7 @@ export class BoardPage extends PageResource {
         failedConfigRepoCount: number,
         missingCredentialCount: number,
         sshAlertCount: number,
+        mismatchedWorkerCount: number,
         mappedOidcGroupCount: number,
         unmappedOidcGroupCount: number,
     ): BoardReadinessPillView[] {
@@ -766,12 +780,24 @@ export class BoardPage extends PageResource {
             };
         }
 
-        const result: BoardReadinessPillView[] = [
+        const pills: BoardReadinessPillView[] = [
             configPill,
             credentialsPill,
             sshPill,
             oidcPill,
-        ].sort((left, right) => left.priority - right.priority);
+        ];
+
+        if (mismatchedWorkerCount > 0) {
+            pills.push({
+                label: `Workers · ${mismatchedWorkerCount} version mismatch →`,
+                pillClass: " action-needed",
+                href: "/workers",
+                title: `${mismatchedWorkerCount} online workdog worker(s) differ from server bundle v${workerInstallModule.WORKDOG_HTTP_VERSION}`,
+                priority: 1,
+            });
+        }
+
+        const result: BoardReadinessPillView[] = pills.sort((left, right) => left.priority - right.priority);
 
         return result;
     }

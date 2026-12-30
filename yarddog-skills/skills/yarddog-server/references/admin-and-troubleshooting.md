@@ -2,7 +2,7 @@
 
 ## 1. Reverse Proxy & Origin Protection
 
-YardDog has no `PUBLIC_URL` configuration setting. It derives links, OIDC callback URLs, cookie `Secure` flags, and CSRF `Origin` checks directly from each incoming HTTP request (`X-Forwarded-Proto` and `X-Forwarded-Host`, falling back to `Host`).
+YardDog derives browser links, OIDC callback URLs, cookie `Secure` flags, and CSRF `Origin` checks directly from each incoming HTTP request (`X-Forwarded-Proto` and `X-Forwarded-Host`, falling back to `Host`). An optional `YARDDOG_PUBLIC_URL` (`https://yarddog.example.com`, without embedded credentials) overrides only the canonical external URL rendered inside copy-paste outbound worker (`/workers/install`) and MCP setup snippets.
 
 - **Nginx**: Pass the host and scheme explicitly:
   ```nginx
@@ -92,7 +92,32 @@ YardDog runs `ssh`, `scp`, `ssh-keygen`, and `ssh-keyscan` strictly against `<YA
 
 ---
 
-## 6. Config Repositories (`/config`) & Snapshot Troubleshooting
+## 6. Outbound WorkDog Pull Workers (`/workers`, `/workers/install` & `/admin/worker-tokens`)
+
+Targets configured with `"type": "worker"` require zero inbound firewall rules on target hosts: a remote WorkDog worker agent dials outbound HTTPS to `/api/worker/*` using a `wd_...` registration token.
+
+### Token Scoping & Domain Isolation (`/admin/worker-tokens`)
+- **Two scope modes**:
+  - **1:1 Target-bound (`scopeKind: "target"`)**: Authorizes the worker to poll leases only for one named `"type": "worker"` target.
+  - **Tag-pool (`scopeKind: "tags"`)**: Authorizes the worker to poll leases for any `"type": "worker"` target whose `tags` are covered by the token's `allowedTags`.
+- **Strict domain isolation**: The raw `wd_...` token is shown once at creation (only its SHA-256 hash is stored) and is valid **exclusively** on `/api/worker/*`. A `wd_...` token is rejected (`401`) on `/api/*` and `/mcp`, and a `yd_...` user/service API key is rejected (`401`) on `/api/worker/*`.
+
+### Recommended Zero-Registry Bootstrap (`/workers/install`)
+- Every running YardDog server serves its exact version-matched, single-file standalone worker bundle (`workdog.mjs`) at `GET /api/worker/bundle/workdog.mjs` (authenticated with `Authorization: Bearer wd_...`, returning `X-Content-Sha256`, `X-WorkDog-Version`, and `ETag` / `304 Not Modified` caching).
+- Open **`/workers/install`** in the Web UI to copy ready-to-run Linux (`curl` + `sha256sum -c` + `systemd`) or Windows PowerShell (`Invoke-WebRequest` + `Get-FileHash` + service) installation commands with the server's exact `bundleSha256` pre-filled. Target hosts need only Node.js `>= 22.13.0` and outbound HTTPS to YardDog — no npm or PackRat registry credentials on target machines.
+- Because YardDog is a deployment progression server (`hasFileWatches: false` in lease responses), connected workers automatically suspend file-trigger directory watching.
+
+### Common Outbound Worker Issues & Fixes
+
+| Symptom / Error | Cause | Fix |
+| :--- | :--- | :--- |
+| Deployment refused (`422`) before queueing: *worker target is offline* | No active worker daemon has polled `/api/worker/lease` for that `"type": "worker"` target within the presence window. | Check `/workers` (or `GET /api/workers`), verify the target daemon is running and can reach YardDog over HTTPS, and confirm its `wd_...` token on `/admin/worker-tokens` is not revoked and matches the target name/tags. |
+| `update to v<version>` badge on `/workers` or `Workers · <N> version mismatch →` pill on `/board` | YardDog server was upgraded and an online worker is still running an older (or different) `workdog` version. | Open `/workers/install`, re-download `/api/worker/bundle/workdog.mjs` with `Authorization: Bearer wd_...` (verifying `sha256sum` / `Get-FileHash`), and restart the worker service. |
+| `401` on `GET /api/worker/bundle/workdog.mjs` or `POST /api/worker/lease` | Missing `Authorization` header, passing a `yd_...` API key instead of `wd_...`, or revoked `wd_...` token. | Pass `Authorization: Bearer wd_...` using an active worker token minted on `/admin/worker-tokens`. |
+
+---
+
+## 7. Config Repositories (`/config`) & Snapshot Troubleshooting
 
 - **Git over HTTPS**: Public repos need no token; private repos take a fine-grained read-only Personal Access Token (stored in `<data>/git/tokens/` and fed via `GIT_ASKPASS`, never embedded in URLs or CLI args).
 - **Git over SSH** (`git@github.com:org/config.git`): Uses one of YardDog's SSH keys from `/admin/ssh` (add its public key as a read-only GitHub Deploy Key) **and** requires trusting `github.com`'s host key fingerprint on `/config` or `/admin/ssh`.

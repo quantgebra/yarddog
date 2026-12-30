@@ -10,7 +10,8 @@
   - Store your workstation key in `~/.config/yarddog/credentials.env` (mode `600`) as `YARDDOG_API_KEY=yd_...` so `curl`, Claude Code CLI setup, and Kimi Code (`bearerTokenEnvVar`) can load it without pasting raw secrets into shell history.
   - Personal keys act with roles directly assigned to your user plus the mapped roles of the OIDC provider groups from your latest login, and can optionally be created with a **read-only (`view`) ceiling** on `/account/keys/new`.
   - For CI, shared automation, or least-privilege LLM/MCP access, have an administrator create a **service account** on `/admin/users/service-accounts/new`, assign least-privilege roles (e.g. `global-viewers` for read-only diagnostics, or `project:<name>` + `environment:dev` for dev deployments), and issue a key for it.
-- `/api/health` requires no authentication (`GET /api/health` -> `{"status":"ok","version":"0.1.0-…","commit":"…","builtAt":"…"}`).
+- **Token domain isolation (`yd_...` vs `wd_...`)**: `yd_...` API keys work only on `/api/*` (excluding `/api/worker/*`) and `/mcp`. Outbound pull workers authenticate exclusively on `/api/worker/*` with `Authorization: Bearer wd_...` tokens minted on `/admin/worker-tokens`.
+- `/api/health` requires no authentication (`GET /api/health` -> `{"status":"ok","version":"0.2.0-…","commit":"…","builtAt":"…"}`, reporting `"0.2.0-dev"` in local source runs when `build-info.json` is absent).
 
 ---
 
@@ -108,6 +109,13 @@ All `/api/*` endpoints return JSON except step `stdout`/`stderr` (`text/plain`).
   - Authenticates using the repository's dedicated `whsec_...` secret (shown & rotatable on `/config/{id}`) via **either** GitHub's `X-Hub-Signature-256: sha256=<hmac>` header **or** `Authorization: Bearer whsec_...`.
   - Handles GitHub `ping` (`200 {"status":"pong"}`), filters GitHub `push` events against the repository's configured `ref` (returning `200 {"status":"ignored","reason":"ref_mismatch"}` for other branches), coalesces duplicate queued syncs, and supports `?wait=true` (`200` on clean reload, `422` on validation failure) for GitHub Actions CI.
 - `GET /api/targets` -> `{"targets":[{"id","name","origin","type","workDirectory","tags"}]}`
+- `GET /api/workers` -> `{"workers":[{"targetId","targetName","status","isOnline","lastSeenAt","hostInfo","freeSlotCount","maximumSlotCount","activeLeaseCount","configuredConcurrency","workDirectory","tags","origin"}],"totalCount","onlineCount","offlineCount","activeLeaseCount"}`
+- `GET /api/worker-tokens` (requires `admin`; also mounted at `/api/admin/worker-tokens`) -> `{"workerTokens":[{"id","name","tokenPrefix","scopeKind","targetId","targetName","allowedTags","createdBy","createdAt","lastUsedAt","lastSeenTargetId","lastSeenTargetName","lastSeenHost","isRevoked"}]}`
+- `POST /api/worker-tokens` (requires `admin`) -> `201 {"token":{...},"rawToken":"wd_..."}` (`{"name":"prod-worker-1","scopeKind":"target","targetName":"Prod.Worker"}` or `{"name":"pool","scopeKind":"tags","allowedTags":["linux","docker"]}`)
+- `POST /api/worker-tokens/{tokenId}/revoke` (requires `admin`) -> `{"token":{...}}`
+- `/api/worker/*` (outbound worker transport authenticated **exclusively** with `Authorization: Bearer wd_...`):
+  - `GET /api/worker/bundle/workdog.mjs` -> serves the server's version-matched standalone `workdog.mjs` ESM bundle (`application/javascript`, `ETag`, `X-Content-Sha256`, `X-WorkDog-Version`, and `304 Not Modified` on matching `If-None-Match`) for zero-registry host bootstrap.
+  - `POST /api/worker/lease`, `POST /api/worker/steps/{stepRunId}/logs`, `POST /api/worker/steps/{stepRunId}/complete` -> worker step lease long-polling, sequenced secret-masked log streaming, and `STEP_OUTPUT` / `STEP_SUMMARY` completion.
 - `GET /api/environments`, `GET /api/environments/{environmentId}` -> `{"id","name","origin","targets":[{"id","name"}]}` *(variables are omitted because values may reference secrets)*
 - `GET /api/pipelines`, `GET /api/pipelines/{pipelineId}` -> `{"id","name","origin","stages":[{"name","after"}]}`
 - `GET /api/processes`, `GET /api/processes/{processId}` -> `{"id","name","origin","steps":[{"name","targets":{"allOf","anyOf","noneOf"}}],"projects":[{"id","name","role"}]}`
@@ -151,8 +159,10 @@ All `/api/*` endpoints return JSON except step `stdout`/`stderr` (`text/plain`).
   - Poll `GET /api/deployments/{id}` until `status` transitions from `queued` -> `running` -> `success` or `failure`.
   - Setting `isOutOfOrderAllowed: true` or `shouldUseCurrentConfig: true` **requires** a non-empty `note` (otherwise `400`/`422`).
 - `GET /api/process-runs?processId=<uuid>&status=<status>&limit=<1..200>` -> `{"processRuns":[...]}`
-- `GET /api/process-runs/{runId}` -> process run summary + ordered `steps` (`stepId`, `stepIndex`, `stepName`, `target`, `status`, `startedAt`, `endedAt`, `errorMessage`)
+- `GET /api/process-runs/{runId}` -> process run summary + ordered `steps` (`stepId`, `stepIndex`, `stepName`, `target`, `status`, `startedAt`, `endedAt`, `errorMessage`, plus optional `outputs`, `summaryMarkdown`, and `summaryHtml`)
 - `GET /api/process-runs/{runId}/steps/{stepId}/stdout` (and `/stderr`) -> `text/plain` step output with secrets masked as `***`.
+- `GET /api/process-runs/{runId}/steps/{stepId}/execution` -> recorded secret-masked command, environment variables, and uploaded files JSON.
+- `GET /api/process-runs/{runId}/steps/{stepId}/outputs` -> `{"outputs":{...},"summaryMarkdown":...,"summaryHtml":...}` (captured `STEP_OUTPUT` key-value pairs and rendered XSS-safe `STEP_SUMMARY` HTML).
 
 ### Error Status Codes
 - `400` `invalid_request` / `bad_request`: Malformed payload or query parameter.
@@ -160,7 +170,7 @@ All `/api/*` endpoints return JSON except step `stdout`/`stderr` (`text/plain`).
 - `403` `forbidden`: Key owner lacks `view`, `deploy`, `deploy-to`, or `sync-config` permission.
 - `404` `not_found`: Unknown resource ID or route.
 - `409` `conflict`: Release version already exists (`releaseId` returned).
-- `422` `refused`: Domain/readiness refusal (stage not yet open in pipeline, missing server credential/secret, missing SSH key or untrusted SSH host, step matches zero targets, or snapshot limit exceeded).
+- `422` `refused`: Domain/readiness refusal (stage not yet open in pipeline, missing server credential/secret, missing SSH key or untrusted SSH host, offline `"type": "worker"` target, step matches zero targets, or snapshot limit exceeded).
 - `502` `versions_unavailable`: Package repository query failed.
 
 ---
