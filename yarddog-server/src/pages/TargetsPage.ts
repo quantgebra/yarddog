@@ -8,6 +8,7 @@ import type { Environment } from "@quantgebra/yarddog-config/environments/Enviro
 import * as pageFormatModule from "../ui/PageFormat.js";
 import type { TimeView } from "../ui/PageFormat.js";
 import { PageResource } from "../ui/PageResource.js";
+import type { EntityReadmeView } from "../ui/PageResource.js";
 import { ReleaseRecord } from "@quantgebra/yarddog-runtime/records/ReleaseRecord.ts";
 import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
 import { SshTarget } from "@quantgebra/workdog-config/targets/ssh-target.js";
@@ -100,6 +101,13 @@ type TargetStepView = {
 };
 
 // =====================================================================================================================
+// an environment reference on a target detail page
+type TargetEnvironmentLinkView = {
+    id: string;
+    name: string;
+};
+
+// =====================================================================================================================
 // what the detail page of one target is shown with
 type TargetDetailModel = {
     id: string;
@@ -107,10 +115,13 @@ type TargetDetailModel = {
     kind: string;
     isSsh: boolean;
     type: string;
+    environments: TargetEnvironmentLinkView[];
     environmentNames: string[];
     tags: string[];
     workDirectory: string;
     origin: ConfigSource | null;
+    readme: EntityReadmeView | null;
+    isReadmeSelected: boolean;
     ssh: TargetSshView | null;
     sshNotice: string | null;
     sshError: string | null;
@@ -288,11 +299,20 @@ export class TargetsPage extends PageResource {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // the names of every environment that includes the given target
-    private environmentNamesOf(targetId: string): string[] {
+    // every environment that includes the given target
+    private environmentsOf(targetId: string): TargetEnvironmentLinkView[] {
         return this.deployServer.environments.all()
             .filter((environment: Environment) => environment.targets.some((item: Target) => item.id === targetId))
-            .map((environment: Environment) => environment.name);
+            .map((environment: Environment) => ({
+                id: environment.id,
+                name: environment.name,
+            }));
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // the names of every environment that includes the given target
+    private environmentNamesOf(targetId: string): string[] {
+        return this.environmentsOf(targetId).map((environment) => environment.name);
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -312,21 +332,33 @@ export class TargetsPage extends PageResource {
             const history: TargetDeploymentView[] = activity.history;
             const recentSteps: TargetStepView[] = activity.recentSteps;
             const ssh: TargetSshView | null = await this.sshViewFor(actor, target, response);
+            const environments: TargetEnvironmentLinkView[] = this.environmentsOf(target.id);
+            let sshNotice: string | null = null;
+            let sshError: string | null = null;
+
+            if (ssh !== null) {
+                sshNotice = this.queryText(request, "sshNotice") ?? null;
+                sshError = this.queryText(request, "sshError") ?? null;
+            }
+
             const model: TargetDetailModel = {
                 id: target.id,
                 name: target.name,
                 kind: isSsh ? "ssh" : target.type,
                 isSsh,
                 type: target.type,
-                environmentNames: this.environmentNamesOf(target.id),
+                environments,
+                environmentNames: environments.map((environment) => environment.name),
                 tags: [...target.tags],
                 workDirectory: target.workDirectory,
                 origin: this.deployServer.originOf(
                     this.deployServer.automationServer.targets.sources.fileOf(target.id),
                 ),
+                readme: this.readmeViewOf(target.readme),
+                isReadmeSelected: this.isReadmeTabSelected(request, target.readme !== null),
                 ssh,
-                sshNotice: ssh === null ? null : (this.queryText(request, "sshNotice") ?? null),
-                sshError: ssh === null ? null : (this.queryText(request, "sshError") ?? null),
+                sshNotice,
+                sshError,
                 inventory,
                 history,
                 recentSteps,

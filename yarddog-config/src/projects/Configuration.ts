@@ -311,9 +311,11 @@ export class Configuration<TSubject> {
         }
 
         if (files !== null && context !== null && packageRepositoryPlugins !== null) {
+            const rootOf: (file: string) => string | null = (file: string) => yarddogRepositories.rootOf(file);
             const targetReading: TargetRegistryReading = await TargetRegistry.readAvailable(
                 context,
                 files.files("target"),
+                rootOf,
             );
             targets = targetReading.registry;
             broken.targets = targetReading.broken;
@@ -324,6 +326,7 @@ export class Configuration<TSubject> {
                 await PackageRepositoryRegistry.readAvailable(
                     packageRepositoryPlugins,
                     files.files("package-repository"),
+                    rootOf,
                 );
             packageRepositories = packageRepositoryReading.registry;
             broken.packageRepositories = packageRepositoryReading.broken;
@@ -331,7 +334,10 @@ export class Configuration<TSubject> {
             report.problems.push(...packageRepositoryReading.problems);
 
             const actionRepositoryReading: ActionRepositoryRegistryReading =
-                await ActionRepositoryRegistry.readAvailable(files.files("action-repository"));
+                await ActionRepositoryRegistry.readAvailable(
+                    files.files("action-repository"),
+                    rootOf,
+                );
             actionRepositories = actionRepositoryReading.registry;
             broken.actionRepositories = actionRepositoryReading.broken;
             report.actionRepositoryCount = actionRepositories.all().length;
@@ -339,7 +345,7 @@ export class Configuration<TSubject> {
 
             const actionReading: ActionRegistryReading = await ActionRegistry.readAvailable(
                 files.files("action"),
-                (file: string) => yarddogRepositories.rootOf(file),
+                rootOf,
             );
             actions = actionReading.registry;
             broken.actions = actionReading.broken;
@@ -349,7 +355,7 @@ export class Configuration<TSubject> {
             const processReading: ProcessRegistryReading<TSubject> = await ProcessRegistry.readAvailable(
                 context,
                 files.files("process"),
-                (file: string) => yarddogRepositories.rootOf(file),
+                rootOf,
             );
             const validatedProcesses: ProcessRegistryReading<TSubject> =
                 await Configuration.partitionProcessesByActionValidity(
@@ -367,6 +373,7 @@ export class Configuration<TSubject> {
                 files.files("environment"),
                 targets,
                 brokenTargetNames,
+                rootOf,
             );
             environments = environmentReading.registry;
             broken.environments = environmentReading.broken;
@@ -375,6 +382,7 @@ export class Configuration<TSubject> {
 
             const pipelineReading: PipelineRegistryReading = await PipelineRegistry.readAvailable(
                 files.files("pipeline"),
+                rootOf,
             );
             pipelines = pipelineReading.registry;
             broken.pipelines = pipelineReading.broken;
@@ -387,6 +395,7 @@ export class Configuration<TSubject> {
                 environments,
                 pipelines,
                 files.files("project"),
+                rootOf,
             );
             projects = projectReading.registry;
             broken.projects = projectReading.broken;
@@ -480,8 +489,10 @@ export class Configuration<TSubject> {
         }
 
         if (files !== null && context !== null && packageRepositoryPlugins !== null) {
+            const rootOf: (file: string) => string | null = (file: string) => repositories.rootOf(file);
+
             try {
-                targets = await TargetRegistry.read(context, files.files("target"));
+                targets = await TargetRegistry.read(context, files.files("target"), rootOf);
                 report.targetCount = targets.all().length;
             }
             catch (error) {
@@ -494,6 +505,7 @@ export class Configuration<TSubject> {
                 packageRepositories = await PackageRepositoryRegistry.read(
                     packageRepositoryPlugins,
                     files.files("package-repository"),
+                    rootOf,
                 );
                 report.packageRepositoryCount = packageRepositories.all().length;
             }
@@ -503,7 +515,7 @@ export class Configuration<TSubject> {
             }
 
             try {
-                actionRepositories = await ActionRepositoryRegistry.read(files.files("action-repository"));
+                actionRepositories = await ActionRepositoryRegistry.read(files.files("action-repository"), rootOf);
                 report.actionRepositoryCount = actionRepositories.all().length;
             }
             catch (error) {
@@ -513,7 +525,7 @@ export class Configuration<TSubject> {
             try {
                 actions = await ActionRegistry.read(
                     files.files("action"),
-                    (file: string) => repositories.rootOf(file),
+                    rootOf,
                 );
                 report.actionCount = actions.all().length;
             }
@@ -525,7 +537,7 @@ export class Configuration<TSubject> {
                 processes = await ProcessRegistry.read(
                     context,
                     files.files("process"),
-                    (file: string) => repositories.rootOf(file),
+                    rootOf,
                 );
                 report.processCount = processes.all().length;
             }
@@ -560,7 +572,11 @@ export class Configuration<TSubject> {
 
             if (targets !== null) {
                 try {
-                    environments = await new EnvironmentReader().readFiles(files.files("environment"), targets);
+                    environments = await new EnvironmentReader().readFiles(
+                        files.files("environment"),
+                        targets,
+                        rootOf,
+                    );
                     report.environmentCount = environments.all().length;
                 }
                 catch (error) {
@@ -570,7 +586,7 @@ export class Configuration<TSubject> {
             }
 
             try {
-                pipelines = await PipelineRegistry.read(files.files("pipeline"));
+                pipelines = await PipelineRegistry.read(files.files("pipeline"), rootOf);
                 report.pipelineCount = pipelines.all().length;
             }
             catch (error) {
@@ -587,6 +603,7 @@ export class Configuration<TSubject> {
                             environments,
                             pipelines,
                             files.files("project"),
+                            rootOf,
                         );
                         report.projectCount = projects.all().length;
                     }

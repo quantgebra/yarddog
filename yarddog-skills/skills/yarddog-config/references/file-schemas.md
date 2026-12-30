@@ -2,6 +2,13 @@
 
 Every JSON schema below (except individual entries under `project.packages`) uses `z.strictObject(...)`: extra or misspelled keys cause validation failure. All required string fields are trimmed and must be non-empty.
 
+### Attached Entity `README` Markdown (`<stem>.<kind>.md` or `"readme"`)
+
+Every configuration entity below (`target`, `package-repository`, `action-repository`, `action`, `process`, `environment`, `pipeline`, `project`) supports an optional Markdown README (`<= 256 KB` valid UTF-8) rendered in the YardDog Web UI (`Overview` | `README` tabs) and returned by `/api/*` and `/mcp`:
+- **Default sidecar convention (zero JSON changes)**: Place `<stem>.<kind>.md` in the same directory as `<stem>.<kind>.json` (e.g. `prod.environment.md` beside `prod.environment.json`, or `packrat.project.md` beside `packrat.project.json`).
+- **Explicit override (`"readme"`)**: Set `"readme": "<relative-path>.md"` in the entity's JSON object. The path resolves relative to the directory containing the JSON file, must end in `.md`, and must stay inside the owning config repository root (no absolute paths, external `..` traversal, or symbolic links escaping the repository root).
+- **Live documentation**: `.md` files are excluded from pinned release `ConfigSnapshot` hashes so runbook edits take effect immediately without marking existing releases as having changed configuration files.
+
 ---
 
 ## 1. Target (`<name>.target.json`)

@@ -1,6 +1,7 @@
 import type * as express from "express";
 import type { ConfigSource } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
 import { ApiResource } from "./ApiResource.js";
+import type { EntityReadmeResponse } from "./ApiResource.js";
 import type { ConfiguredPackage, PackageVersions } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
 import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 
@@ -28,6 +29,7 @@ export type PackageRepositoryResponse = {
     id: string;
     name: string;
     origin: ConfigSource | null;
+    readme: EntityReadmeResponse | null;
     packages: PackageResponse[];
 };
 
@@ -160,6 +162,7 @@ export class PackageRepositoriesResource extends ApiResource {
             id: repository.id,
             name: repository.name,
             origin: this.deployServer.originOf(this.deployServer.packageRepositories.sources.fileOf(repository.id)),
+            readme: this.readmeResponseOf(repository.readme),
             packages: this.deployServer.packageCatalog.packagesIn(repository).map((item: ConfiguredPackage) => ({
                 name: item.name,
                 usedBy: item.usedBy.map((use) => ({

@@ -16,6 +16,15 @@
     </div>
 </div>
 
+<div data-entity-tabs="package-repository-{{id}}">
+{{#readme}}
+<nav class="workspace-tabs" role="tablist" aria-label="Package repository sections" data-entity-tablist>
+    <a class="workspace-tab{{^isReadmeSelected}} is-active{{/isReadmeSelected}}" role="tab" href="?tab=overview" data-entity-tab="overview" aria-selected="{{^isReadmeSelected}}true{{/isReadmeSelected}}{{#isReadmeSelected}}false{{/isReadmeSelected}}">Overview</a>
+    <a class="workspace-tab{{#isReadmeSelected}} is-active{{/isReadmeSelected}}" role="tab" href="?tab=readme" data-entity-tab="readme" aria-selected="{{#isReadmeSelected}}true{{/isReadmeSelected}}{{^isReadmeSelected}}false{{/isReadmeSelected}}">README</a>
+</nav>
+{{/readme}}
+
+<div data-entity-panel="overview"{{#isReadmeSelected}} hidden{{/isReadmeSelected}}>
 {{#credentialName}}
 <p class="note">
     It logs in with the credential <code>{{.}}</code>
@@ -53,4 +62,20 @@
     {{/packages}}
     </tbody>
 </table>
+</div>
+</div>
+
+{{#readme}}
+<div data-entity-panel="readme"{{^isReadmeSelected}} hidden{{/isReadmeSelected}}>
+    <section class="panel readme-panel">
+        <div class="panel-header">
+            <h2>README</h2>
+            <span class="muted mono-small">{{> origin-cell}}</span>
+        </div>
+        <div class="panel-body">
+            <div class="readme-markdown step-summary-markdown">{{{html}}}</div>
+        </div>
+    </section>
+</div>
+{{/readme}}
 </div>

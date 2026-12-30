@@ -12,8 +12,9 @@
     {{#environments}}
     <tr{{#isBroken}} class="row-broken"{{/isBroken}}>
         <td>
-            <span class="row-title">{{name}}</span>
+            {{^isBroken}}{{#id}}<a class="row-title" href="/environments/{{.}}">{{name}}</a>{{/id}}{{^id}}<span class="row-title">{{name}}</span>{{/id}}{{/isBroken}}
             {{#isBroken}}
+            <span class="row-title">{{name}}</span>
             <span class="badge failure">config error</span>
             {{#problem}}<div class="error-inline mono-small">{{.}}</div>{{/problem}}
             {{/isBroken}}

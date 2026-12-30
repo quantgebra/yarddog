@@ -2,6 +2,9 @@ import * as z from "zod";
 import * as path from "node:path";
 import type { Process } from "@quantgebra/workdog-config/automation/process.js";
 import type { ProcessRegistry } from "@quantgebra/workdog-config/automation/process-registry.js";
+import * as entityReadmeModule from "@quantgebra/workdog-config/loading/entity-readme.js";
+import { OptionalReadmePathJsonSchema } from "@quantgebra/workdog-config/loading/entity-readme.js";
+import type { EntityReadme } from "@quantgebra/workdog-config/loading/entity-readme.js";
 import { ConfigError } from "@quantgebra/workdog-config/utils/config-error.js";
 import * as readJsonFileModule from "@quantgebra/workdog-config/utils/read-json-file.js";
 import * as requiredStringModule from "@quantgebra/workdog-config/utils/required-string.js";
@@ -41,6 +44,7 @@ const PackagesJsonSchema = PackagesRecordJsonSchema.refine(
 export const ProjectJsonSchema = z.strictObject({
     id: z.uuid(),
     name: z.string().trim().min(1),
+    readme: OptionalReadmePathJsonSchema,
     packages: PackagesJsonSchema,
     processes: z.record(z.string().trim().min(1), z.string().trim().min(1)),
     pipeline: z.string().trim().min(1),
@@ -70,11 +74,18 @@ export class Project<TSubject> {
         environments: EnvironmentRegistry,
         pipelines: PipelineRegistry,
         projectPathValue: string,
+        repositoryRootDirectory: string | null = null,
     ): Promise<Project<TSubject>> {
         const projectPath: string = path.resolve(projectPathValue);
         const projectJson: ProjectJsonType = await readJsonFileModule.readJsonFile(
             projectPath,
             ProjectJsonSchema,
+        );
+        const readme: EntityReadme | null = await entityReadmeModule.resolveEntityReadme(
+            projectPath,
+            "project",
+            projectJson.readme,
+            repositoryRootDirectory,
         );
         const packages: Map<string, Package> = Project.findPackages(projectJson, packageRepositories);
 
@@ -91,7 +102,7 @@ export class Project<TSubject> {
 
         Project.checkPackageReferences(projectJson, packages, projectProcesses);
 
-        return new Project(
+        const result: Project<TSubject> = new Project(
             requiredStringModule.requiredString(projectJson.id, "project id"),
             requiredStringModule.requiredString(projectJson.name, "project name"),
             projectPath,
@@ -99,7 +110,10 @@ export class Project<TSubject> {
             projectProcesses,
             pipeline,
             Project.findStages(projectJson, pipeline, environments),
+            readme,
         );
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -251,6 +265,8 @@ export class Project<TSubject> {
     public pipeline: Pipeline;
     // the environment of each stage of the pipeline, found by name when the project was read
     public stages: Map<string, Environment>;
+    // optional attached Markdown runbook/documentation read from <stem>.project.md or an explicit "readme" path
+    public readonly readme: EntityReadme | null;
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(
@@ -261,6 +277,7 @@ export class Project<TSubject> {
         processes: Map<string, Process<TSubject>>,
         pipeline: Pipeline,
         stages: Map<string, Environment>,
+        readme: EntityReadme | null = null,
     ) {
         this.id = id;
         this.name = name;
@@ -269,6 +286,7 @@ export class Project<TSubject> {
         this.processes = processes;
         this.pipeline = pipeline;
         this.stages = stages;
+        this.readme = readme;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

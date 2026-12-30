@@ -1,6 +1,7 @@
 import type * as express from "express";
 import type { ConfigSource } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
 import { ApiResource } from "./ApiResource.js";
+import type { EntityReadmeResponse } from "./ApiResource.js";
 import type { Environment } from "@quantgebra/yarddog-config/environments/Environment.ts";
 import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 
@@ -20,6 +21,7 @@ export type EnvironmentResponse = {
     name: string;
     targets: EnvironmentTargetResponse[];
     origin: ConfigSource | null;
+    readme: EntityReadmeResponse | null;
 };
 
 // =====================================================================================================================
@@ -74,6 +76,7 @@ export class EnvironmentsResource extends ApiResource {
             id: environment.id,
             name: environment.name,
             origin: this.deployServer.originOf(this.deployServer.environments.sources.fileOf(environment.id)),
+            readme: this.readmeResponseOf(environment.readme),
             targets: environment.targets.map((target: Target) => ({
                 id: target.id,
                 name: target.name,

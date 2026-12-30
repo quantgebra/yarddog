@@ -1,6 +1,7 @@
 import type * as express from "express";
 import type { ConfigSource } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
 import { ApiResource } from "./ApiResource.js";
+import type { EntityReadmeResponse } from "./ApiResource.js";
 import type { Project } from "@quantgebra/yarddog-config/projects/Project.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 
@@ -64,6 +65,7 @@ export type ProjectResponse = {
     processes: ProjectProcessResponse[];
     pipeline: ProjectPipelineResponse;
     origin: ConfigSource | null;
+    readme: EntityReadmeResponse | null;
 };
 
 // =====================================================================================================================
@@ -128,6 +130,7 @@ export class ProjectsResource extends ApiResource {
             id: project.id,
             name: project.name,
             origin: this.deployServer.originOf(this.deployServer.projects.sources.fileOf(project.id)),
+            readme: this.readmeResponseOf(project.readme),
             packages: [...project.packages.entries()].map(([alias, projectPackage]) => ({
                 alias,
                 name: projectPackage.name,

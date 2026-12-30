@@ -6,6 +6,8 @@ import type {
 } from "@quantgebra/workdog-config/utils/check-identities.js";
 import { ConfigError } from "@quantgebra/workdog-config/utils/config-error.js";
 import { ConfigSources } from "@quantgebra/workdog-config/loading/config-sources.js";
+import * as entityReadmeModule from "@quantgebra/workdog-config/loading/entity-readme.js";
+import type { EntityReadme } from "@quantgebra/workdog-config/loading/entity-readme.js";
 import * as inspectBrokenFileModule from "@quantgebra/workdog-config/utils/inspect-broken-file.js";
 import type { BrokenFileSummary } from "@quantgebra/workdog-config/utils/inspect-broken-file.js";
 import * as readJsonFileModule from "@quantgebra/workdog-config/utils/read-json-file.js";
@@ -52,6 +54,7 @@ export class EnvironmentReader {
     public async readFiles(
         files: string[],
         targets: TargetRegistry,
+        rootOf: (file: string) => string | null = () => null,
     ): Promise<EnvironmentRegistry> {
         const environments: Environment[] = [];
         const entries: IdentifiedEntry[] = [];
@@ -61,17 +64,25 @@ export class EnvironmentReader {
                 file,
                 EnvironmentJsonSchema,
             );
+            const readme: EntityReadme | null = await entityReadmeModule.resolveEntityReadme(
+                file,
+                "environment",
+                json.readme,
+                rootOf(file),
+            );
             entries.push({
                 id: json.id,
                 name: json.name,
                 source: file,
             });
-            environments.push(this.readEnvironment(json, file, targets));
+            environments.push(this.readEnvironment(json, file, targets, readme));
         }
 
         checkIdentitiesModule.checkIdentities("Environment", entries);
 
-        return new EnvironmentRegistry(environments, new ConfigSources(entries));
+        const result: EnvironmentRegistry = new EnvironmentRegistry(environments, new ConfigSources(entries));
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -81,6 +92,7 @@ export class EnvironmentReader {
         files: string[],
         targets: TargetRegistry,
         brokenTargetNames: ReadonlySet<string> = new Set(),
+        rootOf: (file: string) => string | null = () => null,
     ): Promise<EnvironmentReading> {
         const candidates: IdentifiedItem<Environment>[] = [];
         const broken: BrokenEnvironment[] = [];
@@ -104,7 +116,13 @@ export class EnvironmentReader {
                     );
                 }
 
-                const environment: Environment = this.readEnvironment(json, file, targets);
+                const readme: EntityReadme | null = await entityReadmeModule.resolveEntityReadme(
+                    file,
+                    "environment",
+                    json.readme,
+                    rootOf(file),
+                );
+                const environment: Environment = this.readEnvironment(json, file, targets, readme);
 
                 candidates.push({
                     item: environment,
@@ -174,6 +192,7 @@ export class EnvironmentReader {
         json: EnvironmentJsonType,
         file: string,
         targets: TargetRegistry,
+        readme: EntityReadme | null,
     ): Environment {
         const members: Target[] = [];
 
@@ -189,6 +208,8 @@ export class EnvironmentReader {
             members.push(targets.getByName(targetName));
         }
 
-        return new Environment(json.id, json.name, json.variables ?? {}, members);
+        const result: Environment = new Environment(json.id, json.name, json.variables ?? {}, members, readme);
+
+        return result;
     }
 }

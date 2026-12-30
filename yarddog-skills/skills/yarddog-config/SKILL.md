@@ -34,9 +34,10 @@ YardDog reads its deployment configuration from one or more **configuration repo
    - Package repositories and SSH targets reference server-held credentials by name (`"credential": "packrat"`, `"credential": "payroll"`), matching `^[a-z0-9][a-z0-9-]*$`.
    - Legacy `{ "env": "..." }`, `usernameEnv`, and `passwordEnv` fields are **rejected**.
 
-4. **Keep step files relative and inside the config repository root**:
+4. **Keep step files and entity READMEs relative and inside the config repository root**:
    - Step paths (`scriptPath`, `composePath`) **must be relative paths** resolved **relative to the directory containing the `.process.json` file**, and must stay inside the owning config repository root (absolute paths, `..` traversal escaping the config repository root, and symbolic links are rejected).
    - Place scripts and `compose.yaml` inside the config repository's configured `path` so release snapshots capture and pin them (max 1 MB per file, 8 MB total snapshot).
+   - Every configuration entity (`target`, `package-repository`, `action-repository`, `action`, `process`, `environment`, `pipeline`, `project`) optionally attaches a Markdown runbook/README (`<= 256 KB` UTF-8) either automatically via a sidecar `<stem>.<kind>.md` file beside `<stem>.<kind>.json` (for example `billing.project.md` or `prod.environment.md`) or via an explicit relative `"readme": "docs/runbook.md"` property inside the JSON file (confined inside the owning config repository root). Entity `.md` files stay live (displayed in Web UI `Overview` | `README` tabs and returned on `/api/*` and `/mcp`) and are **not** included in pinned release snapshot hashes, so updating documentation never invalidates release hashes.
 
 ---
 

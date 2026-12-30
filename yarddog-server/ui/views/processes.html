@@ -1,7 +1,7 @@
 <h1>Processes</h1>
 <div class="subtitle">The steps that are run, and the targets each step runs on.</div>
 {{#processes}}
-<section class="panel process-card{{#isBroken}} is-disabled-config{{/isBroken}}">
+<section class="panel process-card{{#isBroken}} is-disabled-config{{/isBroken}}"{{^isBroken}}{{#readme}} data-entity-tabs="process-{{id}}"{{/readme}}{{/isBroken}}>
     <div class="panel-header">
         <div>
             <h2>{{name}}{{#isBroken}} <span class="badge failure">config error</span>{{/isBroken}}</h2>
@@ -15,7 +15,17 @@
                 {{/isBroken}}
             </div>
         </div>
-        <span class="badge tag">{{stepCount}} step(s)</span>
+        <div class="panel-header-actions">
+            {{^isBroken}}
+            {{#readme}}
+            <div class="card-tabs" role="tablist" aria-label="{{name}} view" data-entity-tablist>
+                <button type="button" class="card-tab is-active" role="tab" data-entity-tab="overview" aria-selected="true">Steps</button>
+                <button type="button" class="card-tab" role="tab" data-entity-tab="readme" aria-selected="false">README</button>
+            </div>
+            {{/readme}}
+            {{/isBroken}}
+            <span class="badge tag">{{stepCount}} step(s)</span>
+        </div>
     </div>
     {{#isBroken}}
     <div class="panel-body">
@@ -23,7 +33,7 @@
     </div>
     {{/isBroken}}
     {{^isBroken}}
-    <div class="panel-table">
+    <div class="panel-table" data-entity-panel="overview">
     <table>
         <thead>
             <tr>
@@ -46,6 +56,12 @@
         </tbody>
     </table>
     </div>
+    {{#readme}}
+    <div class="panel-body" data-entity-panel="readme" hidden>
+        <div class="muted mono-small readme-card-origin">README &middot; {{> origin-cell}}</div>
+        <div class="readme-markdown step-summary-markdown">{{{html}}}</div>
+    </div>
+    {{/readme}}
     {{/isBroken}}
 </section>
 {{/processes}}

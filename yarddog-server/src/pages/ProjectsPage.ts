@@ -9,6 +9,7 @@ import { DeploymentRecord } from "@quantgebra/yarddog-runtime/records/Deployment
 import * as pageFormatModule from "../ui/PageFormat.js";
 import type { TimeView } from "../ui/PageFormat.js";
 import { PageResource } from "../ui/PageResource.js";
+import type { EntityReadmeView } from "../ui/PageResource.js";
 import type { PipelineStage } from "@quantgebra/yarddog-config/pipelines/Pipeline.ts";
 import type { BrokenProject } from "@quantgebra/yarddog-config/projects/ProjectRegistry.ts";
 import type { Project } from "@quantgebra/yarddog-config/projects/Project.ts";
@@ -40,6 +41,7 @@ type ProjectRowView = {
 // a stage of the pipeline of a project, with the environment the project has for it
 type StageView = {
     name: string;
+    environmentId: string;
     environmentName: string;
     isFirst: boolean;
     after: string;
@@ -93,6 +95,7 @@ type ProjectDeploymentView = {
     id: string;
     status: RunStatus;
     version: string;
+    environmentId: string | null;
     environmentName: string;
     requested: TimeView | null;
     took: string;
@@ -109,6 +112,8 @@ type ProjectModel = {
     packageCount: number;
     pipelineName: string;
     origin: ConfigSource | null;
+    readme: EntityReadmeView | null;
+    isReadmeSelected: boolean;
     processes: ProjectProcessView[];
     processCount: number;
     releases: ProjectReleaseView[];
@@ -201,8 +206,14 @@ export class ProjectsPage extends PageResource {
             const actor: Actor | null = actorsModule.actorOf(this.deployServer, response);
             const canMake: boolean = actor?.can("deploy", AuthorizationTarget.fromProject(project)) === true;
             const requestEntityManager: EntityManager = requestEntityManagersModule.entityManagerOf(response);
+            const isReadmeSelected: boolean = this.isReadmeTabSelected(request, project.readme !== null);
             const model: ProjectModel = await requestEntityManager.transactional(
-                (entityManager: EntityManager) => this.projectModelOf(entityManager, project, canMake),
+                (entityManager: EntityManager) => this.projectModelOf(
+                    entityManager,
+                    project,
+                    canMake,
+                    isReadmeSelected,
+                ),
             );
             const hasLiveDeployment: boolean = model.deployments.some(
                 (item) => item.status === "queued" || item.status === "running",
@@ -231,6 +242,7 @@ export class ProjectsPage extends PageResource {
         entityManager: EntityManager,
         project: Project<Release>,
         canMake: boolean,
+        isReadmeSelected: boolean,
     ): Promise<ProjectModel> {
         const deployments: DeploymentRecord[] = await DeploymentRecord.listRecent(
             entityManager,
@@ -308,6 +320,8 @@ export class ProjectsPage extends PageResource {
             packageCount: packages.length,
             pipelineName: project.pipeline.name,
             origin: this.originOf(project),
+            readme: this.readmeViewOf(project.readme),
+            isReadmeSelected,
             releases: releaseViews,
             canMakeReleases: canMake,
             processes,
@@ -367,6 +381,7 @@ export class ProjectsPage extends PageResource {
 
             return {
                 name: stage.name,
+                environmentId: environment.id,
                 environmentName: environment.name,
                 isFirst: stage.after.length === 0,
                 after: stage.after.join(", "),
@@ -395,10 +410,15 @@ export class ProjectsPage extends PageResource {
         releaseRecord: ReleaseRecord | null,
     ): ProjectDeploymentView {
         let version: string = deployment.id;
+        let environmentId: string | null = null;
         const environmentName: string = this.deployServer.environmentNameOf(
             deployment.environmentId,
             deployment.environmentName,
         ) ?? deployment.environmentId;
+
+        if (this.deployServer.environments.hasById(deployment.environmentId)) {
+            environmentId = deployment.environmentId;
+        }
 
         if (releaseRecord !== null) {
             version = releaseRecord.version;
@@ -408,6 +428,7 @@ export class ProjectsPage extends PageResource {
             id: deployment.id,
             status: deployment.status,
             version,
+            environmentId,
             environmentName,
             requested: pageFormatModule.formatTime(deployment.requestedAt),
             took: pageFormatModule.formatDuration(deployment.startedAt, deployment.endedAt),

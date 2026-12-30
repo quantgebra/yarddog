@@ -1,5 +1,8 @@
 import * as express from "express";
+import type { EntityReadme } from "@quantgebra/workdog-config/loading/entity-readme.js";
+import * as stepSummaryMarkdownModule from "@quantgebra/workdog-http/ui/step-summary-markdown.js";
 import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
+import type { ConfigSource } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
 import type { DeployServer } from "../server/DeployServer.js";
 import type { RoleService } from "@quantgebra/barnowl-rbac/RoleService.js";
 import type { ApiKeyAuthentication } from "@quantgebra/barnowl-auth/apikey/ApiKeyAuthentication.js";
@@ -10,6 +13,13 @@ import type { PageHead, PageRenderer, UserMenu } from "./PageRenderer.js";
 import * as userLoginSessionAndActorsModule from "@quantgebra/barnowl-http/UserLoginSessionAndActors.js";
 import type { UserLoginSessionAndActor } from "@quantgebra/barnowl-http/UserLoginSessionAndActors.js";
 import type { Actor } from "@quantgebra/yarddog-runtime/authorization/Actor.ts";
+
+// =====================================================================================================================
+// rendered XSS-safe HTML and config origin for an entity's attached Markdown README
+export type EntityReadmeView = {
+    html: string;
+    origin: ConfigSource | null;
+};
 
 // =====================================================================================================================
 // one group of pages of the user interface, such as the deployments: the routes under one path, answered by reading
@@ -90,6 +100,30 @@ export abstract class PageResource {
         if (text === "queued" || text === "running" || text === "success" || text === "failure") {
             result = text;
         }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // renders an entity's attached Markdown README to XSS-safe HTML alongside its config origin; null when absent
+    protected readmeViewOf(readme: EntityReadme | null): EntityReadmeView | null {
+        let result: EntityReadmeView | null = null;
+
+        if (readme !== null) {
+            result = {
+                html: stepSummaryMarkdownModule.renderMarkdownHtml(readme.markdown),
+                origin: this.deployServer.originOf(readme.path),
+            };
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // whether ?tab=readme was requested for an entity that has a README attached
+    protected isReadmeTabSelected(request: express.Request, hasReadme: boolean): boolean {
+        const requestedTab: string | undefined = this.queryText(request, "tab");
+        const result: boolean = hasReadme && requestedTab === "readme";
 
         return result;
     }

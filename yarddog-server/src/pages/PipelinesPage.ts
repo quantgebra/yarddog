@@ -1,6 +1,7 @@
 import type * as express from "express";
 import type { ConfigSource } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
 import { PageResource } from "../ui/PageResource.js";
+import type { EntityReadmeView } from "../ui/PageResource.js";
 import type { Pipeline, PipelineStage } from "@quantgebra/yarddog-config/pipelines/Pipeline.ts";
 
 // =====================================================================================================================
@@ -39,12 +40,14 @@ type GraphEdgeView = {
 // =====================================================================================================================
 // a pipeline as the page shows it, including its computed svg dag nodes and connector edges
 type PipelineView = {
+    id: string | null;
     name: string;
     isBroken: boolean;
     problem: string | null;
     stageCount: number;
     isBranching: boolean;
     origin: ConfigSource | null;
+    readme: EntityReadmeView | null;
     svgWidth: number;
     svgHeight: number;
     nodes: GraphNodeView[];
@@ -161,12 +164,14 @@ export class PipelinesPage extends PageResource {
 
         for (const brokenPipeline of this.deployServer.liveConfiguration.broken.pipelines) {
             pipelines.push({
+                id: brokenPipeline.id,
                 name: brokenPipeline.name,
                 isBroken: true,
                 problem: brokenPipeline.problem,
                 stageCount: brokenPipeline.stageCount,
                 isBranching: false,
                 origin: this.deployServer.originOf(brokenPipeline.file),
+                readme: null,
                 svgWidth: 0,
                 svgHeight: 0,
                 nodes: [],
@@ -349,12 +354,14 @@ export class PipelinesPage extends PageResource {
         });
 
         return {
+            id: pipeline.id,
             name: pipeline.name,
             isBroken: false,
             problem: null,
             stageCount: pipeline.stages.length,
             isBranching: maxRows > 1,
             origin: this.deployServer.originOf(this.deployServer.pipelines.sources.fileOf(pipeline.id)),
+            readme: this.readmeViewOf(pipeline.readme),
             svgWidth,
             svgHeight,
             nodes,

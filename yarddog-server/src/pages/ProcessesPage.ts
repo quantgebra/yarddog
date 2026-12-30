@@ -5,6 +5,7 @@ import type { TargetFilter } from "@quantgebra/workdog-config/targets/target-fil
 import type { ConfigSource } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
 import type { Release } from "@quantgebra/yarddog-runtime/deploy/Release.ts";
 import { PageResource } from "../ui/PageResource.js";
+import type { EntityReadmeView } from "../ui/PageResource.js";
 
 // =====================================================================================================================
 // a step of a process as the page shows it, with the targets it runs on in words
@@ -25,11 +26,13 @@ type UserView = {
 // =====================================================================================================================
 // a process as the page shows it
 type ProcessView = {
+    id: string | null;
     name: string;
     isBroken: boolean;
     problem: string | null;
     stepCount: number;
     origin: ConfigSource | null;
+    readme: EntityReadmeView | null;
     users: UserView[];
     steps: StepView[];
 };
@@ -81,6 +84,7 @@ export class ProcessesPage extends PageResource {
     private list(_request: express.Request, response: express.Response): void {
         const processes: ProcessView[] = this.deployServer.automationServer.processes.all().map(
             (process: Process<Release>) => ({
+                id: process.id,
                 name: process.name,
                 isBroken: false,
                 problem: null,
@@ -88,6 +92,7 @@ export class ProcessesPage extends PageResource {
                 origin: this.deployServer.originOf(
                     this.deployServer.automationServer.processes.sources.fileOf(process.id),
                 ),
+                readme: this.readmeViewOf(process.readme),
                 users: this.usersOf(process),
                 steps: process.steps.map((step: Step<Release>, index: number) => ({
                     number: index + 1,
@@ -99,11 +104,13 @@ export class ProcessesPage extends PageResource {
 
         for (const brokenProcess of this.deployServer.liveConfiguration.broken.processes) {
             processes.push({
+                id: brokenProcess.id,
                 name: brokenProcess.name,
                 isBroken: true,
                 problem: brokenProcess.problem,
                 stepCount: brokenProcess.stepCount,
                 origin: this.deployServer.originOf(brokenProcess.file),
+                readme: null,
                 users: [],
                 steps: [],
             });

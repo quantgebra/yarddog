@@ -1,4 +1,7 @@
 import * as z from "zod";
+import * as entityReadmeModule from "@quantgebra/workdog-config/loading/entity-readme.js";
+import { OptionalReadmePathJsonSchema } from "@quantgebra/workdog-config/loading/entity-readme.js";
+import type { EntityReadme } from "@quantgebra/workdog-config/loading/entity-readme.js";
 import { ConfigError } from "@quantgebra/workdog-config/utils/config-error.js";
 import * as readJsonFileModule from "@quantgebra/workdog-config/utils/read-json-file.js";
 
@@ -17,6 +20,7 @@ const PipelineStageJsonSchema = z.strictObject({
 export const PipelineJsonSchema = z.strictObject({
     id: z.uuid(),
     name: z.string().trim().min(1),
+    readme: OptionalReadmePathJsonSchema,
     stages: z.array(PipelineStageJsonSchema).min(1),
 });
 
@@ -58,8 +62,14 @@ export class Pipeline {
     // =================================================================================================================
     // -----------------------------------------------------------------------------------------------------------------
     // reads a pipeline file
-    public static async read(filePath: string): Promise<Pipeline> {
+    public static async read(filePath: string, repositoryRootDirectory: string | null = null): Promise<Pipeline> {
         const pipelineJson: PipelineJsonType = await readJsonFileModule.readJsonFile(filePath, PipelineJsonSchema);
+        const readme: EntityReadme | null = await entityReadmeModule.resolveEntityReadme(
+            filePath,
+            "pipeline",
+            pipelineJson.readme,
+            repositoryRootDirectory,
+        );
         let stages: PipelineStage[];
 
         try {
@@ -71,7 +81,9 @@ export class Pipeline {
             throw new ConfigError("invalid", `${filePath}: ${reason}`);
         }
 
-        return new Pipeline(pipelineJson.id, pipelineJson.name, filePath, stages);
+        const result: Pipeline = new Pipeline(pipelineJson.id, pipelineJson.name, filePath, stages, readme);
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -148,13 +160,22 @@ export class Pipeline {
     public readonly path: string;
     // the stages, each after the ones it follows
     public readonly stages: readonly PipelineStage[];
+    // optional attached Markdown documentation read from <stem>.pipeline.md or an explicit "readme" path
+    public readonly readme: EntityReadme | null;
 
     // -----------------------------------------------------------------------------------------------------------------
-    constructor(id: string, name: string, path: string, stages: readonly PipelineStage[]) {
+    constructor(
+        id: string,
+        name: string,
+        path: string,
+        stages: readonly PipelineStage[],
+        readme: EntityReadme | null = null,
+    ) {
         this.id = id;
         this.name = name;
         this.path = path;
         this.stages = stages;
+        this.readme = readme;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

@@ -6,6 +6,7 @@ import type {
 } from "@quantgebra/workdog-config/utils/check-identities.js";
 import { ConfigError } from "@quantgebra/workdog-config/utils/config-error.js";
 import { ConfigSources } from "@quantgebra/workdog-config/loading/config-sources.js";
+import * as entityReadmeModule from "@quantgebra/workdog-config/loading/entity-readme.js";
 import * as inspectBrokenFileModule from "@quantgebra/workdog-config/utils/inspect-broken-file.js";
 import type { BrokenFileSummary } from "@quantgebra/workdog-config/utils/inspect-broken-file.js";
 import * as readJsonFileModule from "@quantgebra/workdog-config/utils/read-json-file.js";
@@ -50,13 +51,14 @@ export class PackageRepositoryRegistry {
     public static async read(
         packageRepositoryPlugins: PackageRepositoryPluginRegistry,
         files: string[],
+        rootOf: (file: string) => string | null = () => null,
     ): Promise<PackageRepositoryRegistry> {
         const packageRepositories: PackageRepository[] = [];
         const entries: IdentifiedEntry[] = [];
 
         for (const file of files) {
             const packageRepository: PackageRepository =
-                await PackageRepositoryRegistry.readPackageRepository(packageRepositoryPlugins, file);
+                await PackageRepositoryRegistry.readPackageRepository(packageRepositoryPlugins, file, rootOf(file));
 
             entries.push({
                 id: packageRepository.id,
@@ -68,7 +70,12 @@ export class PackageRepositoryRegistry {
 
         checkIdentitiesModule.checkIdentities("Package repository", entries);
 
-        return new PackageRepositoryRegistry(packageRepositories, new ConfigSources(entries));
+        const result: PackageRepositoryRegistry = new PackageRepositoryRegistry(
+            packageRepositories,
+            new ConfigSources(entries),
+        );
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -76,6 +83,7 @@ export class PackageRepositoryRegistry {
     public static async readAvailable(
         packageRepositoryPlugins: PackageRepositoryPluginRegistry,
         files: string[],
+        rootOf: (file: string) => string | null = () => null,
     ): Promise<PackageRepositoryRegistryReading> {
         const candidates: IdentifiedItem<PackageRepository>[] = [];
         const broken: BrokenPackageRepository[] = [];
@@ -84,7 +92,11 @@ export class PackageRepositoryRegistry {
         for (const file of files) {
             try {
                 const packageRepository: PackageRepository =
-                    await PackageRepositoryRegistry.readPackageRepository(packageRepositoryPlugins, file);
+                    await PackageRepositoryRegistry.readPackageRepository(
+                        packageRepositoryPlugins,
+                        file,
+                        rootOf(file),
+                    );
 
                 candidates.push({
                     item: packageRepository,
@@ -153,6 +165,7 @@ export class PackageRepositoryRegistry {
     private static async readPackageRepository(
         packageRepositoryPlugins: PackageRepositoryPluginRegistry,
         file: string,
+        repositoryRootDirectory: string | null = null,
     ): Promise<PackageRepository> {
         let result: PackageRepository;
         const packageRepositoryJson: PackageRepositoryJsonType = await readJsonFileModule.readJsonFile(
@@ -171,6 +184,13 @@ export class PackageRepositoryRegistry {
 
             throw new ConfigError("invalid", `${file}: ${reason}`);
         }
+
+        result.readme = await entityReadmeModule.resolveEntityReadme(
+            file,
+            "package-repository",
+            packageRepositoryJson.readme,
+            repositoryRootDirectory,
+        );
 
         return result;
     }

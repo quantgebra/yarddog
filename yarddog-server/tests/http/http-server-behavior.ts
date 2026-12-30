@@ -217,6 +217,7 @@ async function targetsAreListedWithoutHowToReachThem(deployServer: DeployServer)
                     id: fixtureIdsModule.DB_TARGET_ID,
                     name: "db-1",
                     origin: origin("targets/db/db-1.target.json"),
+                    readme: null,
                     type: "ssh",
                     workDirectory: "yarddog-work/db-1",
                     tags: ["db", "unix"],
@@ -225,6 +226,7 @@ async function targetsAreListedWithoutHowToReachThem(deployServer: DeployServer)
                     id: fixtureIdsModule.WEB_TARGET_ID,
                     name: "web-1",
                     origin: origin("targets/web-1.target.json"),
+                    readme: null,
                     type: "ssh",
                     workDirectory: "yarddog-work/web-1",
                     tags: ["unix", "web"],
@@ -233,6 +235,7 @@ async function targetsAreListedWithoutHowToReachThem(deployServer: DeployServer)
                     id: fixtureIdsModule.WINDOWS_TARGET_ID,
                     name: "win-1",
                     origin: origin("targets/win-1.target.json"),
+                    readme: null,
                     type: "ssh",
                     workDirectory: "yarddog-work/win-1",
                     tags: ["windows"],
@@ -268,6 +271,7 @@ async function projectsAreListedWithTheirPipeline(deployServer: DeployServer): P
                     id: fixtureIdsModule.FIXTURE_PROJECT_ID,
                     name: "Fixture Project",
                     origin: origin("projects/fixture-project/fixture-project.project.json"),
+                    readme: null,
                     packages: [
                         {
                             alias: "app",
@@ -362,12 +366,14 @@ async function environmentsAreListedByNameWithoutTheirVariables(deployServer: De
                     id: fixtureIdsModule.CANARY_ENVIRONMENT_ID,
                     name: "Canary",
                     origin: origin("environments/canary.environment.json"),
+                    readme: null,
                     targets: [],
                 },
                 {
                     id: fixtureIdsModule.DEV_ENVIRONMENT_ID,
                     name: "Dev",
                     origin: origin("environments/dev.environment.json"),
+                    readme: null,
                     targets: [
                         {
                             id: fixtureIdsModule.WEB_TARGET_ID,
@@ -383,6 +389,7 @@ async function environmentsAreListedByNameWithoutTheirVariables(deployServer: De
                     id: fixtureIdsModule.PROD_ENVIRONMENT_ID,
                     name: "Prod",
                     origin: origin("environments/prod.environment.json"),
+                    readme: null,
                     targets: [
                         {
                             id: fixtureIdsModule.WEB_TARGET_ID,
@@ -447,6 +454,7 @@ async function pipelinesAreListedByNameWithTheirStages(deployServer: DeployServe
                     id: fixtureIdsModule.STANDARD_PIPELINE_ID,
                     name: "standard",
                     origin: origin("pipelines/standard.pipeline.json"),
+                    readme: null,
                     stages: [
                         {
                             name: "dev",
@@ -462,6 +470,7 @@ async function pipelinesAreListedByNameWithTheirStages(deployServer: DeployServe
                     id: fixtureIdsModule.WITH_CANARY_PIPELINE_ID,
                     name: "with canary",
                     origin: origin("pipelines/with-canary.pipeline.json"),
+                    readme: null,
                     stages: [
                         {
                             name: "dev",
@@ -528,6 +537,7 @@ async function processesAreListedWithTheirTargetsStepsAndProjects(deployServer: 
                     id: fixtureIdsModule.FIXTURE_PROJECT_DEPLOY_PROCESS_ID,
                     name: "Fixture process",
                     origin: origin("projects/fixture-project/processes/deploy.process.json"),
+                    readme: null,
                     steps: [
                         {
                             name: "Say hello",
@@ -550,6 +560,7 @@ async function processesAreListedWithTheirTargetsStepsAndProjects(deployServer: 
                     id: fixtureIdsModule.FIXTURE_PROCESS_ID,
                     name: "Say hello",
                     origin: origin("processes/hello.process.json"),
+                    readme: null,
                     steps: [
                         {
                             name: "Say hello",
@@ -1269,6 +1280,7 @@ async function packageRepositoriesAreListedWithTheirPackagesAndVersionsInTheApi(
                     id: fixtureIdsModule.PACKAGE_REPOSITORY_ID,
                     name: "artifacts",
                     origin: origin("package-repositories/artifacts.package-repository.json"),
+                    readme: null,
                     packages: [
                         {
                             name: "fixture-package",

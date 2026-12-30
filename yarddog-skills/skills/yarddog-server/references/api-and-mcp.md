@@ -108,7 +108,7 @@ All `/api/*` endpoints return JSON except step `stdout`/`stderr` (`text/plain`).
 - `POST /api/webhooks/config-repositories/{idOrName}` (public per-repository webhook for Git config repositories; no `yd_...` user API key needed):
   - Authenticates using the repository's dedicated `whsec_...` secret (shown & rotatable on `/config/{id}`) via **either** GitHub's `X-Hub-Signature-256: sha256=<hmac>` header **or** `Authorization: Bearer whsec_...`.
   - Handles GitHub `ping` (`200 {"status":"pong"}`), filters GitHub `push` events against the repository's configured `ref` (returning `200 {"status":"ignored","reason":"ref_mismatch"}` for other branches), coalesces duplicate queued syncs, and supports `?wait=true` (`200` on clean reload, `422` on validation failure) for GitHub Actions CI.
-- `GET /api/targets` -> `{"targets":[{"id","name","origin","type","workDirectory","tags"}]}`
+- `GET /api/targets` -> `{"targets":[{"id","name","origin","readme","type","workDirectory","tags"}]}`
 - `GET /api/workers` -> `{"workers":[{"targetId","targetName","status","isOnline","lastSeenAt","hostInfo","freeSlotCount","maximumSlotCount","activeLeaseCount","configuredConcurrency","workDirectory","tags","origin"}],"totalCount","onlineCount","offlineCount","activeLeaseCount"}`
 - `GET /api/worker-tokens` (requires `admin`; also mounted at `/api/admin/worker-tokens`) -> `{"workerTokens":[{"id","name","tokenPrefix","scopeKind","targetId","targetName","allowedTags","createdBy","createdAt","lastUsedAt","lastSeenTargetId","lastSeenTargetName","lastSeenHost","isRevoked"}]}`
 - `POST /api/worker-tokens` (requires `admin`) -> `201 {"token":{...},"rawToken":"wd_..."}` (`{"name":"prod-worker-1","scopeKind":"target","targetName":"Prod.Worker"}` or `{"name":"pool","scopeKind":"tags","allowedTags":["linux","docker"]}`)
@@ -116,11 +116,12 @@ All `/api/*` endpoints return JSON except step `stdout`/`stderr` (`text/plain`).
 - `/api/worker/*` (outbound worker transport authenticated **exclusively** with `Authorization: Bearer wd_...`):
   - `GET /api/worker/bundle/workdog.mjs` -> serves the server's version-matched standalone `workdog.mjs` ESM bundle (`application/javascript`, `ETag`, `X-Content-Sha256`, `X-WorkDog-Version`, and `304 Not Modified` on matching `If-None-Match`) for zero-registry host bootstrap.
   - `POST /api/worker/lease`, `POST /api/worker/steps/{stepRunId}/logs`, `POST /api/worker/steps/{stepRunId}/complete` -> worker step lease long-polling, sequenced secret-masked log streaming, and `STEP_OUTPUT` / `STEP_SUMMARY` completion.
-- `GET /api/environments`, `GET /api/environments/{environmentId}` -> `{"id","name","origin","targets":[{"id","name"}]}` *(variables are omitted because values may reference secrets)*
-- `GET /api/pipelines`, `GET /api/pipelines/{pipelineId}` -> `{"id","name","origin","stages":[{"name","after"}]}`
-- `GET /api/processes`, `GET /api/processes/{processId}` -> `{"id","name","origin","steps":[{"name","targets":{"allOf","anyOf","noneOf"}}],"projects":[{"id","name","role"}]}`
-- `GET /api/projects`, `GET /api/projects/{projectId}` -> `{"id","name","origin","packages":[{"alias","name","packageRepository":{"id","name"}}],"processes":[{"role","id","name"}],"pipeline":{"id","name","stages":[{"name","after","environment":{"id","name"}}]}}`
-- `GET /api/package-repositories`, `GET /api/package-repositories/{repositoryId}` -> `{"id","name","origin","packages":[{"name","usedBy":[{"project":{"id","name"},"alias"}]}]}`
+- `GET /api/environments`, `GET /api/environments/{environmentId}` -> `{"id","name","origin","readme","targets":[{"id","name"}]}` *(variables are omitted because values may reference secrets)*
+- `GET /api/pipelines`, `GET /api/pipelines/{pipelineId}` -> `{"id","name","origin","readme","stages":[{"name","after"}]}`
+- `GET /api/processes`, `GET /api/processes/{processId}` -> `{"id","name","origin","readme","steps":[{"name","targets":{"allOf","anyOf","noneOf"}}],"projects":[{"id","name","role"}]}`
+- `GET /api/projects`, `GET /api/projects/{projectId}` -> `{"id","name","origin","readme","packages":[{"alias","name","packageRepository":{"id","name"}}],"processes":[{"role","id","name"}],"pipeline":{"id","name","stages":[{"name","after","environment":{"id","name"}}]}}`
+- `GET /api/package-repositories`, `GET /api/package-repositories/{repositoryId}` -> `{"id","name","origin","readme","packages":[{"name","usedBy":[{"project":{"id","name"},"alias"}]}]}`
+  *(On every configuration entity response above, `readme` is `{"markdown": "...", "origin": {"repositoryName", "file"} | null}` when a `<stem>.<kind>.md` sidecar or `"readme"` file is attached, or `null` when absent.)*
 - `GET /api/package-repositories/{repositoryId}/packages/{packageName}/versions` -> `{"packageName","versions":[...],"latest"}` *(Note: URL-encode `packageName` when it contains slashes, e.g. `quantgebra%2Fpackrat`; returns `502 {"error":"versions_unavailable","message":...}` when upstream registry fails.)*
 
 ### Releases

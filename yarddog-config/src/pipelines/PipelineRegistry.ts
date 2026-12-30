@@ -38,12 +38,15 @@ export class PipelineRegistry {
     // -----------------------------------------------------------------------------------------------------------------
     // reads the given pipeline files into a registry. A failure names the file, and no two pipelines may share an id or
     // a name.
-    public static async read(files: string[]): Promise<PipelineRegistry> {
+    public static async read(
+        files: string[],
+        rootOf: (file: string) => string | null = () => null,
+    ): Promise<PipelineRegistry> {
         const pipelines: Pipeline[] = [];
         const entries: IdentifiedEntry[] = [];
 
         for (const file of files) {
-            const pipeline: Pipeline = await Pipeline.read(file);
+            const pipeline: Pipeline = await Pipeline.read(file, rootOf(file));
 
             entries.push({
                 id: pipeline.id,
@@ -55,19 +58,24 @@ export class PipelineRegistry {
 
         checkIdentitiesModule.checkIdentities("Pipeline", entries);
 
-        return new PipelineRegistry(pipelines, new ConfigSources(entries));
+        const result: PipelineRegistry = new PipelineRegistry(pipelines, new ConfigSources(entries));
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
     // reads every valid pipeline file and isolates broken or colliding pipeline files
-    public static async readAvailable(files: string[]): Promise<PipelineRegistryReading> {
+    public static async readAvailable(
+        files: string[],
+        rootOf: (file: string) => string | null = () => null,
+    ): Promise<PipelineRegistryReading> {
         const candidates: IdentifiedItem<Pipeline>[] = [];
         const broken: BrokenPipeline[] = [];
         const problems: string[] = [];
 
         for (const file of files) {
             try {
-                const pipeline: Pipeline = await Pipeline.read(file);
+                const pipeline: Pipeline = await Pipeline.read(file, rootOf(file));
 
                 candidates.push({
                     item: pipeline,

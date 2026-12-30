@@ -24,6 +24,15 @@
     </div>
 </div>
 
+<div data-entity-tabs="project-{{id}}">
+{{#readme}}
+<nav class="workspace-tabs" role="tablist" aria-label="Project sections" data-entity-tablist>
+    <a class="workspace-tab{{^isReadmeSelected}} is-active{{/isReadmeSelected}}" role="tab" href="?tab=overview" data-entity-tab="overview" aria-selected="{{^isReadmeSelected}}true{{/isReadmeSelected}}{{#isReadmeSelected}}false{{/isReadmeSelected}}">Overview</a>
+    <a class="workspace-tab{{#isReadmeSelected}} is-active{{/isReadmeSelected}}" role="tab" href="?tab=readme" data-entity-tab="readme" aria-selected="{{#isReadmeSelected}}true{{/isReadmeSelected}}{{^isReadmeSelected}}false{{/isReadmeSelected}}">README</a>
+</nav>
+{{/readme}}
+
+<div data-entity-panel="overview"{{#isReadmeSelected}} hidden{{/isReadmeSelected}}>
 <section class="panel">
     <div class="panel-header">
         <h2>Deployment state</h2>
@@ -33,7 +42,7 @@
         {{#stages}}
         <div class="project-deployment-state">
             <div class="project-deployment-heading">
-                <strong>{{environmentName}}</strong>
+                <strong><a href="/environments/{{environmentId}}">{{environmentName}}</a></strong>
                 <span class="muted">{{name}}</span>
                 {{#isUpToDate}}<span class="badge success">current</span>{{/isUpToDate}}
             </div>
@@ -120,7 +129,7 @@
     <tr>
         <td><span class="badge {{status}}">{{status}}</span></td>
         <td class="mono-strong"><a href="/deployments/{{id}}">{{version}}</a></td>
-        <td>{{environmentName}}</td>
+        <td>{{#environmentId}}<a href="/environments/{{.}}">{{environmentName}}</a>{{/environmentId}}{{^environmentId}}{{environmentName}}{{/environmentId}}</td>
         <td class="mono-small">{{#requested}}{{> time}}{{/requested}}</td>
         <td class="mono-small">{{took}}</td>
     </tr>
@@ -147,7 +156,7 @@
             {{#stages}}
             <div class="stage">
                 <div class="stage-kicker">{{name}}</div>
-                <div class="stage-env">{{environmentName}}</div>
+                <div class="stage-env"><a href="/environments/{{environmentId}}">{{environmentName}}</a></div>
                 <div class="muted mono-small">{{#isFirst}}first stage{{/isFirst}}{{^isFirst}}after {{after}}{{/isFirst}}</div>
             </div>
             {{/stages}}
@@ -206,4 +215,20 @@
         </table>
         </div>
     </section>
+</div>
+</div>
+
+{{#readme}}
+<div data-entity-panel="readme"{{^isReadmeSelected}} hidden{{/isReadmeSelected}}>
+    <section class="panel readme-panel">
+        <div class="panel-header">
+            <h2>README</h2>
+            <span class="muted mono-small">{{> origin-cell}}</span>
+        </div>
+        <div class="panel-body">
+            <div class="readme-markdown step-summary-markdown">{{{html}}}</div>
+        </div>
+    </section>
+</div>
+{{/readme}}
 </div>

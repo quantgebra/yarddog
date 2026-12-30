@@ -340,7 +340,11 @@ export class ReleaseConfiguration {
 
         if (actionFiles.length > 0) {
             try {
-                result = await ActionRegistry.read(actionFiles, () => folder);
+                result = await ActionRegistry.read(
+                    actionFiles,
+                    () => folder,
+                    { shouldLoadReadme: false },
+                );
             }
             catch (error) {
                 const reason: string = error instanceof Error ? error.message : String(error);
@@ -375,6 +379,7 @@ export class ReleaseConfiguration {
                 { stepPluginRegistry: this.files.stepPlugins },
                 files,
                 () => folder,
+                { shouldLoadReadme: false },
             );
 
             result = processes.getByName(name);

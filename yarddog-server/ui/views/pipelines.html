@@ -3,16 +3,24 @@
     The stages that a release goes through. Each project says which of its environments is each stage.
 </div>
 {{#pipelines}}
-<section class="panel pipeline-card{{#isBroken}} is-disabled-config{{/isBroken}}">
+<section class="panel pipeline-card{{#isBroken}} is-disabled-config{{/isBroken}}"{{^isBroken}}{{#readme}} data-entity-tabs="pipeline-{{id}}"{{/readme}}{{/isBroken}}>
     <div class="panel-header">
         <div>
             <h2>{{name}}{{#isBroken}} <span class="badge failure">config error</span>{{/isBroken}}</h2>
             <div class="muted mono-small">{{> origin-cell}}</div>
         </div>
         {{^isBroken}}
-        <span class="badge {{#isBranching}}kind-ssh{{/isBranching}}{{^isBranching}}tag{{/isBranching}}">
-            {{#isBranching}}branching DAG{{/isBranching}}{{^isBranching}}linear{{/isBranching}} &middot; {{stageCount}} stages
-        </span>
+        <div class="panel-header-actions">
+            {{#readme}}
+            <div class="card-tabs" role="tablist" aria-label="{{name}} view" data-entity-tablist>
+                <button type="button" class="card-tab is-active" role="tab" data-entity-tab="overview" aria-selected="true">Graph</button>
+                <button type="button" class="card-tab" role="tab" data-entity-tab="readme" aria-selected="false">README</button>
+            </div>
+            {{/readme}}
+            <span class="badge {{#isBranching}}kind-ssh{{/isBranching}}{{^isBranching}}tag{{/isBranching}}">
+                {{#isBranching}}branching DAG{{/isBranching}}{{^isBranching}}linear{{/isBranching}} &middot; {{stageCount}} stages
+            </span>
+        </div>
         {{/isBroken}}
     </div>
     {{#isBroken}}
@@ -21,7 +29,7 @@
     </div>
     {{/isBroken}}
     {{^isBroken}}
-    <div class="pipeline-graph-wrap">
+    <div class="pipeline-graph-wrap" data-entity-panel="overview">
         <svg class="pipeline-svg" viewBox="0 0 {{svgWidth}} {{svgHeight}}" width="{{svgWidth}}" height="{{svgHeight}}" role="img" aria-label="{{name}} pipeline stages">
             {{#edges}}
             <path class="dag-edge tone-{{tone}}" d="{{path}}"></path>
@@ -38,6 +46,12 @@
             {{/nodes}}
         </svg>
     </div>
+    {{#readme}}
+    <div class="panel-body" data-entity-panel="readme" hidden>
+        <div class="muted mono-small readme-card-origin">README &middot; {{> origin-cell}}</div>
+        <div class="readme-markdown step-summary-markdown">{{{html}}}</div>
+    </div>
+    {{/readme}}
     {{/isBroken}}
 </section>
 {{/pipelines}}

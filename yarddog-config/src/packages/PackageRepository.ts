@@ -1,12 +1,16 @@
 import * as z from "zod";
 import { ConfigError } from "@quantgebra/workdog-config/utils/config-error.js";
 import type { CredentialSource } from "@quantgebra/workdog-config/execution/credential-source.js";
+import { OptionalReadmePathJsonSchema } from "@quantgebra/workdog-config/loading/entity-readme.js";
+import type { EntityReadme } from "@quantgebra/workdog-config/loading/entity-readme.js";
+
 // =====================================================================================================================
 // one package repository as written in a file under package-repositories/: its id, its name, the package repository
 // plugin and that plugin's own configuration. Projects refer to a package repository by its name.
 export const PackageRepositoryJsonSchema = z.strictObject({
     id: z.uuid(),
     name: z.string().trim().min(1),
+    readme: OptionalReadmePathJsonSchema,
     plugin: z.string().trim().min(1),
     instance: z.record(z.string(), z.unknown()).optional(),
 });
@@ -50,6 +54,8 @@ export class PackageRepository {
     public readonly id: string;
     // name that project.json uses to refer to the repository; unique among repositories
     public readonly name: string;
+    // optional attached Markdown documentation read from <stem>.package-repository.md or an explicit "readme" path
+    public readme: EntityReadme | null = null;
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(id: string, name: string) {

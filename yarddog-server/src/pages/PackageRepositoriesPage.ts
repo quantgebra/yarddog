@@ -7,6 +7,7 @@ import type {
 } from "@quantgebra/yarddog-runtime/deploy/PackageCatalog.ts";
 import type { PackageRepository } from "@quantgebra/yarddog-config/packages/PackageRepository.ts";
 import { PageResource } from "../ui/PageResource.js";
+import type { EntityReadmeView } from "../ui/PageResource.js";
 
 // =====================================================================================================================
 // one row of the list of package repositories
@@ -36,6 +37,8 @@ type RepositoryModel = {
     id: string;
     name: string;
     origin: ConfigSource | null;
+    readme: EntityReadmeView | null;
+    isReadmeSelected: boolean;
     repositoryWebUrl: string | null;
     credentialName: string | null;
     isCredentialAdded: boolean;
@@ -152,6 +155,8 @@ export class PackageRepositoriesPage extends PageResource {
                 id: repository.id,
                 name: repository.name,
                 origin: this.originOf(repository),
+                readme: this.readmeViewOf(repository.readme),
+                isReadmeSelected: this.isReadmeTabSelected(request, repository.readme !== null),
                 repositoryWebUrl: repository.repositoryWebUrl(),
                 credentialName: credentialName,
                 isCredentialAdded: isCredentialNeeded && problem === null,

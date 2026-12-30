@@ -12,6 +12,7 @@ const boardViewState = {
     sort: "attention",
 };
 const stepTabViewState = new Map();
+const entityTabViewState = new Map();
 
 // shows the times in the given part of the page in the viewer's own time zone, keeping the exact time as a tooltip
 function localizeTimes(root) {
@@ -733,6 +734,72 @@ function wireStepDiagnosticTabs(root) {
     }
 }
 
+// wires Overview | README sub-tabs on entity detail pages and Graph/Steps | README tabs on multi-card pages
+function wireEntityTabs(root) {
+    for (const container of root.querySelectorAll("[data-entity-tabs]")) {
+        const tabList = container.querySelector("[data-entity-tablist]");
+
+        if (!tabList) {
+            continue;
+        }
+
+        const key = container.dataset.entityTabs;
+        const tabs = [...tabList.querySelectorAll("[data-entity-tab]")];
+        const panels = [...container.querySelectorAll(":scope > [data-entity-panel]")];
+
+        if (tabs.length === 0 || panels.length === 0) {
+            continue;
+        }
+
+        const serverSelected = tabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.dataset.entityTab
+            ?? "overview";
+        const storedName = entityTabViewState.get(key);
+        const initialName = storedName && tabs.some((tab) => tab.dataset.entityTab === storedName)
+            ? storedName
+            : serverSelected;
+
+        const activate = (name, shouldUpdateHistory) => {
+            for (const tab of tabs) {
+                const isSelected = tab.dataset.entityTab === name;
+                tab.classList.toggle("is-active", isSelected);
+                tab.setAttribute("aria-selected", String(isSelected));
+            }
+
+            for (const panel of panels) {
+                panel.hidden = panel.dataset.entityPanel !== name;
+            }
+
+            entityTabViewState.set(key, name);
+
+            if (shouldUpdateHistory && tabs.some((tab) => tab.tagName.toLowerCase() === "a")) {
+                const nextUrl = new URL(window.location.href);
+
+                if (name === "readme") {
+                    nextUrl.searchParams.set("tab", "readme");
+                }
+                else {
+                    nextUrl.searchParams.delete("tab");
+                }
+
+                window.history.replaceState(null, "", `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+            }
+        };
+
+        for (const tab of tabs) {
+            tab.addEventListener("click", (event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+                    return;
+                }
+
+                event.preventDefault();
+                activate(tab.dataset.entityTab, true);
+            });
+        }
+
+        activate(initialName, false);
+    }
+}
+
 // wires all enhancements within a root container
 function wireWithin(root) {
     localizeTimes(root);
@@ -747,6 +814,7 @@ function wireWithin(root) {
     wireApiKeyWorkbench(root);
     wireReleaseBoard(root);
     wireStepDiagnosticTabs(root);
+    wireEntityTabs(root);
 }
 
 // fetches the page again and puts its main part in place of the one shown, while the page has something running

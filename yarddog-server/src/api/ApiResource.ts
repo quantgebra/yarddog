@@ -1,7 +1,16 @@
 import * as express from "express";
+import type { EntityReadme } from "@quantgebra/workdog-config/loading/entity-readme.js";
 import type { RunStatus } from "@quantgebra/workdog-runtime/records/run-status.js";
+import type { ConfigSource } from "@quantgebra/yarddog-config/loading/ConfigRepositories.ts";
 import type { DeployError, DeployErrorReason } from "@quantgebra/yarddog-runtime/utils/DeployError.ts";
 import type { DeployServer } from "../server/DeployServer.js";
+
+// =====================================================================================================================
+// an attached Markdown runbook/documentation file as the api shows it on a configured entity
+export type EntityReadmeResponse = {
+    markdown: string;
+    origin: ConfigSource | null;
+};
 
 // =====================================================================================================================
 // one resource of the api, such as the targets or the projects: the routes under one path, answered by calling the
@@ -127,6 +136,21 @@ export abstract class ApiResource {
         const result: express.Router = express.Router();
 
         this.routes(result);
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // formats an entity's attached README for JSON API and MCP responses; null when the entity has no README
+    protected readmeResponseOf(readme: EntityReadme | null): EntityReadmeResponse | null {
+        let result: EntityReadmeResponse | null = null;
+
+        if (readme !== null) {
+            result = {
+                markdown: readme.markdown,
+                origin: this.deployServer.originOf(readme.path),
+            };
+        }
 
         return result;
     }

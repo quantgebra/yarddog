@@ -1,0 +1,163 @@
+<div class="breadcrumb">
+    <a href="/environments">Environments</a> &rsaquo; <span>{{name}}</span>
+</div>
+
+<div class="hero-card">
+    <div class="hero-top">
+        <div>
+            <div class="hero-badges">
+                <span class="badge tag">{{targetCount}} target(s)</span>
+                <span class="badge tag">{{variableCount}} variable(s)</span>
+                {{#hasSecrets}}
+                {{#areAllSecretsReady}}<span class="badge success">secrets ready</span>{{/areAllSecretsReady}}
+                {{^areAllSecretsReady}}<span class="badge failure">missing secret</span>{{/areAllSecretsReady}}
+                {{/hasSecrets}}
+            </div>
+            <h1>{{name}}</h1>
+            <div class="subtitle mono-small">Environment {{id}} &middot; {{> origin-cell}}</div>
+        </div>
+        <div class="page-actions">
+            <a class="button small" href="/deployments?environmentId={{id}}">All deployments</a>
+        </div>
+    </div>
+</div>
+
+<div data-entity-tabs="environment-{{id}}">
+{{#readme}}
+<nav class="workspace-tabs" role="tablist" aria-label="Environment sections" data-entity-tablist>
+    <a class="workspace-tab{{^isReadmeSelected}} is-active{{/isReadmeSelected}}" role="tab" href="?tab=overview" data-entity-tab="overview" aria-selected="{{^isReadmeSelected}}true{{/isReadmeSelected}}{{#isReadmeSelected}}false{{/isReadmeSelected}}">Overview</a>
+    <a class="workspace-tab{{#isReadmeSelected}} is-active{{/isReadmeSelected}}" role="tab" href="?tab=readme" data-entity-tab="readme" aria-selected="{{#isReadmeSelected}}true{{/isReadmeSelected}}{{^isReadmeSelected}}false{{/isReadmeSelected}}">README</a>
+</nav>
+{{/readme}}
+
+<div data-entity-panel="overview"{{#isReadmeSelected}} hidden{{/isReadmeSelected}}>
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Member targets</h2>
+            <span class="badge tag">{{targetCount}}</span>
+        </div>
+        <div class="panel-table">
+        <table>
+            <thead><tr><th>Target</th><th>Type</th><th>Tags</th><th>Work directory</th></tr></thead>
+            <tbody>
+            {{#targets}}
+            <tr>
+                <td class="row-title"><a href="/targets/{{id}}">{{name}}</a></td>
+                <td><span class="badge tag">{{type}}</span></td>
+                <td>
+                    {{#tags}}<span class="badge tag">{{.}}</span> {{/tags}}
+                    {{^tags}}<span class="muted">none</span>{{/tags}}
+                </td>
+                <td class="mono-small"><code>{{workDirectory}}</code></td>
+            </tr>
+            {{/targets}}
+            {{^targets}}
+            <tr><td colspan="4" class="note">No targets configured in this environment.</td></tr>
+            {{/targets}}
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Variables &amp; secret references</h2>
+            <span class="badge tag">{{variableCount}}</span>
+        </div>
+        <div class="panel-table">
+        <table>
+            <thead><tr><th>Variable</th><th>Source</th><th>Readiness</th></tr></thead>
+            <tbody>
+            {{#variables}}
+            <tr>
+                <td class="mono-strong"><code>{{name}}</code></td>
+                <td>
+                    {{#isSecret}}<span class="badge tag">secret</span> <code>{{secretName}}</code>{{/isSecret}}
+                    {{^isSecret}}<span class="muted">literal value (hidden)</span>{{/isSecret}}
+                </td>
+                <td>
+                    {{#isSecret}}
+                    {{#isSecretReady}}<span class="badge success">ready</span>{{/isSecretReady}}
+                    {{#isSecretWrongKind}}<span class="badge failure">wrong kind</span>{{/isSecretWrongKind}}
+                    {{#isSecretMissing}}<span class="badge failure">not added</span>{{/isSecretMissing}}
+                    {{#canAddSecret}}<a class="button small primary" href="/admin/credentials/new?name={{secretName}}&amp;kind=value">Add</a>{{/canAddSecret}}
+                    {{/isSecret}}
+                    {{^isSecret}}<span class="badge tag">configured</span>{{/isSecret}}
+                </td>
+            </tr>
+            {{/variables}}
+            {{^variables}}
+            <tr><td colspan="3" class="note">No environment variables declared.</td></tr>
+            {{/variables}}
+            </tbody>
+        </table>
+        </div>
+    </section>
+</div>
+
+{{#projectStages.length}}
+<section class="panel">
+    <div class="panel-header">
+        <h2>Projects deploying here</h2>
+    </div>
+    <div class="panel-table">
+    <table>
+        <thead><tr><th>Project</th><th>Pipeline</th><th>Stage</th></tr></thead>
+        <tbody>
+        {{#projectStages}}
+        <tr>
+            <td class="row-title"><a href="/projects/{{projectId}}">{{projectName}}</a></td>
+            <td><a href="/pipelines">{{pipelineName}}</a></td>
+            <td class="mono-small">{{stageName}}</td>
+        </tr>
+        {{/projectStages}}
+        </tbody>
+    </table>
+    </div>
+</section>
+{{/projectStages.length}}
+
+<div class="section-head">
+    <h2>Latest deployments</h2>
+    <a href="/deployments?environmentId={{id}}">All deployments to this environment &rarr;</a>
+</div>
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Status</th><th>Project</th><th>Version</th><th>Stage</th><th>Requested</th><th>Took</th></tr></thead>
+    <tbody>
+    {{#deployments}}
+    <tr>
+        <td><span class="badge {{status}}">{{status}}</span></td>
+        <td>
+            {{#projectId}}<a href="/projects/{{.}}">{{projectName}}</a>{{/projectId}}
+            {{^projectId}}{{projectName}}{{/projectId}}
+        </td>
+        <td class="mono-strong"><a href="/deployments/{{id}}">{{version}}</a></td>
+        <td class="mono-small">{{stage}}</td>
+        <td class="mono-small">{{#requested}}{{> time}}{{/requested}}</td>
+        <td class="mono-small">{{took}}</td>
+    </tr>
+    {{/deployments}}
+    {{^deployments}}
+    <tr><td colspan="6" class="note">Nothing has been deployed to this environment yet.</td></tr>
+    {{/deployments}}
+    </tbody>
+</table>
+</div>
+</div>
+
+{{#readme}}
+<div data-entity-panel="readme"{{^isReadmeSelected}} hidden{{/isReadmeSelected}}>
+    <section class="panel readme-panel">
+        <div class="panel-header">
+            <h2>README</h2>
+            <span class="muted mono-small">{{> origin-cell}}</span>
+        </div>
+        <div class="panel-body">
+            <div class="readme-markdown step-summary-markdown">{{{html}}}</div>
+        </div>
+    </section>
+</div>
+{{/readme}}
+</div>

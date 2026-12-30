@@ -150,6 +150,22 @@ export class CredentialService implements PackageRepositoryReadiness, SecretRead
     }
 
     // -----------------------------------------------------------------------------------------------------------------
+    // whether a named value secret is present as a value credential, present as the wrong kind, or missing
+    public secretValueStatus(secretName: string): "ready" | "wrong_kind" | "missing" {
+        let result: "ready" | "wrong_kind" | "missing" = "missing";
+        const foundKind: CredentialKind | null = this.credentialStore.kindOf(secretName);
+
+        if (foundKind === "value") {
+            result = "ready";
+        }
+        else if (foundKind !== null) {
+            result = "wrong_kind";
+        }
+
+        return result;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
     // what keeps the package repository from being used now: the credential that it names has not been added
     public problemOf(repository: PackageRepository): string | null {
         let result: string | null = null;

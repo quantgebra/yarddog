@@ -58,13 +58,21 @@ export class ProjectRegistry<TSubject> {
         environments: EnvironmentRegistry,
         pipelines: PipelineRegistry,
         files: string[],
+        rootOf: (file: string) => string | null = () => null,
     ): Promise<ProjectRegistry<TSubject>> {
         const projects: Project<TSubject>[] = [];
         const entries: IdentifiedEntry[] = [];
 
         for (const projectPath of files) {
-            const project: Project<TSubject> =
-                await Project.read(processes, packageRepositories, environments, pipelines, projectPath);
+            const resolvedPath: string = path.resolve(projectPath);
+            const project: Project<TSubject> = await Project.read(
+                processes,
+                packageRepositories,
+                environments,
+                pipelines,
+                resolvedPath,
+                rootOf(resolvedPath),
+            );
 
             entries.push({
                 id: project.id,
@@ -76,7 +84,9 @@ export class ProjectRegistry<TSubject> {
 
         checkIdentitiesModule.checkIdentities("Project", entries);
 
-        return new ProjectRegistry(projects, new ConfigSources(entries));
+        const result: ProjectRegistry<TSubject> = new ProjectRegistry(projects, new ConfigSources(entries));
+
+        return result;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -88,6 +98,7 @@ export class ProjectRegistry<TSubject> {
         environments: EnvironmentRegistry,
         pipelines: PipelineRegistry,
         files: string[],
+        rootOf: (file: string) => string | null = () => null,
     ): Promise<ProjectRegistryReading<TSubject>> {
         const candidates: IdentifiedItem<Project<TSubject>>[] = [];
         const broken: BrokenProject[] = [];
@@ -103,6 +114,7 @@ export class ProjectRegistry<TSubject> {
                     environments,
                     pipelines,
                     resolvedPath,
+                    rootOf(resolvedPath),
                 );
 
                 candidates.push({

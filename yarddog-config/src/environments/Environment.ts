@@ -3,6 +3,8 @@ import type { CredentialSource } from "@quantgebra/workdog-config/execution/cred
 import * as variablesModule from "@quantgebra/workdog-config/execution/variables.js";
 import { VariablesJsonSchema } from "@quantgebra/workdog-config/execution/variables.js";
 import type { ResolvedVariables, VariableValue } from "@quantgebra/workdog-config/execution/variables.js";
+import { OptionalReadmePathJsonSchema } from "@quantgebra/workdog-config/loading/entity-readme.js";
+import type { EntityReadme } from "@quantgebra/workdog-config/loading/entity-readme.js";
 import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 
 // =====================================================================================================================
@@ -11,6 +13,7 @@ import type { Target } from "@quantgebra/workdog-config/targets/target.js";
 export const EnvironmentJsonSchema = z.strictObject({
     id: z.uuid(),
     name: z.string().trim().min(1),
+    readme: OptionalReadmePathJsonSchema,
     variables: VariablesJsonSchema.optional(),
     targets: z.array(z.string().trim().min(1)).default([]),
 });
@@ -39,6 +42,8 @@ export class Environment {
     // the targets in the environment, found by name when the environment was read; a target does not know which
     // environments it is in
     public readonly targets: readonly Target[];
+    // optional attached Markdown runbook/documentation read from <stem>.environment.md or an explicit "readme" path
+    public readonly readme: EntityReadme | null;
 
     // -----------------------------------------------------------------------------------------------------------------
     constructor(
@@ -46,11 +51,13 @@ export class Environment {
         name: string,
         variables: Record<string, VariableValue>,
         targets: readonly Target[],
+        readme: EntityReadme | null = null,
     ) {
         this.id = id;
         this.name = name;
         this.variables = variables;
         this.targets = targets;
+        this.readme = readme;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
