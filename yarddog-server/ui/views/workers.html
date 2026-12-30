@@ -3,7 +3,8 @@
         <h1>Workers</h1>
         <div class="subtitle">
             Outbound <code>workdog</code> agents polling <code>/api/worker/lease</code> over HTTPS with zero inbound
-            firewall ports ({{onlineCount}} online of {{totalCount}} configured).
+            firewall ports ({{onlineCount}} online of {{totalCount}} configured · server bundles
+            <code>v{{expectedWorkerVersion}}</code>).
         </div>
     </div>
     <div class="page-actions">
@@ -80,7 +81,7 @@
         <td>
             {{#hostname}}
             <div><code>{{hostname}}</code></div>
-            <div class="muted mono-small">{{platformSummary}}{{#workerVersion}} · v{{workerVersion}}{{/workerVersion}}</div>
+            <div class="muted mono-small">{{platformSummary}}{{#workerVersion}} · v{{workerVersion}}{{/workerVersion}}{{#isVersionMismatch}} <a class="badge warning" href="{{installHref}}" title="Server bundles workdog v{{expectedWorkerVersion}}">update to v{{expectedWorkerVersion}}</a>{{/isVersionMismatch}}</div>
             {{/hostname}}
             {{^hostname}}<span class="muted">-</span>{{/hostname}}
         </td>

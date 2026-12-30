@@ -57,6 +57,8 @@ type BoardLatestActivityView = {
     deploymentId: string;
     releaseId: string;
     status: RunStatus;
+    statusLabel: string;
+    statusNote: string | null;
     version: string | null;
     environmentName: string;
     stage: string;
@@ -560,10 +562,13 @@ export class BoardPage extends PageResource {
                 latestDeployment.environmentId,
                 latestDeployment.environmentName,
             ) ?? latestDeployment.environmentId;
+            const activityStatus: ActivityStatusPresentation = describeActivityStatus(latestDeployment.status);
             result = {
                 deploymentId: latestDeployment.id,
                 releaseId: latestDeployment.releaseId,
                 status: latestDeployment.status,
+                statusLabel: activityStatus.statusLabel,
+                statusNote: activityStatus.statusNote,
                 version: deployedReleases.get(latestDeployment.releaseId)?.version ?? null,
                 environmentName,
                 stage: latestDeployment.stage,
@@ -770,6 +775,46 @@ export class BoardPage extends PageResource {
 
         return result;
     }
+}
+
+// =====================================================================================================================
+// accessible label and optional inline exception note shown beside the Latest activity environment heading
+type ActivityStatusPresentation = {
+    statusLabel: string;
+    statusNote: string | null;
+};
+
+// =====================================================================================================================
+// maps a deployment RunStatus to its accessible status word and non-success inline indicator
+function describeActivityStatus(status: RunStatus): ActivityStatusPresentation {
+    let result: ActivityStatusPresentation;
+
+    if (status === "failure") {
+        result = {
+            statusLabel: "failed",
+            statusNote: "failed",
+        };
+    }
+    else if (status === "running") {
+        result = {
+            statusLabel: "running",
+            statusNote: "running",
+        };
+    }
+    else if (status === "queued") {
+        result = {
+            statusLabel: "queued",
+            statusNote: "queued",
+        };
+    }
+    else {
+        result = {
+            statusLabel: "succeeded",
+            statusNote: null,
+        };
+    }
+
+    return result;
 }
 
 // =====================================================================================================================

@@ -24,6 +24,8 @@ type WorkerRowView = {
     hostname: string | null;
     platformSummary: string | null;
     workerVersion: string | null;
+    expectedWorkerVersion: string;
+    isVersionMismatch: boolean;
     activeLeaseCount: number;
     freeSlotCount: number;
     maximumSlotCount: number;
@@ -39,6 +41,7 @@ type WorkerRowView = {
 type WorkersFleetModel = {
     workers: WorkerRowView[];
     hasWorkers: boolean;
+    expectedWorkerVersion: string;
     totalCount: number;
     onlineCount: number;
     offlineCount: number;
@@ -48,8 +51,20 @@ type WorkersFleetModel = {
 };
 
 // =====================================================================================================================
+// normalized /workers/install model exposing direct server-bundle download snippets alongside pinned npm snippets
+type EnrichedWorkerInstallModel = WorkerInstallPageModel & {
+    bundleEndpointUrl: string;
+    workerVersion: string;
+    pinnedNpmSpec: string;
+    snippets: WorkerInstallPageModel["snippets"] & {
+        linuxBundleInstall: string;
+        windowsBundleInstall: string;
+    };
+};
+
+// =====================================================================================================================
 // view model for GET /workers/install
-type WorkersInstallViewModel = WorkerInstallPageModel & {
+type WorkersInstallViewModel = EnrichedWorkerInstallModel & {
     isAdministrator: boolean;
 };
 
@@ -78,6 +93,7 @@ export class WorkersPage extends PageResource {
     private async list(_request: express.Request, response: express.Response): Promise<void> {
         const actor: Actor | null = actorsModule.actorOf(this.deployServer, response);
         const isAdministrator: boolean = actor !== null && actor.can("admin");
+        const expectedWorkerVersion: string = workerInstallModule.WORKDOG_HTTP_VERSION;
         const fleet: WorkerFleetSnapshot = this.deployServer.workerTokenService.listWorkerFleet(
             this.deployServer.workerHub,
         );
@@ -100,6 +116,12 @@ export class WorkersPage extends PageResource {
                 workerVersion = member.hostInfo.workerVersion;
             }
 
+            const hasReportedVersion: boolean = workerVersion !== null && workerVersion.trim() !== "";
+            const isVersionMismatch: boolean = member.isOnline
+                && hasReportedVersion
+                && workerVersion !== null
+                && workerVersion.trim() !== expectedWorkerVersion.trim();
+
             return {
                 targetId: member.targetId,
                 targetName: member.targetName,
@@ -109,6 +131,8 @@ export class WorkersPage extends PageResource {
                 hostname,
                 platformSummary,
                 workerVersion,
+                expectedWorkerVersion,
+                isVersionMismatch,
                 activeLeaseCount: member.activeLeaseCount,
                 freeSlotCount: member.freeSlotCount,
                 maximumSlotCount: member.maximumSlotCount,
@@ -122,6 +146,7 @@ export class WorkersPage extends PageResource {
         const model: WorkersFleetModel = {
             workers,
             hasWorkers: workers.length > 0,
+            expectedWorkerVersion,
             totalCount: fleet.totalCount,
             onlineCount: fleet.onlineCount,
             offlineCount: fleet.offlineCount,
@@ -149,15 +174,16 @@ export class WorkersPage extends PageResource {
         const isAdministrator: boolean = actor !== null && actor.can("admin");
         const serverUrl: string = this.deployServer.publicUrl ?? requestOriginModule.originOf(request);
         const selectedTargetName: string | null = this.queryText(request, "target") ?? null;
-        const installModel: WorkerInstallPageModel = workerInstallModule.buildWorkerInstallPageModel({
+        const rawInstallModel: WorkerInstallPageModel = workerInstallModule.buildWorkerInstallPageModel({
             serverUrl,
             productName: "YardDog",
             configCliBinary: "yarddog-config",
             configuredTargets: this.deployServer.workerTokenService.configuredWorkerTargets(),
             selectedTargetName,
         });
+        const enrichedInstallModel: EnrichedWorkerInstallModel = enrichWorkerInstallModel(rawInstallModel);
         const model: WorkersInstallViewModel = {
-            ...installModel,
+            ...enrichedInstallModel,
             isAdministrator,
         };
 
@@ -172,4 +198,63 @@ export class WorkersPage extends PageResource {
             model,
         );
     }
+}
+
+// =====================================================================================================================
+// normalizes buildWorkerInstallPageModel output across workdog-http versions with direct bundle and pinned npm fields
+function enrichWorkerInstallModel(installModel: WorkerInstallPageModel): EnrichedWorkerInstallModel {
+    const candidate: Partial<EnrichedWorkerInstallModel> = installModel as Partial<EnrichedWorkerInstallModel>;
+    const workerVersion: string = candidate.workerVersion ?? workerInstallModule.WORKDOG_HTTP_VERSION;
+    const bundleEndpointUrl: string = candidate.bundleEndpointUrl
+        ?? `${installModel.serverUrl}/api/worker/bundle/workdog.mjs`;
+    const pinnedNpmSpec: string = candidate.pinnedNpmSpec ?? `${installModel.npmPackage}@${workerVersion}`;
+    const tokenPlaceholder: string = "wd_replace_with_minted_token";
+    const candidateSnippets: Partial<EnrichedWorkerInstallModel["snippets"]> =
+        installModel.snippets as Partial<EnrichedWorkerInstallModel["snippets"]>;
+
+    const linuxBundleInstall: string = candidateSnippets.linuxBundleInstall ?? [
+        "sudo install -d -m 0755 /opt/workdog",
+        "sudo curl -fsSL \\",
+        `  -H "Authorization: Bearer ${tokenPlaceholder}" \\`,
+        `  "${bundleEndpointUrl}" \\`,
+        "  -o /opt/workdog/workdog.mjs",
+        "sudo chmod 0755 /opt/workdog/workdog.mjs",
+    ].join("\n");
+
+    const windowsBundleInstall: string = candidateSnippets.windowsBundleInstall ?? [
+        "New-Item -ItemType Directory -Force -Path C:\\workdog | Out-Null",
+        "Invoke-WebRequest `",
+        `  -Headers @{ Authorization = "Bearer ${tokenPlaceholder}" } \``,
+        `  -Uri "${bundleEndpointUrl}" \``,
+        "  -OutFile \"C:\\workdog\\workdog.mjs\"",
+    ].join("\n");
+
+    const doesNeedNpmPinFallback: boolean = !installModel.snippets.linuxNpmInstall.includes(`@${workerVersion}`);
+    let linuxNpmInstall: string = installModel.snippets.linuxNpmInstall;
+    let windowsNpmInstall: string = installModel.snippets.windowsNpmInstall;
+    if (doesNeedNpmPinFallback) {
+        linuxNpmInstall = installModel.snippets.linuxNpmInstall.replace(
+            `npm install ${installModel.npmPackage}`,
+            `npm install --save-exact ${pinnedNpmSpec}`,
+        );
+        windowsNpmInstall = installModel.snippets.windowsNpmInstall.replace(
+            `npm install ${installModel.npmPackage}`,
+            `npm install --save-exact ${pinnedNpmSpec}`,
+        );
+    }
+
+    const result: EnrichedWorkerInstallModel = {
+        ...installModel,
+        bundleEndpointUrl,
+        workerVersion,
+        pinnedNpmSpec,
+        snippets: {
+            ...installModel.snippets,
+            linuxBundleInstall,
+            windowsBundleInstall,
+            linuxNpmInstall,
+            windowsNpmInstall,
+        },
+    };
+    return result;
 }

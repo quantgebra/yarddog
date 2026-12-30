@@ -1457,6 +1457,10 @@ async function boardAndTargetDetailPagesShowInventoryAndHistory(
         assert.match(board.text, /Fixture Project/);
         assert.match(board.text, /9\.9\.9/);
         assert.match(board.text, new RegExp(`href="/deployments/${seededRuns.succeededDeploymentId}"`));
+        assert.match(board.text, /class="board-slot-heading board-slot-spacer"/);
+        assert.match(board.text, /class="board-environment-release board-slot-version"/);
+        assert.match(board.text, /class="board-activity-entry status-/);
+        assert.doesNotMatch(board.text, /class="board-activity-status"/);
         assert.doesNotMatch(board.text, /class="board-more-menu"/);
         assert.doesNotMatch(board.text, /class="board-proj-actions"/);
         assert.doesNotMatch(board.text, /Recent deployments/);

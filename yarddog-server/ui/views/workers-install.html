@@ -6,8 +6,9 @@
     <div>
         <h1>Install outbound <code>{{cliBinary}}</code> worker</h1>
         <div class="subtitle">
-            Connect any Linux, Docker, or Windows host to <code>{{serverUrl}}</code> using outbound HTTPS long-polling
-            (<code>{{leaseEndpointUrl}}</code>) and a scoped <code>{{tokenPrefix}}…</code> worker token.
+            Connect any Linux, Docker, or Windows host to <code>{{serverUrl}}</code> using server-matched
+            <code>v{{workerVersion}}</code> (<code>{{bundleEndpointUrl}}</code>) and a scoped
+            <code>{{tokenPrefix}}…</code> worker token — zero <code>npm</code> or external registry credentials required.
         </div>
     </div>
     <div class="page-actions">
@@ -51,17 +52,17 @@
     <section class="panel">
         <div class="panel-header">
             <h2>2A. Linux <code>systemd</code> daemon</h2>
-            <span class="mono-small muted"><code>{{npmPackage}}</code></span>
+            <span class="mono-small muted"><code>v{{workerVersion}}</code></span>
         </div>
         <div class="panel-body">
             <div class="log-header">
-                <div class="log-title">Install CLI</div>
+                <div class="log-title">Recommended — Download server-matched <code>workdog.mjs</code> directly from YardDog</div>
                 <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
             </div>
-            <pre class="log">{{snippets.linuxNpmInstall}}</pre>
+            <pre class="log">{{snippets.linuxBundleInstall}}</pre>
 
             <div class="log-header">
-                <div class="log-title"><code>/etc/workdog/workdog.env</code> (mode 0600)</div>
+                <div class="log-title"><code>/etc/workdog.env</code> (mode 0600)</div>
                 <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
             </div>
             <pre class="log">{{snippets.linuxSystemdEnv}}</pre>
@@ -71,6 +72,12 @@
                 <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
             </div>
             <pre class="log">{{snippets.linuxSystemdUnit}}</pre>
+
+            <div class="log-header">
+                <div class="log-title">Alternative — Install pinned <code>{{pinnedNpmSpec}}</code> from npm / PackRat</div>
+                <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
+            </div>
+            <pre class="log">{{snippets.linuxNpmInstall}}</pre>
         </div>
     </section>
 
@@ -85,6 +92,12 @@
                 <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
             </div>
             <pre class="log">{{snippets.dockerComposeYaml}}</pre>
+
+            <div class="log-header">
+                <div class="log-title">Windows PowerShell — Download server-matched <code>C:\workdog\workdog.mjs</code></div>
+                <button type="button" class="button small quiet copy-log" data-copy-next>Copy</button>
+            </div>
+            <pre class="log">{{snippets.windowsBundleInstall}}</pre>
 
             <div class="log-header">
                 <div class="log-title">Windows Service (PowerShell + NSSM)</div>

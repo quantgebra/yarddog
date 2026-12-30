@@ -743,7 +743,9 @@ async function verifyLiveWorkerDaemonAndDeployment(world: RunningWorkerWorld, wo
 
     assert.equal(installPage.status, 200);
     assert.match(installPage.text, /https:\/\/deploy\.acme\.example/);
-    assert.match(installPage.text, /ghcr\.io\/quantgebra\/workdog:0\.1\.0/);
+    assert.match(installPage.text, /\/api\/worker\/bundle\/workdog\.mjs/);
+    assert.match(installPage.text, /@quantgebra\/workdog-worker@[0-9]+\.[0-9]+\.[0-9]+/);
+    assert.match(installPage.text, /ghcr\.io\/quantgebra\/workdog:[0-9]+\.[0-9]+\.[0-9]+/);
     assert.match(installPage.text, /workdog\.service/);
     assert.match(installPage.text, /nssm/i);
 

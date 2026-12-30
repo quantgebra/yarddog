@@ -84,43 +84,64 @@
         </div>
 
         <div class="board-latest-release">
+            <div class="board-slot-heading board-slot-spacer" aria-hidden="true"></div>
             {{#latestReleaseVersion}}
-            <a class="board-ver-code" href="/releases/{{latestReleaseId}}">{{latestReleaseVersion}}</a>
+            <div class="board-slot-version">
+                <a class="board-ver-code" href="/releases/{{latestReleaseId}}">{{latestReleaseVersion}}</a>
+            </div>
             {{#latestReleaseAge}}<div class="board-deploy-meta">{{.}}</div>{{/latestReleaseAge}}
             {{/latestReleaseVersion}}
-            {{^latestReleaseVersion}}<span class="muted">No releases yet</span>{{/latestReleaseVersion}}
+            {{^latestReleaseVersion}}
+            <div class="board-slot-version"><span class="muted">No releases yet</span></div>
+            {{/latestReleaseVersion}}
         </div>
 
         <div class="board-deployed-environments">
             {{#stages}}
             <div class="board-environment-state">
-                <div class="board-environment-heading">
+                <div class="board-environment-heading board-slot-heading">
                     <span class="board-env-name">{{environmentName}}</span>
                     <span class="board-stage-name">{{stage}}</span>
                 </div>
                 {{#hasDeployment}}
-                <div class="board-environment-release">
+                <div class="board-environment-release board-slot-version">
                     {{#releaseId}}<a class="board-ver-code" href="/releases/{{.}}">{{version}}</a>{{/releaseId}}
                     {{^releaseId}}<a class="board-ver-code" href="/deployments/{{deploymentId}}">{{deploymentId}}</a>{{/releaseId}}
                     {{#isUpToDate}}<span class="badge success">current</span>{{/isUpToDate}}
                 </div>
                 <div class="board-deploy-meta"><a href="/deployments/{{deploymentId}}">{{#deployed}}{{> time}}{{/deployed}}</a></div>
                 {{/hasDeployment}}
-                {{^hasDeployment}}<div class="muted">No successful deployment</div>{{/hasDeployment}}
+                {{^hasDeployment}}
+                <div class="board-slot-version"><span class="muted">No successful deployment</span></div>
+                {{/hasDeployment}}
             </div>
             {{/stages}}
-            {{^stages}}<span class="muted">No environments configured</span>{{/stages}}
+            {{^stages}}
+            <div class="board-slot-heading board-slot-spacer" aria-hidden="true"></div>
+            <div class="board-slot-version"><span class="muted">No environments configured</span></div>
+            {{/stages}}
         </div>
 
         <div class="board-latest-activity">
             {{#latestActivity}}
-            <div class="board-activity-status"><span class="badge {{status}}">{{status}}</span></div>
-            {{#version}}<a class="board-ver-code" href="/deployments/{{deploymentId}}">{{.}}</a>{{/version}}
-            {{^version}}<a class="board-ver-code" href="/deployments/{{deploymentId}}">{{deploymentId}}</a>{{/version}}
-            <div class="board-activity-target">{{environmentName}} <span class="muted">({{stage}})</span></div>
-            <div class="board-deploy-meta">{{#requested}}{{> time}}{{/requested}} &middot; {{requestedByName}}</div>
+            <div class="board-activity-entry status-{{status}}">
+                <div class="board-activity-heading board-slot-heading">
+                    <span class="board-env-name">{{environmentName}}</span>
+                    <span class="board-stage-name">{{stage}}</span>
+                    {{#statusNote}}<span class="board-activity-state {{status}}">{{.}}</span>{{/statusNote}}
+                    {{^statusNote}}<span class="sr-only"> ({{statusLabel}})</span>{{/statusNote}}
+                </div>
+                <div class="board-activity-release board-slot-version">
+                    {{#version}}<a class="board-ver-code" href="/deployments/{{deploymentId}}">{{.}}</a>{{/version}}
+                    {{^version}}<a class="board-ver-code" href="/deployments/{{deploymentId}}">{{deploymentId}}</a>{{/version}}
+                </div>
+                <div class="board-deploy-meta">{{#requested}}{{> time}}{{/requested}} &middot; {{requestedByName}}</div>
+            </div>
             {{/latestActivity}}
-            {{^latestActivity}}<span class="muted">No deployment activity</span>{{/latestActivity}}
+            {{^latestActivity}}
+            <div class="board-slot-heading board-slot-spacer" aria-hidden="true"></div>
+            <div class="board-slot-version"><span class="muted">No deployment activity</span></div>
+            {{/latestActivity}}
         </div>
     </article>
     {{/projects}}
