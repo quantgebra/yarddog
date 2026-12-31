@@ -88,14 +88,35 @@ jobs:
       PACKRAT_URL: ${{ secrets.PACKRAT_URL }}
       PACKRAT_API_KEY: ${{ secrets.PACKRAT_API_KEY }}
 
-  publish-oci:
+  build-oci:
+    name: Build OCI image
+    needs:
+      - verify
+      - publish-packages
+    if: >-
+      always()
+      && needs.verify.result == 'success'
+      && (needs.publish-packages.result == 'success' || needs.publish-packages.result == 'skipped')
+    uses: quantgebra/yarddog-workflows/.github/workflows/build-oci.yaml@main
+    with:
+      version: ${{ needs.publish-packages.outputs.version || format('0.0.0-pr.{0}', github.run_number) }}
+      dockerfile: "./docker/Dockerfile"
+      cache_scope: ${{ vars.PACKRAT_OCI_REPO || format('{0}/yarddog-server', github.repository_owner) }}
+      upload_artifact: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
+      packrat_url: ${{ vars.PACKRAT_URL }}
+    secrets:
+      PACKRAT_URL: ${{ secrets.PACKRAT_URL }}
+      PACKRAT_API_KEY: ${{ secrets.PACKRAT_API_KEY }}
+
+  publish-oci-packrat:
     name: Publish OCI image to PackRat
     needs:
-      - publish-packages
+      - build-oci
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    uses: quantgebra/yarddog-workflows/.github/workflows/publish-oci.yaml@main
+    uses: quantgebra/yarddog-workflows/.github/workflows/publish-oci-packrat.yaml@main
     with:
-      version: ${{ needs.publish-packages.outputs.version }}
+      version: ${{ needs.build-oci.outputs.version }}
+      artifact_name: ${{ needs.build-oci.outputs.artifact_name }}
       oci_repository: ${{ vars.PACKRAT_OCI_REPO || format('{0}/yarddog-server', github.repository_owner) }}
       packrat_url: ${{ vars.PACKRAT_URL }}
       packrat_oci_registry: ${{ vars.PACKRAT_OCI_REGISTRY }}
